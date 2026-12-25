@@ -1,0 +1,875 @@
+// A fractal, drawn by the graphics card in two steps. First it counts for every pixel how many steps the orbit takes until it
+// flees, and writes the numbers into a texture. Then a second, very short program turns numbers into colours. So colours can change
+// without counting again, and a new picture can grow in the background while the old one follows the hand.
+//
+// C# knows where the view is, with 32 digits (Interop/FractalView.cs). This file only knows pixels: it reports what the visitor
+// does, and gets back what to draw. Shaders of fractals can take long. One long drawing call would stop the whole computer from
+// drawing, so the work is cut into portions that take about PORTION_TIME each.
+
+const PORTION_TIME = 30; // ms
+const FIRST_PORTION = 40_000; // pixels, for a card about which nothing is known yet
+const SMALLEST_PORTION = 500;
+const LARGEST_PORTION = 50_000_000;
+const SMALLEST_HEIGHT = 16; // rows. Without a graphics card every core of the processor takes a few: one row alone takes as long as 16
+const COARSENESS = [1, 2, 3, 4, 6, 8]; // while the view moves, one number may count for a square of so many pixels
+const REST = 120; // ms without a change, then the picture becomes sharp
+const GROWTH_PAUSE = 100; // ms between two looks at a picture that is growing. Without a graphics card, each look takes about 20 ms
+const NEW_PLACE = 4; // a view so many times larger or smaller than before says nothing about how long the next portion takes
+
+const ZOOM_PER_WHEEL_PIXEL = 0.0022;
+const ZOOM_PER_PINCH_PIXEL = 0.011; // a trackpad reports two fingers as a wheel with the Ctrl key, in much smaller steps
+const FASTEST_ZOOM = 3; // per frame
+const KEY_MOVE = 0.1; // of the width
+const GLIDE_TIME = 260; // ms for a zoom with a button
+const NOTE_PAUSE = 1000; // ms until the same explanation is given again
+
+const ORBIT_WIDTH = 1024; // points in one row of the texture
+const STAYS_INSIDE = '-1000.'; // in place of a number of steps, which can be a little below 0
+
+const VERTEX_SHADER = `#version 300 es
+void main() { // one triangle that covers the whole picture
+    gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0., 1.);
+}`;
+
+// The twin of Escape.cs and Differences.cs. It is translated once for every rule, so no pixel has to ask which rule it is.
+const countShader = ({ power, fold, isJulia, hasDifferences }) => `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+
+uniform vec2 centre;         // of the picture, in the plane
+uniform vec2 halfSize;       // of the picture, in pixels
+uniform float pixelStep;     // the distance of two pixels in the plane
+uniform float coarseness;    // so many pixels share one number
+uniform int limit;
+uniform vec2 juliaC;
+uniform sampler2D orbit;     // the orbit for the reference point, calculated by C# with many digits
+uniform int orbitEnd;        // the number of its last point
+uniform vec2 fromReference;  // from the reference point to the centre of the picture
+
+out uvec2 result; // the number of steps, and the same with decimals, or STAYS_INSIDE
+
+const int MOST_STEPS = 1 << 20; // some computers only accept loops whose end is known from the beginning
+const int STEPS_TO_SMOOTH_RADIUS = 64;
+const float STAYS_INSIDE = ${STAYS_INSIDE};
+
+vec2 next(vec2 z, vec2 c) {
+    ${['', 'z = abs(z);', 'z.y = -z.y;'][fold]}
+    vec2 p = vec2(z.x * z.x - z.y * z.y, 2. * z.x * z.y);
+    for (int i = 2; i < ${power}; i++) p = vec2(p.x * z.x - p.y * z.y, p.x * z.y + p.y * z.x);
+    return p + c;
+}
+
+vec2 reference(int m) { return texelFetch(orbit, ivec2(m & ${ORBIT_WIDTH - 1}, m >> ${Math.log2(ORBIT_WIDTH)}), 0).xy; }
+
+void main() {
+    vec2 fromCentre = (gl_FragCoord.xy * coarseness - halfSize) * pixelStep;
+    vec2 c = ${isJulia ? 'juliaC' : 'centre + fromCentre'};
+    vec2 z = ${isJulia ? 'centre + fromCentre' : 'vec2(0.)'};
+    int steps = 0;
+    ${hasDifferences ? `
+    vec2 dc = fromReference + fromCentre, d = vec2(0.), r = vec2(0.);
+    int m = 0;
+    for (; steps < MOST_STEPS; steps++) {
+        if (steps >= limit) break;
+        z = r + d;
+        float distance2 = dot(z, z);
+        if (distance2 > 4.) break;
+        if (distance2 < dot(d, d) || m >= orbitEnd) { d = z; r = vec2(0.); m = 0; }
+        vec2 t = 2. * r + d;
+        d = vec2(t.x * d.x - t.y * d.y, t.x * d.y + t.y * d.x) + dc;
+        m++;
+        r = reference(m);
+    }` : `
+    for (; steps < MOST_STEPS; steps++) {
+        if (steps >= limit || dot(z, z) > 4.) break;
+        z = next(z, c);
+    }`}
+    if (steps >= limit) {
+        result = uvec2(uint(limit), floatBitsToUint(STAYS_INSIDE));
+        return;
+    }
+
+    int far = steps;
+    for (int i = 0; i < STEPS_TO_SMOOTH_RADIUS; i++) {
+        if (dot(z, z) > 1e4) break;
+        z = next(z, c);
+        far++;
+    }
+    float distance2 = dot(z, z);
+    float smoothSteps = distance2 > 1e4 ? float(far) - log2(.5 * log2(distance2)) / log2(${power}.) : float(steps);
+    result = uvec2(uint(steps), floatBitsToUint(smoothSteps));
+}`;
+
+// The twin of Colouring.cs. The picture may be an old one, which is then drawn where its points lie in the new view.
+const COLOUR_SHADER = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp usampler2D;
+
+uniform usampler2D counts;
+uniform sampler2D palette;
+uniform vec2 halfSize;
+uniform vec3 place;       // how far the picture is moved, in pixels, and by which factor it is enlarged
+uniform float coarseness;
+uniform vec2 numbers;     // how many columns and rows of numbers there are
+uniform float density;
+uniform float shift;
+uniform bool hasBands;
+uniform vec3 inside;
+uniform vec3 beyond;      // where there is no picture yet
+
+out vec4 colour;
+
+vec3 colourAt(ivec2 at) {
+    uvec2 n = texelFetch(counts, clamp(at, ivec2(0), ivec2(numbers) - 1), 0).xy;
+    float smoothSteps = uintBitsToFloat(n.y);
+    if (smoothSteps == ${STAYS_INSIDE}) return inside;
+    float steps = hasBands ? float(n.x) : smoothSteps;
+    return textureLod(palette, vec2(sqrt(max(0., steps + 2.)) * density + shift, .5), 0.).rgb;
+}
+
+void main() {
+    vec2 pixel = (gl_FragCoord.xy - halfSize - place.xy) / place.z + halfSize;
+    if (any(lessThan(pixel, vec2(0.))) || any(greaterThan(pixel, 2. * halfSize))) {
+        colour = vec4(beyond, 1.);
+        return;
+    }
+    // Colours can be mixed, numbers cannot: halfway between 3 steps and "stays inside" there is nothing.
+    vec2 at = pixel / coarseness - .5;
+    ivec2 corner = ivec2(floor(at));
+    vec2 share = fract(at);
+    vec3 below = mix(colourAt(corner), colourAt(corner + ivec2(1, 0)), share.x);
+    vec3 above = mix(colourAt(corner + ivec2(0, 1)), colourAt(corner + ivec2(1, 1)), share.x);
+    colour = vec4(mix(below, above, share.y), 1.);
+}`;
+
+const fractals = new Map(); // element id -> Fractal
+
+/**
+ * Returns false if this browser cannot do it. "resized" gets the size of the picture in pixels, also at the beginning, "moved" how
+ * far the visitor has dragged it to the right and down, "zoomed" a factor and the place that should stay where it is, all in these
+ * pixels. "noted" gets "wheel" or "finger" if the visitor tries something that needs an explanation, "home" for the key 0, and "lost",
+ * "restored" or "broken" if something happens to the graphics card.
+ */
+export function create(id, description, sharpness, resized, moved, zoomed, noted) {
+    dispose(id);
+    const element = document.getElementById(id);
+    if (!element) {
+        return true; // the visitor left the page while this file was loading
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', description);
+    element.replaceChildren(canvas);
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
+    if (!gl) {
+        return false;
+    }
+
+    canvas.tabIndex = 0;
+    const fractal = new Fractal(element, canvas, gl, sharpness, { resized, moved, zoomed, noted });
+    fractals.set(id, fractal);
+    fractal.begin(); // C# answers with show(), which has to find it
+    return true;
+}
+
+/**
+ * Says what to draw from now on. "fold" is 0, 1 for making both parts positive, 2 for mirroring. "factor", "right" and "up" say
+ * where the previous view lies within this one.
+ */
+export function show(id, power, fold, isJulia, hasDifferences, centreX, centreY, pixelStep, limit, juliaX, juliaY, fromX, fromY, factor, right, up) {
+    fractals.get(id)?.show({
+        rule: { power, fold, isJulia, hasDifferences }, centre: [centreX, centreY], pixelStep, limit, juliaC: [juliaX, juliaY], fromReference: [fromX, fromY],
+    }, factor, right, up);
+}
+
+/** The orbit of the reference point for the next show(): floats x, y, x, y, ... */
+export function setOrbit(id, bytes) {
+    fractals.get(id)?.setOrbit(new Float32Array(bytes.slice().buffer));
+}
+
+/** "strip" are the colours of the palette: red, green, blue and 255 of each. */
+export function paint(id, strip, density, shift, hasBands) {
+    fractals.get(id)?.paint({ strip: strip.slice(), density, shift, hasBands });
+}
+
+/** Zooms around the middle, in a short movement. */
+export function glide(id, factor) {
+    fractals.get(id)?.glide(factor);
+}
+
+/** Fulfilled when the picture is complete and sharp. */
+export function finished(id) {
+    return fractals.get(id)?.finished() ?? Promise.resolve();
+}
+
+/** What the card has counted at some pixels, for tests: steps, the same with decimals, steps, ... Pixels count from the upper left. */
+export function read(id, columns, rows) {
+    return fractals.get(id)?.read(columns, rows) ?? [];
+}
+
+/** The name of the graphics card, or an empty text if the browser keeps it secret. */
+export function cardName(id) {
+    return fractals.get(id)?.cardName() ?? '';
+}
+
+/** Without WebGL: a picture that C# has calculated. */
+export function showStill(id, description, pixels, width, height) {
+    dispose(id);
+    const element = document.getElementById(id);
+    if (element) {
+        const canvas = document.createElement('canvas'); // the old one may only be used with WebGL
+        [canvas.width, canvas.height] = [width, height];
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', description);
+        canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.slice().buffer), width, height), 0, 0);
+        element.replaceChildren(canvas);
+    }
+}
+
+export function dispose(id) {
+    fractals.get(id)?.dispose();
+    fractals.delete(id);
+}
+
+class Fractal {
+    #element;
+    #canvas;
+    #gl;
+    #sharpness;
+    #tell; // the functions of C#
+    #listeners = new AbortController();
+    #resizeObserver;
+
+    #width = 0;
+    #height = 0;
+    #wanted = null; // what C# wants to see
+    #orbit = new Float32Array(2);
+    #colours = null;
+
+    // What lives on the graphics card. All of it is gone when the browser takes the card away.
+    #programs = new Map(); // text of the shader -> { program, places }
+    #textures = null;
+    #shown = null; // the picture that can be seen: { target, coarseness, columns, rows, factor, right, up }
+    #coming = null; // the picture that is being drawn, with "done": so many of its rows are ready
+    #portion = FIRST_PORTION;
+    #fence = null; // says when the card has begun and finished the last portion
+    #lastPaint = 0;
+    #isLost = false;
+
+    #isStale = false; // the wanted picture has not been started yet
+    #lastChange = 0;
+    #sharpenAt = 0; // while the view moves, only coarse pictures are drawn
+    #frame = 0;
+    #timer = 0;
+    #waiting = []; // whoever waits for the finished picture
+
+    #drag = [0, 0]; // what the visitor has done since the last frame
+    #zoom = { factor: 1, x: 0, y: 0 };
+    #gliding = null;
+    #isActive = false; // clicked, so the wheel belongs to the picture
+    #lastNote = 0;
+
+    constructor(element, canvas, gl, sharpness, tell) {
+        [this.#element, this.#canvas, this.#gl, this.#sharpness, this.#tell] = [element, canvas, gl, sharpness, tell];
+        const { signal } = this.#listeners;
+        canvas.addEventListener('webglcontextlost', event => {
+            event.preventDefault(); // otherwise it never comes back
+            this.#forgetCard();
+            this.#isLost = true;
+            tell.noted('lost');
+        }, { signal });
+        canvas.addEventListener('webglcontextrestored', () => {
+            this.#isLost = false;
+            this.#prepareCard();
+            this.#isStale = this.#wanted !== null;
+            tell.noted('restored');
+            this.#request();
+        }, { signal });
+        matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.#request(), { signal });
+        this.#listen(signal);
+        this.#resizeObserver = new ResizeObserver(() => {
+            if (!element.isConnected) {
+                dispose(element.id); // the page has changed
+            } else if (this.#resize()) {
+                cancelAnimationFrame(this.#frame);
+                this.#frame = 0;
+                this.#makeFrame(performance.now()); // at once, or there would be a black flash
+            }
+        });
+    }
+
+    begin() {
+        this.#prepareCard();
+        this.#resize();
+        this.#resizeObserver.observe(this.#canvas);
+        this.#watchResolution();
+    }
+
+    show(wanted, factor, right, up) {
+        const isNewPlace = !this.#wanted || factor > NEW_PLACE || factor < 1 / NEW_PLACE || wanted.limit > 2 * this.#wanted.limit
+            || JSON.stringify(wanted.rule) !== JSON.stringify(this.#wanted.rule);
+        if (isNewPlace) {
+            this.#portion = Math.min(this.#portion, FIRST_PORTION);
+        }
+        this.#wanted = wanted;
+        if (this.#shown) {
+            const old = this.#shown;
+            [old.factor, old.right, old.up] = [old.factor * factor, old.right * factor + right, old.up * factor + up];
+        }
+        const now = performance.now();
+        const isMoving = !isNewPlace && (this.#gliding || now - this.#lastChange < 2 * REST);
+        this.#lastChange = now;
+        this.#sharpenAt = isMoving ? now + REST : now; // a single change need not wait
+        this.#isStale = true;
+        this.#coming = null;
+        this.#request();
+    }
+
+    setOrbit(points) {
+        this.#orbit = points;
+        this.#loadOrbit();
+    }
+
+    paint(colours) {
+        this.#colours = colours;
+        this.#loadPalette();
+        this.#request();
+    }
+
+    glide(factor, x = this.#width / 2, y = this.#height / 2) {
+        const rest = Math.log(factor) + (this.#gliding?.rest ?? 0);
+        const isShort = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.#gliding = { rest, x, y, end: performance.now() + (isShort ? 0 : GLIDE_TIME), last: performance.now() };
+        this.#request();
+    }
+
+    finished() {
+        return new Promise((resolve, reject) => {
+            this.#waiting.push({ resolve, reject });
+            this.#tellIfFinished();
+        });
+    }
+
+    read(columns, rows) {
+        const gl = this.#gl;
+        const result = [];
+        if (!this.#shown || this.#shown.coarseness !== 1) {
+            return result;
+        }
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.#shown.target.framebuffer);
+        const numbers = new Uint32Array(4 * this.#width);
+        let loaded = -1;
+        columns.forEach((column, i) => {
+            if (rows[i] !== loaded) {
+                loaded = rows[i];
+                gl.readPixels(0, this.#height - 1 - loaded, this.#width, 1, gl.RGBA_INTEGER, gl.UNSIGNED_INT, numbers);
+            }
+            result.push(numbers[4 * column], new Float32Array(numbers.buffer, 4 * (4 * column + 1), 1)[0]);
+        });
+        return result;
+    }
+
+    cardName() {
+        const info = this.#gl.getExtension('WEBGL_debug_renderer_info');
+        return String(this.#gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : this.#gl.RENDERER) ?? '');
+    }
+
+    dispose() {
+        this.#listeners.abort();
+        this.#resizeObserver.disconnect();
+        cancelAnimationFrame(this.#frame);
+        this.#forgetCard();
+        this.#isLost = true; // nothing will be drawn any more
+        this.#waiting.splice(0).forEach(({ resolve }) => resolve());
+        this.#gl.getExtension('WEBGL_lose_context')?.loseContext(); // browsers allow only a few, and free them late
+        this.#canvas.remove();
+    }
+
+    // ---------------------------------------------------------------- one frame
+
+    #request() {
+        if (this.#frame === 0) {
+            this.#frame = requestAnimationFrame(now => {
+                this.#frame = 0;
+                this.#makeFrame(now);
+            });
+        }
+    }
+
+    #makeFrame(now) {
+        this.#reportGestures(now); // C# answers with show()
+        if (this.#isLost || !this.#wanted || !this.#colours) {
+            return;
+        }
+
+        try {
+            this.#startWanted();
+            this.#paintPicture();
+            this.#lastPaint = now;
+        } catch (error) {
+            this.#giveUp(error);
+        }
+        if (this.#gliding) {
+            this.#request();
+        }
+    }
+
+    /** A program that the card does not accept. It has been tested on other computers, so this one gets a sentence instead. */
+    #giveUp(error) {
+        this.#forgetCard();
+        this.#isLost = true;
+        this.#waiting.splice(0).forEach(({ reject }) => reject(error));
+        this.#tell.noted('broken');
+        console.error(error);
+    }
+
+    /** Starts the wanted picture if the card has nothing to do. */
+    #startWanted() {
+        if (this.#isStale && !this.#fence) {
+            const pixels = this.#width * this.#height;
+            const coarseness = COARSENESS.find(value => pixels / (value * value) <= this.#portion) ?? COARSENESS.at(-1);
+            this.#isStale = !this.#start(coarseness);
+        }
+    }
+
+    /** Begins a picture with its first portion. Returns false if the program for it is still being translated. */
+    #start(coarseness) {
+        const program = this.#program(countShader(this.#wanted.rule));
+        if (!program) {
+            this.#wait(10);
+            return false;
+        }
+
+        this.#coming = {
+            target: this.#textures.targets.find(target => target !== this.#shown?.target),
+            coarseness,
+            columns: Math.ceil(this.#width / coarseness),
+            rows: Math.ceil(this.#height / coarseness),
+            done: 0,
+            program,
+        };
+        this.#drawPortion();
+        return true;
+    }
+
+    #drawPortion() {
+        const gl = this.#gl;
+        const { target, coarseness, columns, rows, done, program: { program, places } } = this.#coming;
+        const suitable = Math.max(SMALLEST_HEIGHT, Math.floor(this.#portion / columns));
+        const height = rows - done < 1.3 * suitable ? rows - done : suitable; // no tiny rest at the end
+        const { centre, pixelStep, limit, juliaC, fromReference } = this.#wanted;
+
+        const begin = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+        gl.viewport(0, 0, columns, rows);
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(0, done, columns, height);
+        gl.useProgram(program);
+        gl.uniform2f(places.centre, ...centre);
+        gl.uniform2f(places.halfSize, this.#width / 2, this.#height / 2);
+        gl.uniform1f(places.pixelStep, pixelStep);
+        gl.uniform1f(places.coarseness, coarseness);
+        gl.uniform1i(places.limit, limit);
+        gl.uniform2f(places.juliaC, ...juliaC);
+        gl.uniform1i(places.orbit, 0);
+        gl.uniform1i(places.orbitEnd, this.#orbit.length / 2 - 1);
+        gl.uniform2f(places.fromReference, ...fromReference);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.#textures.orbit);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.disable(gl.SCISSOR_TEST);
+
+        this.#coming.done += height;
+        if (this.#coming.done === rows) {
+            this.#shown = { target, coarseness, columns, rows, factor: 1, right: 0, up: 0 };
+            this.#coming = null;
+        }
+        this.#fence = { begin, end: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), start: performance.now(), pixels: columns * height };
+        gl.flush();
+        this.#wait(1);
+    }
+
+    #wait(time) {
+        clearTimeout(this.#timer);
+        this.#timer = setTimeout(() => {
+            try {
+                this.#goOn();
+            } catch (error) {
+                this.#giveUp(error);
+            }
+        }, time);
+    }
+
+    /** Looks whether the card has finished, and gives it the next portion. */
+    #goOn() {
+        const gl = this.#gl;
+        if (this.#isLost) {
+            return;
+        }
+        if (this.#fence) {
+            // The card may still have been busy with other work, such as the last look at the picture. That must not count, or the
+            // portions would become smaller and smaller without becoming faster.
+            const { begin, end, start, pixels } = this.#fence;
+            const isFinished = gl.clientWaitSync(end, 0, 0) !== gl.TIMEOUT_EXPIRED;
+            if (!isFinished) {
+                if (gl.clientWaitSync(begin, 0, 0) === gl.TIMEOUT_EXPIRED) {
+                    this.#fence.start = performance.now();
+                }
+                this.#wait(2);
+                return;
+            }
+
+            gl.deleteSync(begin);
+            gl.deleteSync(end);
+            this.#fence = null;
+            const time = Math.max(0.1, performance.now() - start);
+            const suitable = pixels * Math.min(4, Math.max(1 / 8, PORTION_TIME / time));
+            this.#portion = time < PORTION_TIME ? Math.max(this.#portion, suitable) : suitable;
+            this.#portion = Math.min(LARGEST_PORTION, Math.max(SMALLEST_PORTION, this.#portion));
+        }
+
+        if (this.#isStale) {
+            this.#request(); // first the visitor's latest movements
+        } else if (this.#coming) {
+            this.#drawPortion();
+            if (!this.#coming || performance.now() - this.#lastPaint > GROWTH_PAUSE) {
+                this.#request();
+            }
+        } else if (this.#shown && this.#shown.coarseness > 1) {
+            const rest = this.#sharpenAt - performance.now();
+            if (rest > 0) {
+                this.#wait(rest);
+            } else if (this.#start(1)) {
+                this.#request();
+            }
+        }
+        this.#tellIfFinished();
+    }
+
+    #tellIfFinished() {
+        if (this.#shown?.coarseness === 1 && !this.#isStale && !this.#coming && !this.#fence) {
+            this.#waiting.splice(0).forEach(({ resolve }) => resolve());
+        }
+    }
+
+    /** Numbers become colours: the last complete picture, and above it what is ready of the new one. */
+    #paintPicture() {
+        const gl = this.#gl;
+        const { program, places } = this.#program(COLOUR_SHADER, true);
+        const { density, shift, hasBands } = this.#colours;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, this.#width, this.#height);
+        gl.useProgram(program);
+        gl.uniform1i(places.counts, 0);
+        gl.uniform1i(places.palette, 1);
+        gl.uniform2f(places.halfSize, this.#width / 2, this.#height / 2);
+        gl.uniform1f(places.density, density);
+        gl.uniform1f(places.shift, shift);
+        gl.uniform1i(places.hasBands, hasBands);
+        gl.uniform3f(places.inside, 0, 0, 0);
+        gl.uniform3f(places.beyond, ...this.#boardColour());
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, this.#textures.palette);
+        gl.activeTexture(gl.TEXTURE0);
+
+        const draw = ({ target, coarseness, columns, rows, factor, right, up }) => {
+            gl.bindTexture(gl.TEXTURE_2D, target.texture);
+            gl.uniform3f(places.place, right, up, factor);
+            gl.uniform1f(places.coarseness, coarseness);
+            gl.uniform2f(places.numbers, columns, rows);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+        if (this.#shown) {
+            draw(this.#shown);
+        } else {
+            gl.clearColor(...this.#boardColour(), 1);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+        }
+        if (this.#coming?.done > 0) {
+            gl.enable(gl.SCISSOR_TEST);
+            gl.scissor(0, 0, this.#width, Math.min(this.#height, this.#coming.done * this.#coming.coarseness));
+            draw({ ...this.#coming, factor: 1, right: 0, up: 0 });
+            gl.disable(gl.SCISSOR_TEST);
+        }
+    }
+
+    #boardColour() {
+        const text = getComputedStyle(this.#element).getPropertyValue('--board').trim(); // "#25282d"
+        return [1, 3, 5].map(i => (parseInt(text.slice(i, i + 2), 16) || 0) / 255);
+    }
+
+    // ---------------------------------------------------------------- the card
+
+    #prepareCard() {
+        const gl = this.#gl;
+        gl.disable(gl.DITHER);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        this.#textures = { orbit: this.#texture(gl.NEAREST), palette: this.#texture(gl.LINEAR), targets: [] };
+        this.#loadOrbit();
+        this.#loadPalette();
+        this.#makeTargets();
+        this.#portion = FIRST_PORTION;
+        this.#program(COLOUR_SHADER); // begins to translate it
+    }
+
+    #forgetCard() {
+        clearTimeout(this.#timer);
+        this.#programs.clear();
+        [this.#textures, this.#shown, this.#coming, this.#fence] = [null, null, null, null];
+    }
+
+    #texture(filter) {
+        const gl = this.#gl;
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, filter === gl.LINEAR ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        return texture;
+    }
+
+    /** Two pictures of numbers, one to be seen and one to be drawn. Every device with WebGL 2 can write textures of whole numbers. */
+    #makeTargets() {
+        const gl = this.#gl;
+        for (const { texture, framebuffer } of this.#textures.targets) {
+            gl.deleteTexture(texture);
+            gl.deleteFramebuffer(framebuffer);
+        }
+        [this.#shown, this.#coming, this.#textures.targets] = [null, null, []];
+        if (this.#width > 0 && this.#height > 0) {
+            this.#textures.targets = [0, 1].map(() => {
+                const texture = this.#texture(gl.NEAREST);
+                gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG32UI, this.#width, this.#height);
+                const framebuffer = gl.createFramebuffer();
+                gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+                gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+                return { texture, framebuffer };
+            });
+        }
+    }
+
+    #loadOrbit() {
+        const gl = this.#gl;
+        if (this.#textures) {
+            const rows = Math.ceil(this.#orbit.length / 2 / ORBIT_WIDTH);
+            const points = new Float32Array(2 * ORBIT_WIDTH * rows);
+            points.set(this.#orbit);
+            gl.bindTexture(gl.TEXTURE_2D, this.#textures.orbit);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, ORBIT_WIDTH, rows, 0, gl.RG, gl.FLOAT, points);
+        }
+    }
+
+    #loadPalette() {
+        const gl = this.#gl;
+        if (this.#textures && this.#colours) {
+            gl.bindTexture(gl.TEXTURE_2D, this.#textures.palette);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.#colours.strip.length / 4, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.#colours.strip);
+        }
+    }
+
+    /** The program, or null as long as it is being translated, which can take a second on some computers. */
+    #program(shader, mustWait = false) {
+        const gl = this.#gl;
+        let entry = this.#programs.get(shader);
+        if (!entry) {
+            const program = gl.createProgram();
+            for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX_SHADER], [gl.FRAGMENT_SHADER, shader]]) {
+                const part = gl.createShader(kind);
+                gl.shaderSource(part, text);
+                gl.compileShader(part);
+                gl.attachShader(program, part);
+            }
+            gl.linkProgram(program);
+            entry = { program, places: null };
+            this.#programs.set(shader, entry);
+        }
+        if (!entry.places) {
+            const parallel = gl.getExtension('KHR_parallel_shader_compile');
+            if (parallel && !mustWait && !gl.getProgramParameter(entry.program, parallel.COMPLETION_STATUS_KHR)) {
+                return null;
+            }
+            if (!gl.getProgramParameter(entry.program, gl.LINK_STATUS) && !gl.isContextLost()) {
+                const logs = gl.getAttachedShaders(entry.program).map(part => gl.getShaderInfoLog(part));
+                throw new Error(`The graphics card does not accept the program: ${logs.join(' ')} ${gl.getProgramInfoLog(entry.program)}`);
+            }
+            entry.places = {};
+            for (let i = 0; i < gl.getProgramParameter(entry.program, gl.ACTIVE_UNIFORMS); i++) {
+                const { name } = gl.getActiveUniform(entry.program, i);
+                entry.places[name] = gl.getUniformLocation(entry.program, name);
+            }
+        }
+        return entry;
+    }
+
+    // ---------------------------------------------------------------- the visitor
+
+    /** Returns true if the size has changed. */
+    #resize() {
+        const ratio = this.#sharpness > 0 ? this.#sharpness : Math.min(devicePixelRatio, 2);
+        const [width, height] = [Math.round(this.#canvas.clientWidth * ratio), Math.round(this.#canvas.clientHeight * ratio)];
+        if (width === 0 || height === 0 || (width === this.#width && height === this.#height)) {
+            return false;
+        }
+
+        [this.#width, this.#height] = [this.#canvas.width, this.#canvas.height] = [width, height];
+        if (!this.#isLost) {
+            this.#makeTargets();
+        }
+        this.#tell.resized(width, height);
+        return true;
+    }
+
+    /** The size stays the same when the window moves to a screen with another resolution. */
+    #watchResolution() {
+        matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => {
+            this.#resize();
+            this.#watchResolution();
+        }, { once: true, signal: this.#listeners.signal });
+    }
+
+    #reportGestures(now) {
+        const [right, down] = this.#drag;
+        if (right !== 0 || down !== 0) {
+            this.#drag = [0, 0];
+            this.#tell.moved(right, down);
+        }
+        if (this.#gliding) {
+            // The same share of what is left in the same time, and all of it at the end.
+            const { rest, x, y, end, last } = this.#gliding;
+            const step = now >= end ? rest : rest * Math.min(1, Math.max(0, 2 * (now - last) / (end - last)));
+            this.#gliding = now >= end ? null : { rest: rest - step, x, y, end, last: now };
+            this.#zoomBy(Math.exp(step), x, y);
+        }
+        const { factor, x, y } = this.#zoom;
+        if (factor !== 1) {
+            this.#zoom = { factor: 1, x, y };
+            this.#tell.zoomed(Math.min(FASTEST_ZOOM, Math.max(1 / FASTEST_ZOOM, factor)), x, y);
+        }
+    }
+
+    #zoomBy(factor, x, y) {
+        this.#zoom = { factor: this.#zoom.factor * factor, x, y };
+        this.#request();
+    }
+
+    #explain(what) {
+        const now = performance.now();
+        if (now - this.#lastNote > NOTE_PAUSE) {
+            this.#lastNote = now;
+            this.#tell.noted(what);
+        }
+    }
+
+    #moveBy(right, down) {
+        this.#drag = [this.#drag[0] + right, this.#drag[1] + down];
+        this.#request();
+    }
+
+    /** Where something happened, in pixels of the picture. */
+    #placeOf({ clientX, clientY }) {
+        const { left, top, width } = this.#canvas.getBoundingClientRect();
+        const ratio = this.#width / width;
+        return [(clientX - left) * ratio, (clientY - top) * ratio];
+    }
+
+    #listen(signal) {
+        const canvas = this.#canvas;
+        const on = (type, listener, more = {}) => canvas.addEventListener(type, listener, { signal, ...more });
+
+        // The mouse drags. Fingers are below: with one finger the visitor scrolls the page.
+        let held = null;
+        on('pointerdown', event => {
+            if (event.button === 0 && event.pointerType !== 'touch') {
+                this.#isActive = true;
+                canvas.setPointerCapture(event.pointerId);
+                canvas.classList.add('held');
+                held = this.#placeOf(event);
+                this.#gliding = null;
+            }
+        });
+        on('pointermove', event => {
+            if (held) {
+                const place = this.#placeOf(event);
+                this.#moveBy(place[0] - held[0], place[1] - held[1]);
+                held = place;
+            }
+        });
+        on('lostpointercapture', () => {
+            held = null;
+            canvas.classList.remove('held');
+        });
+        on('dblclick', event => this.glide(2, ...this.#placeOf(event)));
+
+        // The wheel scrolls the page until the picture has been clicked, and again after the page has been scrolled elsewhere.
+        let isOver = false;
+        on('pointerenter', () => { isOver = true; });
+        on('pointerleave', () => { isOver = false; });
+        window.addEventListener('scroll', () => { this.#isActive &&= isOver; }, { signal, passive: true });
+        on('wheel', event => {
+            if (!this.#isActive && !event.ctrlKey) {
+                this.#explain('wheel');
+                return;
+            }
+            event.preventDefault();
+            this.#gliding = null;
+            const pixels = event.deltaY * [1, 16, this.#canvas.clientHeight][event.deltaMode];
+            this.#zoomBy(Math.exp(-pixels * (event.ctrlKey ? ZOOM_PER_PINCH_PIXEL : ZOOM_PER_WHEEL_PIXEL)), ...this.#placeOf(event));
+        }, { passive: false });
+
+        // Two fingers move and zoom. The point between them stays between them.
+        let fingers = null;
+        const grip = ([a, b]) => {
+            const [[ax, ay], [bx, by]] = [this.#placeOf(a), this.#placeOf(b)];
+            return { x: (ax + bx) / 2, y: (ay + by) / 2, distance: Math.max(1, Math.hypot(bx - ax, by - ay)) };
+        };
+        on('touchstart', event => {
+            fingers = event.touches.length === 2 ? grip(event.touches) : null;
+            if (fingers) {
+                event.preventDefault(); // otherwise the browser zooms the page
+                this.#gliding = null;
+            }
+        }, { passive: false });
+        on('touchmove', event => {
+            if (!fingers) {
+                this.#explain('finger');
+                return;
+            }
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+            const now = grip(event.touches);
+            this.#moveBy(now.x - fingers.x, now.y - fingers.y);
+            this.#zoomBy(now.distance / fingers.distance, now.x, now.y);
+            fingers = now;
+        }, { passive: false });
+        for (const type of ['touchend', 'touchcancel']) {
+            on(type, event => { fingers = event.touches.length === 2 ? grip(event.touches) : null; });
+        }
+
+        on('keydown', event => {
+            if (event.ctrlKey || event.altKey || event.metaKey) {
+                return; // belongs to the browser
+            }
+            const step = this.#width * KEY_MOVE;
+            const action = {
+                ArrowRight: () => this.#moveBy(-step, 0),
+                ArrowLeft: () => this.#moveBy(step, 0),
+                ArrowUp: () => this.#moveBy(0, step),
+                ArrowDown: () => this.#moveBy(0, -step),
+                '+': () => this.glide(2),
+                '=': () => this.glide(2), // the same key without Shift
+                '-': () => this.glide(1 / 2),
+                0: () => this.#tell.noted('home'),
+            }[event.key];
+            if (action) {
+                event.preventDefault();
+                action();
+            }
+        });
+    }
+}

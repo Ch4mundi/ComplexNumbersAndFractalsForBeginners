@@ -18,17 +18,34 @@ public class DeepZoomTests
         Exact truth = new(256);
         (BigInteger cx, BigInteger cy, BigInteger x, BigInteger y) = (truth.Of(CentreX), truth.Of(CentreY), 0, 0);
 
-        int points = 0;
+        // One step at a time, which also tests that the orbit can be continued.
+        ReferenceOrbit orbit = new(CentreX, CentreY);
         double largest = 0;
-        foreach ((TwoDoubles pairX, TwoDoubles pairY) in ReferenceOrbit.Points(CentreX, CentreY, Steps))
+        for (int steps = 1; steps <= Steps; steps++)
         {
-            largest = Math.Max(largest, Math.Max(Math.Abs(pairX.High - truth.ToDouble(x)), Math.Abs(pairY.High - truth.ToDouble(y))));
+            Assert.That(orbit.ExtendTo(steps), Is.True);
             (x, y) = truth.Next(x, y, cx, cy);
-            points++;
+            largest = Math.Max(largest, Math.Max(Distance(orbit.Last.X, x), Distance(orbit.Last.Y, y)));
         }
 
-        Assert.That(points, Is.EqualTo(Steps + 1));
+        // The place is so sensitive that an error at the beginning becomes 10¹⁵ times larger until the end.
+        TestContext.Out.WriteLine($"largest error {largest:0.0e0}");
+        Assert.That(orbit.Points.Length, Is.EqualTo(2 * (Steps + 1)));
+        Assert.That(orbit.ExtendTo(Steps), Is.False);
         Assert.That(largest, Is.LessThan(1e-15));
+
+        double Distance(TwoDoubles pair, BigInteger exact) => Math.Abs(truth.ToDouble(truth.Of(pair) - exact));
+    }
+
+    [Test]
+    public void An_orbit_continued_in_parts_is_the_same()
+    {
+        ReferenceOrbit orbit = new(CentreX, CentreY);
+        orbit.ExtendTo(700);
+        orbit.ExtendTo(701);
+        orbit.ExtendTo(5000);
+
+        Assert.That(orbit.Points.ToArray(), Is.EqualTo(ReferenceOrbit.Of(CentreX, CentreY, 5000)));
     }
 
     [Test]
@@ -47,6 +64,25 @@ public class DeepZoomTests
         float[] orbit = ReferenceOrbit.Of(CentreX, CentreY, limit);
 
         Assert.That(PercentRight(orbit, zoom, limit), Is.GreaterThanOrEqualTo(percent));
+    }
+
+    // While the visitor moves and zooms, the reference point need not be the centre, and not even in the picture.
+    [TestCase(1e9, 4000, 85)]
+    [TestCase(1e13, 6000, 75)]
+    public void Reference_point_may_lie_beside_the_picture(double zoom, int limit, double percent)
+    {
+        double width = View.WidthAtZoom1 / zoom;
+        foreach ((double right, double up) in new[] { (0.4, 0.2), (-0.7, 0.0), (0.5, -0.7) })
+        {
+            ReferenceOrbit orbit = new(CentreX + right * width, CentreY + up * width);
+            orbit.ExtendTo(limit);
+
+            Assert.That(orbit.Fits(new View(CentreX, CentreY, width)), Is.True);
+            Assert.That(PercentRight(orbit.Points.ToArray(), zoom, limit, -right * width, -up * width), Is.GreaterThanOrEqualTo(percent));
+        }
+
+        Assert.That(new ReferenceOrbit(CentreX + 0.8 * width, CentreY).Fits(new View(CentreX, CentreY, width)), Is.False);
+        Assert.That(new ReferenceOrbit(CentreX, CentreY - 0.8 * width).Fits(new View(CentreX, CentreY, width)), Is.False);
     }
 
     // Plain doubles look good enough, and they are much simpler. This is why they are not used.
@@ -83,7 +119,7 @@ public class DeepZoomTests
         Assert.That(right, Is.GreaterThanOrEqualTo(0.98 * 960));
     }
 
-    private static double PercentRight(float[] orbit, double zoom, int limit)
+    private static double PercentRight(float[] orbit, double zoom, int limit, double fromReferenceX = 0, double fromReferenceY = 0)
     {
         View view = new(CentreX, CentreY, View.WidthAtZoom1 / zoom);
         float step = (float)view.PixelStep(Picture);
@@ -92,7 +128,8 @@ public class DeepZoomTests
         {
             (TwoDoubles cx, TwoDoubles cy) = view.At(p.Right, p.Down, Picture);
             int exact = Truth.Count(Truth.Of(cx), Truth.Of(cy), limit);
-            return Differences.Count(orbit, (p.Right - 500) * step, (300 - p.Down) * step, limit) == exact;
+            float dcx = (float)fromReferenceX + (p.Right - 500) * step, dcy = (float)fromReferenceY + (300 - p.Down) * step;
+            return Differences.Count(orbit, dcx, dcy, limit) == exact;
         });
 
         double percent = 100.0 * right / 960;

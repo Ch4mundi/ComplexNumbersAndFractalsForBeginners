@@ -2,6 +2,7 @@
 //
 //   node tools/probe/probe.mjs http://localhost:5491/Fractals/en/check
 //   node tools/probe/probe.mjs http://localhost:5491/Fractals/en/plane
+//   node tools/probe/probe.mjs http://localhost:5491/Fractals/en/check --card
 //
 // On the self-check page it waits for the result of the checks, on a chapter until every demo is ready.
 //
@@ -11,7 +12,8 @@
 //
 // Needs Node 22 and Chrome, no packages. If Chrome is somewhere unusual, set CHROME to its full path.
 // Several probes can run at the same time: each one starts its own Chrome with an empty profile, and
-// stops only that one. Chrome draws in software here, so this says nothing about the speed of pictures.
+// stops only that one. Without --card, Chrome draws in software, as on a computer without a graphics card.
+// That takes longer, and says nothing about the speed of pictures.
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -22,9 +24,10 @@ const START_LIMIT = 20_000;
 const RESULT_LIMIT = 30_000;
 const SETTLE_TIME = 1_000; // demos keep running after the result; give them time to fail
 
-const url = process.argv[2];
-if (!URL.canParse(url ?? '')) {
-    console.error('Usage: node probe.mjs <address of the self-check page or of a chapter>');
+const [url, ...options] = process.argv.slice(2);
+const usesCard = options.includes('--card');
+if (!URL.canParse(url ?? '') || options.some(option => option !== '--card')) {
+    console.error('Usage: node probe.mjs <address of the self-check page or of a chapter> [--card]');
     process.exit(1);
 }
 
@@ -34,8 +37,10 @@ const chrome = spawn(findChrome(), [
     '--mute-audio',
     '--no-first-run',
     '--no-default-browser-check',
-    '--use-angle=swiftshader', // WebGL without a graphics card
-    '--enable-unsafe-swiftshader',
+    // Without a window, Chrome uses the graphics card only if it is told how: Metal on a Mac, Direct3D on Windows.
+    ...usesCard
+        ? [`--use-angle=${{ darwin: 'metal', win32: 'd3d11' }[process.platform] ?? 'gl'}`]
+        : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     '--remote-debugging-port=0', // Chrome picks a free port and writes it into its profile
     `--user-data-dir=${profile}`,
     'about:blank',
@@ -102,6 +107,8 @@ async function probe() {
     for (const domain of ['Network', 'Runtime', 'Log', 'Page']) {
         await send(`${domain}.enable`);
     }
+    // While the screen is dark, Chrome takes the page for hidden, and nothing on it moves any more. This makes it count as visible.
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true });
 
     const start = Date.now();
     const { errorText } = await send('Page.navigate', { url });

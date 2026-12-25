@@ -201,9 +201,9 @@ public class ShellTests
         Assert.That(await ReadHtml(response), Does.Not.Contain("noindex"));
     }
 
-    [TestCase("/Fractals/en/check", "en", "Self-check", "Speed")]
-    [TestCase("/Fractals/de/check", "de", "Selbsttest", "Geschwindigkeit")]
-    public async Task CheckPageHasItsLanguageAndStaysOutOfSearchEngines(string address, string lang, string heading, string speedLabel)
+    [TestCase("/Fractals/en/check", "en", "Self-check", "Speed", "One deep picture")]
+    [TestCase("/Fractals/de/check", "de", "Selbsttest", "Geschwindigkeit", "Ein tiefes Bild")]
+    public async Task CheckPageHasItsLanguageAndStaysOutOfSearchEngines(string address, string lang, string heading, params string[] measured)
     {
         using HttpResponseMessage response = await Get(address, lang == "en" ? "de" : "en");
         string html = await ReadHtml(response);
@@ -211,7 +211,7 @@ public class ShellTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(html, Does.Contain($"<html lang=\"{lang}\">"));
         Assert.That(Texts(html, "h1"), Is.EqualTo(new[] { heading }));
-        Assert.That(Texts(html, "dt"), Is.EqualTo(new[] { speedLabel }));
+        Assert.That(Texts(html, "dt"), Is.EqualTo(measured));
         Assert.That(html, Does.Match("<meta name=\"robots\" content=\"noindex\" ?/?>"));
     }
 
@@ -222,7 +222,7 @@ public class ShellTests
         string html = await ReadHtml(response);
 
         Assert.That(Matches(html, "data-result=\"([^\"]*)\""), Is.EqualTo(new[] { "running" }));
-        Assert.That(Matches(html, "data-check=\"([^\"]*)\""), Is.EqualTo(new[] { "numbers", "plane", "speed", "version" }));
+        Assert.That(Matches(html, "data-check=\"([^\"]*)\""), Is.EqualTo(new[] { "numbers", "plane", "card", "deep", "speed", "version" }));
         Assert.That(Matches(html, "data-state=\"([^\"]*)\""), Has.All.EqualTo("waiting"));
     }
 
@@ -400,6 +400,7 @@ public class ShellTests
 
     [TestCase("js/menu.js")]
     [TestCase("js/fold.js")]
+    [TestCase("js/fractal.js")]
     [TestCase("js/plane.js")]
     [TestCase("js/scale.js")]
     [TestCase("js/turn.js")]
@@ -472,6 +473,20 @@ public class ShellTests
     [TestCase(23_456, "23,000")]
     public void MeasuredNumbersHaveTwoDigits(double value, string expected) =>
         Assert.That(Lang.En.Rough(value), Is.EqualTo(expected));
+
+    [TestCase(0.25, "0.25", "0,25")]
+    [TestCase(1, "1.0", "1,0")]
+    [TestCase(25_400, "25,000", "25.000")]
+    [TestCase(994_000, "990,000", "990.000")]
+    [TestCase(996_000, "1.0 million", "1,0 Millionen")]
+    [TestCase(48_900_000, "49 million", "49 Millionen")]
+    [TestCase(2.5e9, "2.5 billion", "2,5 Milliarden")]
+    [TestCase(1e13, "10 trillion", "10 Billionen")]
+    public void LargeNumbersGetAWord(double value, string english, string german)
+    {
+        Assert.That(Lang.En.Large(value), Is.EqualTo(english.Replace(' ', '\u00A0')));
+        Assert.That(Lang.De.Large(value), Is.EqualTo(german.Replace(' ', '\u00A0')));
+    }
 
     [TestCase(0.0714, "0.071 ms", "0,071 ms")]
     [TestCase(994, "990 ms", "990 ms")]

@@ -1,5 +1,7 @@
 @* Tests everything the chapters depend on, on the device of the visitor. tools/probe/probe.mjs opens the
    page and reads data-result, data-check and data-state. *@
+@using System.Globalization
+@using Fractals.Core
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -26,10 +28,20 @@
         <div>
             <dt>@Lang.Pick("Speed", "Geschwindigkeit")</dt>
             <dd>
-                <strong>@(_stepsPerSecond is { } speed ? Millions(speed) : "…")</strong>
+                <strong>@(_stepsPerSecond is { } speed ? Lang.Large(speed) : "…")</strong>
                 <L Lang="Lang">
                     <En>steps per second. One step squares a number and adds another one. A picture of a fractal is made of millions of them.</En>
                     <De>Schritte pro Sekunde. Ein Schritt quadriert eine Zahl und zählt eine andere dazu. Für ein Fraktalbild braucht es Millionen davon.</De>
+                </L>
+            </dd>
+        </div>
+        <div>
+            <dt>@Lang.Pick("One deep picture", "Ein tiefes Bild")</dt>
+            <dd>
+                <strong>@(_deepTime is { } time ? Lang.Duration(time.TotalMilliseconds) : "…")</strong>
+                <L Lang="Lang">
+                    <En>for 600,000 pixels, enlarged 10 trillion times. Here the graphics card does the work.</En>
+                    <De>für 600.000 Bildpunkte in 10-Billionen-facher Vergrößerung. Hier arbeitet die Grafikkarte.</De>
                 </L>
             </dd>
         </div>
@@ -62,6 +74,32 @@
         }
     </ul>
 
+    <h2>@Lang.Pick("A fractal to try", "Ein Fraktal zum Ausprobieren")</h2>
+    <figure class="board demo" data-view="@_view">
+        <FractalFrame Lang="Lang" Rule="_rule" Colouring="_colouring" Ready="ShowView" Changed="ShowView"
+                      Description="@Lang.Pick("A fractal that can be moved and enlarged.", "Ein Fraktal, das sich bewegen und vergrößern lässt.")" />
+        <div class="choices">
+            <div role="group" aria-label="@Lang.Pick("Fractal", "Fraktal")">
+                @foreach ((string name, FractalRule rule) in Rules)
+                {
+                    <button type="button" class="@(rule == _rule ? "" : "quiet")" aria-pressed="@(rule == _rule ? "true" : "false")" disabled="@(_view is null)" @onclick="() => _rule = rule">@name</button>
+                }
+            </div>
+            <div role="group" aria-label="@Lang.Pick("Colours", "Farben")">
+                @foreach (Palette palette in Palette.All)
+                {
+                    <button type="button" class="@(palette == _colouring.Palette ? "" : "quiet")" aria-pressed="@(palette == _colouring.Palette ? "true" : "false")" disabled="@(_view is null)" @onclick="() => _colouring = new Colouring(palette)">@Name(palette)</button>
+                }
+            </div>
+        </div>
+        <figcaption>
+            <L Lang="Lang">
+                <En>Drag the picture, and zoom with the wheel, with two fingers or with a double click. By keys: arrows, plus, minus, and 0 for the start.</En>
+                <De>Zieh das Bild, und zoome mit dem Mausrad, mit zwei Fingern oder mit einem Doppelklick. Mit Tasten: Pfeile, Plus, Minus und 0 für den Anfang.</De>
+            </L>
+        </figcaption>
+    </figure>
+
     <h2>@Lang.Pick("Two arrows to try", "Zwei Pfeile zum Ausprobieren")</h2>
     <figure class="board demo">
         <div id="@PlaneId" class="plane"></div>
@@ -73,10 +111,17 @@
         </figcaption>
         <p class="reading">z = @PlaneNumber.Write(Lang, _z)<br />i · z = @PlaneNumber.Write(Lang, Turned)</p>
     </figure>
+
+    @if (!_isCardChecked)
+    {
+        @* The pictures for the check, out of sight and in a size that does not depend on the window. *@
+        <div class="card" aria-hidden="true"><div id="@CardId" class="fractal"></div></div>
+    }
 </div>
 
 @code {
     private const string PlaneId = "check-plane";
+    private const string CardId = "check-card";
 
     // Below that, clouds of points and deep zooms would test the patience of a visitor. A debug build is many times slower, which
     // says nothing about the device.
@@ -90,6 +135,16 @@
     private double? _stepsPerSecond;
     private Plane? _plane;
     private Complex _z = new(2, 1);
+
+    private static readonly FractalRule Mandelbrot = new(Family.Mandelbrot);
+    private static readonly FractalRule Julia = new(Family.Mandelbrot, new Complex(-0.8, 0.156));
+
+    private FractalRule _rule = Mandelbrot;
+    private Colouring _colouring = new(Palette.Classic);
+    private CardCheck? _card;
+    private bool _isCardChecked;
+    private string? _view;
+    private TimeSpan? _deepTime;
     private readonly CancellationTokenSource _stop = new();
 
     [Parameter, EditorRequired]
@@ -98,6 +153,21 @@
     /// <summary>What <see cref="AppVersion"/> says on the server.</summary>
     [Parameter, EditorRequired]
     public string ServerVersion { get; set; } = "";
+
+    private (string Name, FractalRule Rule)[] Rules => [(Lang.Pick("Mandelbrot set", "Mandelbrot-Menge"), Mandelbrot), (Lang.Pick("Julia set", "Julia-Menge"), Julia)];
+
+    // Centre and width with all digits, for tests from outside.
+    private void ShowView(FractalView fractal) =>
+        _view = fractal.View is { } view ? string.Create(CultureInfo.InvariantCulture, $"{view.X};{view.Y};{view.Width:R};{fractal.Size.Width};{fractal.Size.Height}") : null;
+
+    private string Name(Palette palette) => palette.Key switch
+    {
+        "classic" => Lang.Pick("Classic", "Klassisch"),
+        "embers" => Lang.Pick("Embers", "Glut"),
+        "lagoon" => Lang.Pick("Lagoon", "Lagune"),
+        "blossom" => Lang.Pick("Blossom", "Blüte"),
+        _ => Lang.Pick("Chalk", "Kreide"),
+    };
 
     private Complex Turned => Complex.ImaginaryOne * _z;
 
@@ -110,6 +180,8 @@
     [
         new("numbers", Lang.Pick("Writes numbers the English way", "Schreibt Zahlen auf deutsche Art"), CheckNumbers),
         new("plane", Lang.Pick("Draws the plane of numbers", "Zeichnet die Ebene der Zahlen"), CheckPlane),
+        new("card", Lang.Pick("The graphics card counts correctly", "Die Grafikkarte zählt richtig"), CheckCard),
+        new("deep", Lang.Pick("Deep zoom works", "Tiefer Zoom funktioniert"), CheckDeep),
         new("speed", Lang.Pick("Calculates fast enough", "Rechnet schnell genug"), CheckSpeed),
         new("version", Lang.Pick("App version", "Version der App"), CheckVersion),
     ];
@@ -148,6 +220,7 @@
     public void Dispose()
     {
         _stop.Cancel();
+        _card?.Dispose();
         _plane?.Dispose();
     }
 
@@ -183,13 +256,49 @@
         _plane?.DrawArrow("z", 0, _z, Colour.Arrow1, "z");
     }
 
+    private async Task<(bool, string)> CheckCard()
+    {
+        _card = await CardCheck.CreateAsync(Navigation, CardId);
+        if (!_card.IsSupported)
+        {
+            return (false, Lang.Pick(
+                "This browser cannot draw with the graphics card (WebGL 2 is missing or switched off).",
+                "Dieser Browser kann nicht mit der Grafikkarte zeichnen (WebGL 2 fehlt oder ist ausgeschaltet)."));
+        }
+
+        IReadOnlyList<(string Name, double Share)> wrong = await _card.CountsWrongAsync();
+        string card = _card.CardName is { Length: > 0 } name ? name : Lang.Pick("Name unknown", "Name unbekannt");
+        return wrong.Count == 0
+            ? (true, $"{card}. {Lang.Pick("Seven pictures agree with C#.", "Sieben Bilder stimmen mit C# überein.")}")
+            : (false, $"{card}. {Lang.Pick("Wrong", "Falsch")}: {string.Join("; ", wrong.Select(picture => $"{picture.Name} ({Percent(picture.Share)})"))}.");
+    }
+
+    private async Task<(bool, string)> CheckDeep()
+    {
+        if (_card is not { IsSupported: true })
+        {
+            _isCardChecked = true;
+            return (false, Lang.Pick("Not possible without the graphics card.", "Ohne Grafikkarte nicht möglich."));
+        }
+
+        (bool isRight, double share, TimeSpan time) = await _card.GoDeepAsync();
+        _deepTime = time;
+        _card.Dispose();
+        _isCardChecked = true;
+        return (isRight, Lang.Pick(
+            $"Enlarged 10 trillion times, {Percent(share)} of the pixels have exactly the right number of steps. At least 72% are needed; the others lie on the edge, where the last digit decides.",
+            $"In 10-Billionen-facher Vergrößerung haben {Percent(share)} der Bildpunkte genau die richtige Zahl von Schritten. Nötig sind 72\u00A0%; die übrigen liegen am Rand, wo die letzte Stelle entscheidet."));
+    }
+
+    private string Percent(double share) => $"{Lang.Format(100 * share, "0")}{Lang.Pick("%", "\u00A0%")}";
+
     private async Task<(bool, string)> CheckSpeed()
     {
         double speed = await StepBenchmark.MeasureAsync(_stop.Token);
         _stepsPerSecond = speed;
         return (speed >= SlowestSpeed, Lang.Pick(
-            $"{Millions(speed)} steps per second. The experiments need at least {Millions(SlowestSpeed)}.",
-            $"{Millions(speed)} Schritte pro Sekunde. Die Experimente brauchen mindestens {Millions(SlowestSpeed)}."));
+            $"{Lang.Large(speed)} steps per second. The experiments need at least {Lang.Large(SlowestSpeed)}.",
+            $"{Lang.Large(speed)} Schritte pro Sekunde. Die Experimente brauchen mindestens {Lang.Large(SlowestSpeed)}."));
     }
 
     private Task<(bool, string)> CheckVersion()
@@ -201,8 +310,6 @@
                 $"Your browser runs {version}, the server has {ServerVersion}. Reload the page.",
                 $"In deinem Browser läuft {version}, auf dem Server liegt {ServerVersion}. Lade die Seite neu.")));
     }
-
-    private string Millions(double value) => $"{Lang.Rough(value / 1e6)}\u00A0{Lang.Pick("million", "Millionen")}";
 
     private enum CheckState
     {

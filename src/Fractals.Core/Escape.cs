@@ -31,8 +31,8 @@ public static class Escape
 
     /// <summary>
     /// Like <see cref="Count"/>, but with decimals, for colours without visible bands: about the moment at which the orbit
-    /// passes the distance 2 in the middle of a step, and never less than 0. It is null exactly where <see cref="Count"/>
-    /// reaches the limit.
+    /// passes the distance 2 in the middle of a step. If it starts far outside, that moment lies before the beginning, and the
+    /// number is negative. It is null exactly where <see cref="Count"/> reaches the limit.
     /// </summary>
     /// <param name="family">The rule.</param>
     /// <param name="start">The first point.</param>
@@ -61,7 +61,7 @@ public static class Escape
         }
 
         double doublings = Math.Log(double.Hypot(x, y)) / Math.Log(Radius);
-        return Math.Max(0, steps - Math.Log(doublings) / Math.Log(family.Power));
+        return steps - Math.Log(doublings) / Math.Log(family.Power);
     }
 
     private static (int Steps, double X, double Y) Flee(Family family, Complex start, Complex c, int limit)

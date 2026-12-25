@@ -18,8 +18,11 @@ public sealed record View(TwoDoubles X, TwoDoubles Y, double Width)
     /// <summary>The width at a zoom of 1.</summary>
     public const double WidthAtZoom1 = 3;
 
+    /// <summary>The Mandelbrot set can be enlarged 10 trillion times. Up to here the pictures have been compared with exact arithmetic.</summary>
+    public const double DeepestZoom = 1e13;
+
     /// <summary>The smallest width that <see cref="Differences"/> can draw: a zoom of 10¹³.</summary>
-    public const double DeepestWithDifferences = WidthAtZoom1 / 1e13;
+    public const double DeepestWithDifferences = WidthAtZoom1 / DeepestZoom;
 
     // Between 1 and 2 the distance of two neighbouring floats is 2⁻²³. With exactly this distance, the middle of every pixel
     // would lie halfway between two floats, and two pixels at a time would be rounded to the same one. Hence 1 % more.
@@ -32,8 +35,23 @@ public sealed record View(TwoDoubles X, TwoDoubles Y, double Width)
     /// <param name="size">The size of the picture. The larger it is, the earlier the end.</param>
     public static double DeepestWithoutDifferences(PictureSize size) => size.Width * SmallestStepOfFloats;
 
-    /// <summary>How many times larger everything appears than at the beginning.</summary>
+    /// <summary>The smallest view in which a whole rectangle can be seen. In one direction there is usually more to see.</summary>
+    /// <param name="xMin">The left edge of the rectangle.</param>
+    /// <param name="yMin">Its lower edge.</param>
+    /// <param name="xMax">Its right edge.</param>
+    /// <param name="yMax">Its upper edge.</param>
+    /// <param name="size">The size of the picture.</param>
+    public static View Around(double xMin, double yMin, double xMax, double yMax, PictureSize size) =>
+        new((xMin + xMax) / 2, (yMin + yMax) / 2, Math.Max(xMax - xMin, (yMax - yMin) * size.Width / size.Height));
+
+    /// <summary>How many times larger everything appears than with a width of 3.</summary>
     public double Zoom => WidthAtZoom1 / Width;
+
+    /// <summary>
+    /// After so many steps, a point counts as staying inside. The deeper the view, the longer the orbits next to the edge take
+    /// until they flee, and with too few steps the edge becomes a black blot.
+    /// </summary>
+    public int StepLimit => 300 + (int)(500 * Math.Log10(Math.Max(1, Zoom)));
 
     /// <summary>The distance between two neighbouring pixels in the plane.</summary>
     /// <param name="size">The size of the picture.</param>
@@ -71,5 +89,31 @@ public sealed record View(TwoDoubles X, TwoDoubles Y, double Width)
     {
         TwoDoubles step = PixelStep(size);
         return this with { X = X - right * step, Y = Y + down * step };
+    }
+
+    /// <summary>
+    /// The same view, or the nearest one from which it is easy to find back: at most four times as wide as the beginning, and with
+    /// a centre that can be seen at the beginning.
+    /// </summary>
+    /// <param name="home">The view at the beginning.</param>
+    public View Near(View home)
+    {
+        double far = home.Width / 2;
+        return new View(Hold(X, home.X.High, far), Hold(Y, home.Y.High, far), Math.Min(Width, 4 * home.Width));
+
+        static TwoDoubles Hold(TwoDoubles value, double middle, double far) =>
+            value.High > middle + far ? middle + far : value.High < middle - far ? middle - far : value;
+    }
+
+    /// <summary>
+    /// Where a picture of this view has to be drawn within another view until the new picture is ready: enlarged by a factor, and
+    /// moved by so many pixels to the right and up.
+    /// </summary>
+    /// <param name="other">The new view.</param>
+    /// <param name="size">The size of both pictures.</param>
+    public (double Factor, double Right, double Up) Within(View other, PictureSize size)
+    {
+        double step = other.PixelStep(size);
+        return (Width / other.Width, (X - other.X).High / step, (Y - other.Y).High / step);
     }
 }

@@ -2,6 +2,19 @@ using System.Numerics;
 
 namespace Fractals.Core;
 
+/// <summary>What a rule does with z before it multiplies.</summary>
+public enum Fold
+{
+    /// <summary>Nothing.</summary>
+    None,
+
+    /// <summary>Both parts of z become positive.</summary>
+    MakePositive,
+
+    /// <summary>z is mirrored at the horizontal axis.</summary>
+    Mirror,
+}
+
 /// <summary>One member of the Mandelbrot family: the rule that leads from one point to the next.</summary>
 /// <remarks>
 /// A rule makes two kinds of pictures. In a Mandelbrot picture every orbit starts at 0, and c is the point of the picture. In
@@ -13,14 +26,10 @@ public sealed class Family
     /// <summary>The largest power that <see cref="WithPower"/> accepts.</summary>
     public const int HighestPower = 8;
 
-    private enum Fold { None, MakePositive, Mirror }
-
-    private readonly Fold _fold;
-
     private Family(int power, Fold fold = Fold.None)
     {
         Power = power;
-        _fold = fold;
+        Fold = fold;
     }
 
     private static readonly Family[] Powers = [.. Enumerable.Range(2, HighestPower - 1).Select(power => new Family(power))];
@@ -46,6 +55,9 @@ public sealed class Family
     /// <summary>The power in the rule: 2 where z is squared.</summary>
     public int Power { get; }
 
+    /// <summary>What happens to z before.</summary>
+    public Fold Fold { get; }
+
     /// <summary>The point after z.</summary>
     public Complex Next(Complex z, Complex c)
     {
@@ -56,7 +68,7 @@ public sealed class Family
     /// <summary>The point after x + yi, for loops with millions of steps.</summary>
     public (double X, double Y) Next(double x, double y, double cx, double cy)
     {
-        switch (_fold)
+        switch (Fold)
         {
             case Fold.MakePositive: (x, y) = (Math.Abs(x), Math.Abs(y)); break;
             case Fold.Mirror: y = -y; break;

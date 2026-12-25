@@ -141,9 +141,22 @@ public class EscapeTests
     }
 
     [Test]
-    public void Smooth_of_a_far_start_is_0()
+    public void Smooth_of_a_far_start_is_negative()
     {
-        Assert.That(Escape.Smooth(Family.Mandelbrot, 1e6, 0, 100), Is.Zero);
+        // 256 = 2⁸ is what becomes of 2 after three times squaring.
+        Assert.That(Escape.Smooth(Family.Mandelbrot, 256, 0, 100), Is.EqualTo(-3).Within(1e-12));
+        Assert.That(Escape.Smooth(Family.Mandelbrot, 2.0001, 0, 100), Is.EqualTo(0).Within(1e-3));
+    }
+
+    // In a Julia picture every orbit outside of the circle with radius 2 has 0 steps. There must be no edge around it.
+    [Test]
+    public void Smooth_has_no_edge_around_a_Julia_picture()
+    {
+        double Slope(double distance) =>
+            (Escape.Smooth(Family.Mandelbrot, distance + 0.01, 0.3, 100) - Escape.Smooth(Family.Mandelbrot, distance - 0.01, 0.3, 100)) / 0.02 ?? 0;
+
+        Assert.That(Slope(2.05), Is.EqualTo(Slope(1.95)).Within(15).Percent);
+        Assert.That(Slope(2.05), Is.LessThan(-0.5));
     }
 
     // z² - 6 leads from 3 to 3, although 3 is further away than 2.

@@ -115,6 +115,44 @@ public class ViewTests
         AssertSame((view.X, view.Y), (deep.X, deep.Y), 1e-28);
     }
 
+    [Test]
+    public void A_rectangle_fits_into_wide_and_into_narrow_pictures()
+    {
+        Assert.That(View.Around(-2, -1.25, 1, 1.25, new PictureSize(1000, 500)), Is.EqualTo(new View(-0.5, 0, 5)));
+        Assert.That(View.Around(-2, -1.25, 1, 1.25, new PictureSize(300, 600)), Is.EqualTo(new View(-0.5, 0, 3)));
+    }
+
+    [TestCase(3, 300)]
+    [TestCase(12, 300, TestName = "Never fewer steps than at the beginning")]
+    [TestCase(3e-3, 1800)]
+    [TestCase(View.DeepestWithDifferences, 6800)]
+    public void Deeper_views_get_more_steps(double width, int limit) =>
+        Assert.That(new View(0, 0, width).StepLimit, Is.EqualTo(limit).Within(1));
+
+    [Test]
+    public void Nobody_gets_lost()
+    {
+        Assert.That(new View(9, -9, 100).Near(Start), Is.EqualTo(new View(1, -1.25, 12)));
+        View deep = new(new TwoDoubles(0.7, 1e-20), -0.3, 1e-12);
+        Assert.That(deep.Near(Start), Is.EqualTo(deep));
+    }
+
+    // While a new picture is being drawn, the old one follows the hand. Its points must lie where they will be in the new one.
+    [Test]
+    public void An_old_picture_can_be_drawn_within_a_new_view()
+    {
+        View old = new(-0.7436, 0.1318, 3e-10);
+        View next = old.ZoomAround(1.7, 640, 100, Picture, 0).MoveBy(31, -12, Picture);
+        (double factor, double right, double up) = old.Within(next, Picture);
+
+        // 640 to the right and 100 down in the old picture, seen from its middle.
+        double newRight = factor * (640 - 500) + right;
+        double newUp = factor * (300 - 100) + up;
+        Assert.That(factor, Is.EqualTo(1.7).Within(1e-12));
+        Assert.That(newRight, Is.EqualTo(640 - 500 + 31).Within(1e-6));
+        Assert.That(newUp, Is.EqualTo(300 - 100 + 12).Within(1e-6));
+    }
+
     private static void AssertSame((TwoDoubles X, TwoDoubles Y) actual, (TwoDoubles X, TwoDoubles Y) expected, double tolerance)
     {
         Assert.That((double)(actual.X - expected.X), Is.Zero.Within(tolerance));

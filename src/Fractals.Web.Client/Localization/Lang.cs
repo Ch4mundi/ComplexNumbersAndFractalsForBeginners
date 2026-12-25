@@ -65,6 +65,22 @@ public static class LangExtensions
         return decimals == 0 ? lang.Count((long)Math.Round(rounded)) : lang.Format(rounded, "F" + decimals);
     }
 
+    /// <summary>Writes a very large number with two digits and a word: 830, 25,000, 2.5 million, 10 trillion, in German 10 Billionen.</summary>
+    public static string Large(this Lang lang, double value)
+    {
+        // 999,600 is written as 1.0 million, so round before choosing the word.
+        double unit = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(1, value))) - 1);
+        double rounded = Math.Round(value / unit) * unit * (1 + 1e-12);
+        (double size, string word) = rounded switch
+        {
+            < 1e6 => (1, ""),
+            < 1e9 => (1e6, lang.Pick("million", "Millionen")),
+            < 1e12 => (1e9, lang.Pick("billion", "Milliarden")),
+            _ => (1e12, lang.Pick("trillion", "Billionen")),
+        };
+        return size == 1 ? lang.Rough(value) : $"{lang.Rough(value / size)}\u00A0{word}";
+    }
+
     /// <summary>Writes a time with two digits, in the unit that suits it: 0.071 ms, 250 ms, 4.1 seconds, 11 days.</summary>
     public static string Duration(this Lang lang, double milliseconds)
     {

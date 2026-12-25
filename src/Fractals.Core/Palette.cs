@@ -1,0 +1,113 @@
+using System.Globalization;
+
+namespace Fractals.Core;
+
+/// <summary>A circle of colours. Its end goes over into its beginning, so that it can be repeated without an edge.</summary>
+/// <remarks>
+/// Between two colours, brightness changes evenly as the eye sees it, in the colour space OKLab by Björn Ottosson. In plain
+/// RGB, the middle between blue and yellow would be a dull grey. All palettes also work for people who confuse red and green.
+/// </remarks>
+public sealed class Palette
+{
+    private readonly (double Position, Lab Colour)[] _stops;
+
+    private Palette(string key, params (double Position, string Colour)[] stops)
+    {
+        Key = key;
+        _stops = [.. stops.Select(stop => (stop.Position, Lab.Parse(stop.Colour)))];
+    }
+
+    /// <summary>Night blue, white and amber, similar to the first famous pictures.</summary>
+    public static Palette Classic { get; } = new("classic", (0, "#0a1445"), (0.2, "#2b74cf"), (0.42, "#f1f6ee"), (0.62, "#f3a01f"), (0.82, "#4a1a0c"));
+
+    /// <summary>From glowing coals to a bright flame.</summary>
+    public static Palette Embers { get; } = new("embers", (0, "#1c0a12"), (0.25, "#8c1722"), (0.45, "#ea5a1c"), (0.65, "#ffd569"), (0.78, "#fff6dd"), (0.9, "#9a4a33"));
+
+    /// <summary>Deep water, shallow water and sand.</summary>
+    public static Palette Lagoon { get; } = new("lagoon", (0, "#05212d"), (0.25, "#0d7379"), (0.45, "#74d4b4"), (0.6, "#f4f5d6"), (0.8, "#2f86a8"));
+
+    /// <summary>Violet, pink and pale rose.</summary>
+    public static Palette Blossom { get; } = new("blossom", (0, "#1b1038"), (0.25, "#6e2c95"), (0.45, "#e55c9c"), (0.62, "#ffdccf"), (0.82, "#7f77dd"));
+
+    /// <summary>Only brightness, no colour, so it works for everybody.</summary>
+    public static Palette Chalk { get; } = new("chalk", (0, "#15171b"), (0.5, "#f7f7f3"));
+
+    /// <summary>All palettes, in the order in which they are offered.</summary>
+    public static IReadOnlyList<Palette> All { get; } = [Classic, Embers, Lagoon, Blossom, Chalk];
+
+    /// <summary>A short name for addresses.</summary>
+    public string Key { get; }
+
+    /// <summary>Where on the circle the given colours lie, from 0 to 1.</summary>
+    public IEnumerable<double> Positions => _stops.Select(stop => stop.Position);
+
+    /// <summary>The colour at a place on the circle. 0.3, 1.3 and -0.7 are the same place.</summary>
+    public (byte Red, byte Green, byte Blue) At(double position)
+    {
+        position -= Math.Floor(position);
+        int next = Array.FindIndex(_stops, stop => stop.Position > position);
+        (double from, Lab before) = _stops[next < 0 ? ^1 : next - 1]; // the first position is always 0
+        (double to, Lab after) = next < 0 ? (1, _stops[0].Colour) : _stops[next];
+        return before.Towards(after, (position - from) / (to - from)).ToRgb();
+    }
+
+    /// <summary>The whole circle as a strip for the graphics card: red, green, blue and 255 of each colour.</summary>
+    /// <param name="count">How many colours.</param>
+    public byte[] Strip(int count)
+    {
+        var strip = new byte[4 * count];
+        for (int i = 0; i < count; i++)
+        {
+            (strip[4 * i], strip[4 * i + 1], strip[4 * i + 2]) = At((double)i / count);
+            strip[4 * i + 3] = 255;
+        }
+
+        return strip;
+    }
+
+    // Brightness, and how much the colour tends to red or green and to yellow or blue.
+    private readonly record struct Lab(double Brightness, double RedGreen, double YellowBlue)
+    {
+        public static Lab Parse(string text)
+        {
+            int rgb = int.Parse(text.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            (double r, double g, double b) = (ToLight(rgb >> 16), ToLight((rgb >> 8) & 255), ToLight(rgb & 255));
+            double l = Math.Cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+            double m = Math.Cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+            double s = Math.Cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+            return new Lab(
+                0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+                1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
+        }
+
+        public Lab Towards(Lab other, double share) => new(
+            Brightness + share * (other.Brightness - Brightness),
+            RedGreen + share * (other.RedGreen - RedGreen),
+            YellowBlue + share * (other.YellowBlue - YellowBlue));
+
+        public (byte, byte, byte) ToRgb()
+        {
+            double l = Math.Pow(Brightness + 0.3963377774 * RedGreen + 0.2158037573 * YellowBlue, 3);
+            double m = Math.Pow(Brightness - 0.1055613458 * RedGreen - 0.0638541728 * YellowBlue, 3);
+            double s = Math.Pow(Brightness - 0.0894841775 * RedGreen - 1.2914855480 * YellowBlue, 3);
+            return (
+                ToByte(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+                ToByte(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+                ToByte(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s));
+        }
+
+        // The numbers in "#2b74cf" are not proportional to the light of the screen.
+        private static double ToLight(int value)
+        {
+            double share = value / 255.0;
+            return share <= 0.04045 ? share / 12.92 : Math.Pow((share + 0.055) / 1.055, 2.4);
+        }
+
+        private static byte ToByte(double light)
+        {
+            light = Math.Clamp(light, 0, 1);
+            return (byte)Math.Round(255 * (light <= 0.0031308 ? 12.92 * light : 1.055 * Math.Pow(light, 1 / 2.4) - 0.055));
+        }
+    }
+}
