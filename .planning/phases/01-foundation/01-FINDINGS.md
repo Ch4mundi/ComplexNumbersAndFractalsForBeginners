@@ -29,7 +29,7 @@ Around -0.743643887037158704752191506114774 + 0.13182590420531197049313205638513
 | 10^11 | 2318 | 0 % | 74.1 % | 80.8 % (86.4) | 25 ms |
 | 10^13 | 2787 | 0 % | 45.7 % | 82.1 % (87.7) | 28 ms |
 
-- **Card alone:** the card calculates with 7 digits. Two neighbouring pixels get the same number as soon as the step between them is smaller than 2^-23 (1.2e-7), at this size from about 25,000 times on
+- **Card alone:** the card calculates with 7 digits. Two neighbouring pixels get the same number as soon as the step between them is smaller than 2^-23 (1.2e-7), at this size from about 25,000 times on. At exactly 2^-23 it already fails for every even picture width: the middle of each pixel lies halfway between two of the card's numbers, and pixels become equal in pairs. With 1 % more all of them differ (found in 01-01)
 - **Differences:** C# calculates the orbit of the centre with many digits. The card calculates for each pixel only how far it is from that orbit. These differences are tiny, but 7 digits are enough for them
 - Doubles for every pixel are no better: 40.7 % at 10^13
 - Without a graphics card (SwiftShader, as in the probe) it needs 0.05 s at 10^3 and 1.5 s at 10^13
@@ -60,6 +60,6 @@ for (; n < limit; n++) {
 
 1. The Mandelbrot set is **always** drawn with differences, also without zoom. It costs a few milliseconds, and there is only one way to test
 2. The centre of the view is a pair of doubles for each direction, otherwise the picture jumps while it is moved at 10^13
-3. This only works for z² + c. All others use the card alone and stop zooming at a pixel step of 2^-23
+3. This only works for z² + c. All others use the card alone and stop zooming at a pixel step of 1.01 x 2^-23, `View.DeepestWithoutDifferences`
 4. One long drawing call can freeze a weak graphics card, and the browser then takes the card away. So draw deep pictures in strips
 5. No AOT compilation and no three.js: neither is needed. 3D fractals are drawn by a shader of our own

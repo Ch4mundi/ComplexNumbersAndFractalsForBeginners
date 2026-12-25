@@ -37,7 +37,7 @@ First a tested C# library, the bilingual app taken over from the Fourier project
 **Plans**: 5 plans (measurements: `phases/01-foundation/01-FINDINGS.md`)
 
 Plans:
-- [ ] 01-01: Solution and C# library: orbits, counting steps, pairs of doubles, the reference orbit, the view, with tests
+- [x] 01-01: Solution and C# library: orbits, counting steps, pairs of doubles, the reference orbit, the view, with tests
 - [ ] 01-02: Web shell: host, `/Fractals` base path, English and German, layout, start page
 - [ ] 01-03: The plane: a flat canvas with grid, arrows and points to drag by mouse, finger and keys; self-check page and probe
 - [ ] 01-04: The fractal view: WebGL 2, deep zoom, colours, moving and zooming, checked against C#
@@ -111,7 +111,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/5 | Not started | - |
+| 1. Foundation | 1/5 | In progress | - |
 | 2. Complex Numbers | 0/3 | Not started | - |
 | 3. Repetition | 0/4 | Not started | - |
 | 4. More Fractals | 0/3 | Not started | - |
