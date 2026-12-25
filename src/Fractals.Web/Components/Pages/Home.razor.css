@@ -1,0 +1,142 @@
+/* The plant stands on the lower edge, so there is no space below it. */
+.hero {
+    display: grid;
+    gap: var(--space-xl);
+    margin-top: calc(-1 * var(--space-xl)); /* directly below the header */
+    padding: var(--space-xl) max(var(--gutter), (100% - var(--width-wide)) / 2) 0;
+}
+
+/* So that the plant already begins on the first screen of a phone. */
+@media (max-width: 45rem) {
+    .hero {
+        gap: var(--space-l);
+        padding-top: var(--space-l);
+    }
+}
+
+.hero p {
+    max-width: var(--width-text);
+    margin-top: var(--space-m);
+}
+
+.start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-m);
+    margin-top: var(--space-m);
+    font: 1rem/1.2 var(--font-ui);
+}
+
+.start a {
+    padding-block: 0.8rem; /* high enough for a finger */
+}
+
+.start .begin {
+    padding: 0.9rem var(--space-m);
+    border-radius: 6px;
+    background: var(--chalk);
+    color: var(--board);
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.start .begin:hover {
+    filter: brightness(0.92);
+}
+
+.about {
+    display: grid;
+    gap: var(--space-xl);
+    margin-top: var(--space-xl);
+}
+
+.about h2 {
+    margin-bottom: var(--space-m);
+}
+
+.about p + p, .about li + li {
+    margin-top: var(--space-s);
+}
+
+ul {
+    padding-left: 1.2em;
+}
+
+ul ::marker {
+    color: var(--accent);
+}
+
+.chapters {
+    margin-top: var(--space-xl);
+}
+
+h3 {
+    margin-top: var(--space-l);
+    padding-bottom: var(--space-xs);
+    border-bottom: 1px solid var(--rule);
+}
+
+ol {
+    padding-left: 1.7em; /* puts the numbers with two digits on the left edge of the page */
+}
+
+ol li {
+    padding-top: var(--space-m);
+}
+
+ol ::marker {
+    color: var(--ink-soft);
+    font-family: var(--font-ui);
+    font-variant-numeric: tabular-nums;
+}
+
+.look-up {
+    margin-top: var(--space-l);
+}
+
+.note {
+    margin-top: var(--space-s);
+}
+
+.title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-s);
+    font-family: var(--font-ui);
+    font-weight: 600;
+}
+
+.title strong {
+    font-weight: inherit;
+}
+
+.title small {
+    color: var(--ink-soft);
+    font-size: var(--text-s);
+    font-weight: 400;
+}
+
+@media (min-width: 60rem) {
+    .hero {
+        grid-template-columns: 5fr 6fr;
+        align-items: end;
+    }
+
+    .words {
+        align-self: center;
+        padding-bottom: var(--space-xl);
+    }
+
+    .about {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .chapter {
+        display: grid;
+        grid-template-columns: 4fr 7fr;
+        gap: var(--space-m);
+    }
+}

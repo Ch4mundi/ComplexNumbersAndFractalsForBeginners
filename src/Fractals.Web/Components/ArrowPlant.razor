@@ -1,0 +1,102 @@
+@* The picture on the start page: a plant in which every arrow carries two smaller ones. It is calculated once on the server;
+   there is nothing to operate. It grows out of the lower edge of the board, so nothing may stand below it there. *@
+@using System.Globalization
+@using System.Numerics
+@using System.Text
+@using Fractals.Core
+
+<figure>
+    <svg viewBox="@ViewBox" role="img" aria-label="@Lang.Pick(
+        "A plant made of arrows. At the tip of each arrow stand two smaller ones, down to the finest twigs, and every branch looks like the whole plant.",
+        "Eine Pflanze aus Pfeilen. An der Spitze jedes Pfeils stehen zwei kleinere, bis in die feinsten Zweige, und jeder Ast sieht aus wie die ganze Pflanze.")">
+        @foreach (var round in Rounds)
+        {
+            <g class="round" style="@round.Style">
+                @foreach (var (name, path) in round.Paths)
+                {
+                    <path class="@name" d="@path" />
+                }
+            </g>
+        }
+    </svg>
+    <figcaption>
+        <L Lang="Lang">
+            <En>
+                Each arrow carries two smaller ones. The <b class="yellow">yellow</b> one is turned @Angle(Yellow)° to the right and
+                @Percent(Yellow) as long, the <b class="blue">blue</b> one is turned @Angle(Blue)° to the left and @Percent(Blue) as long.
+                Nothing else is needed to build this plant.
+            </En>
+            <De>
+                Jeder Pfeil trägt zwei kleinere. Der <b class="yellow">gelbe</b> ist um @Angle(Yellow)° nach rechts gedreht und
+                @Percent(Yellow) so lang, der <b class="blue">blaue</b> um @Angle(Blue)° nach links und @Percent(Blue) so lang.
+                Mehr braucht diese Pflanze nicht als Bauplan.
+            </De>
+        </L>
+    </figcaption>
+</figure>
+
+@code {
+    private const double FirstLength = 100;
+    private const double Shortest = 1.9;    // shorter ones could not be seen
+    private const double Margin = 3;        // room for the width of the lines
+
+    private static readonly Complex Yellow = Turn(-15, 0.8), Blue = Turn(70, 0.55);
+
+    private static readonly List<Arrow> Arrows = Branches.Grow(new Complex(0, FirstLength), [Yellow, Blue], Shortest);
+
+    private static readonly string ViewBox = Frame();
+
+    private static readonly Round[] Rounds = [.. Arrows.GroupBy(arrow => arrow.Round).Select(Draw)];
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private sealed record Round(string Style, (string Name, string Path)[] Paths);
+
+    private static Complex Turn(double degrees, double length) => Complex.FromPolarCoordinates(length, degrees * Math.PI / 180);
+
+    private static string Angle(Complex factor) => $"{Math.Abs(factor.Phase) * 180 / Math.PI:0}";
+
+    private string Percent(Complex factor) => Lang.Format(factor.Magnitude, Lang.Pick("0%", "0\u00A0%"));
+
+    // The lower edge is exactly where the first arrow begins.
+    private static string Frame()
+    {
+        double left = Arrows.Min(arrow => arrow.Tip.Real) - Margin, right = Arrows.Max(arrow => arrow.Tip.Real) + Margin;
+        double top = Arrows.Max(arrow => arrow.Tip.Imaginary) + Margin;
+        return string.Create(CultureInfo.InvariantCulture, $"{left:0.#} {-top:0.#} {right - left:0.#} {top:0.#}");
+    }
+
+    private static Round Draw(IGrouping<int, Arrow> round)
+    {
+        double width = Math.Max(0.6, 2.6 * Math.Pow(0.82, round.Key));
+        return new Round(
+            string.Create(CultureInfo.InvariantCulture, $"--round:{round.Key};stroke-width:{width:0.##}"),
+            [.. round.GroupBy(arrow => arrow.Factor).Select(arrows => (arrows.Key switch { 0 => "yellow", 1 => "blue", _ => "first" }, Path(arrows)))]);
+    }
+
+    private static string Path(IEnumerable<Arrow> arrows)
+    {
+        var path = new StringBuilder();
+        foreach (Arrow arrow in arrows)
+        {
+            Append('M', arrow.Start);
+            Append('l', arrow.Direction);
+
+            // The two short lines of the arrowhead, as long as there is room for one.
+            double length = arrow.Direction.Magnitude;
+            if (length >= 14)
+            {
+                Complex back = arrow.Direction / length * -Math.Min(8, length / 4);
+                Append('l', back * Turn(28, 1));
+                Append('M', arrow.Tip);
+                Append('l', back * Turn(-28, 1));
+            }
+        }
+
+        return path.ToString();
+
+        // In an SVG, y goes down.
+        void Append(char command, Complex z) => path.Append(CultureInfo.InvariantCulture, $"{command}{z.Real:0.#} {0 - z.Imaginary:0.#}");
+    }
+}

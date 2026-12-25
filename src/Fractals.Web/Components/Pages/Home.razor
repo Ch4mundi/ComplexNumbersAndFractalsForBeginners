@@ -1,0 +1,163 @@
+@page "/{LangCode:regex(^(en|de)$)}"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Complex Numbers and Fractals for Beginners", "Komplexe Zahlen und Fraktale für Einsteiger")"
+          Description="@Lang.Pick(
+              "Learn what complex numbers are and how they make fractals, from the number line to your own images, with experiments in your browser and no university maths.",
+              "Lerne, was komplexe Zahlen sind und wie aus ihnen Fraktale werden: von der Zahlengeraden bis zu eigenen Bildern, mit Experimenten im Browser und ohne Mathematikstudium.")" />
+
+<section class="hero board full">
+    <div class="words">
+        <h1>
+            <L Lang="Lang">
+                <En>Turn an arrow, shrink it, and do it again</En>
+                <De>Einen Pfeil drehen, verkleinern und wieder von vorn</De>
+            </L>
+        </h1>
+        <p>
+            <L Lang="Lang">
+                <En>
+                    A complex number is an arrow you can calculate with. Multiply by it, and other arrows turn and become longer
+                    or shorter. Repeat such steps often enough, and shapes appear that show new detail however closely you look.
+                    Here you learn how that works, from the number line to fractal images of your own.
+                </En>
+                <De>
+                    Eine komplexe Zahl ist ein Pfeil, mit dem man rechnen kann. Wenn du mit ihr multiplizierst, drehen sich andere
+                    Pfeile und werden länger oder kürzer. Wiederholst du solche Schritte oft genug, entstehen Formen, die immer
+                    neue Einzelheiten zeigen, so nah du auch herangehst. Hier lernst du, wie das geht: von der Zahlengeraden bis zu
+                    deinen eigenen Fraktalen.
+                </De>
+            </L>
+        </p>
+        @if (First.IsPublished)
+        {
+            <div class="start">
+                <a class="begin" href="@First.Href(Lang)">@Lang.Pick("Start with chapter 1", "Mit Kapitel 1 anfangen")</a>
+                @if (Generator.IsPublished)
+                {
+                    <a href="@Generator.Href(Lang)">@Lang.Pick("Straight to the generator", "Gleich zum Generator")</a>
+                }
+            </div>
+        }
+    </div>
+    <ArrowPlant Lang="Lang" />
+</section>
+
+<div class="about wide">
+    <section>
+        <h2>@Lang.Pick("What you will be able to do", "Was du am Ende kannst")</h2>
+        <ul>
+            <L Lang="Lang">
+                <En>
+                    <li>Explain why the number&nbsp;i is a quarter turn, and why there is nothing mysterious about its square being −1.</li>
+                    <li>Multiply two complex numbers by looking at them: the angles add up, the lengths multiply.</li>
+                    <li>Say what the black area of the Mandelbrot set means, and why there is always more to see at its edge.</li>
+                    <li>Make images of your own from five kinds of fractals or from your own formula, then save them or share them as a link.</li>
+                </En>
+                <De>
+                    <li>Erklären, warum die Zahl&nbsp;i eine Vierteldrehung ist und warum es kein Rätsel ist, dass ihr Quadrat −1 ergibt.</li>
+                    <li>Zwei komplexe Zahlen mit dem Auge multiplizieren: Die Winkel addieren sich, die Längen multiplizieren sich.</li>
+                    <li>Sagen, was die schwarze Fläche der Mandelbrot-Menge bedeutet und warum es an ihrem Rand immer noch mehr zu sehen gibt.</li>
+                    <li>Eigene Bilder machen, aus fünf Arten von Fraktalen oder mit einer eigenen Formel, und sie speichern oder als Link teilen.</li>
+                </De>
+            </L>
+        </ul>
+    </section>
+    <section>
+        <h2>@Lang.Pick("Who it is for", "Für wen das ist")</h2>
+        <L Lang="Lang">
+            <En>
+                <p>
+                    For anyone who has seen such images and wondered where they come from. You should be able to calculate with
+                    negative numbers and to find a point on a grid, such as 3 to the right and 2 up. Everything else is explained
+                    when you need it.
+                </p>
+                <p>
+                    Each chapter starts with something from everyday life and soon lets you try things out yourself. The formulas
+                    come last, folded up. If you don’t want them, leave them closed.
+                </p>
+                <p>
+                    There is nothing to install and no account. All the calculating happens in your browser, and your images stay
+                    on your device until you share them.
+                </p>
+            </En>
+            <De>
+                <p>
+                    Für alle, die solche Bilder schon gesehen und sich gefragt haben, wie sie entstehen. Du solltest mit negativen
+                    Zahlen rechnen können und einen Punkt in einem Gitter finden, zum Beispiel 3 nach rechts und 2 nach oben. Alles
+                    andere wird erklärt, sobald du es brauchst.
+                </p>
+                <p>
+                    Jedes Kapitel beginnt mit etwas aus dem Alltag, und bald darauf probierst du selbst etwas aus. Die Formeln
+                    kommen zum Schluss und sind eingeklappt. Wenn du sie nicht sehen willst, lass sie einfach zu.
+                </p>
+                <p>
+                    Du musst nichts installieren und dich nirgends anmelden. Gerechnet wird in deinem Browser, und deine Bilder
+                    bleiben auf deinem Gerät, bis du sie teilst.
+                </p>
+            </De>
+        </L>
+    </section>
+</div>
+
+<section class="chapters wide">
+    <h2>@Lang.Pick("Chapters", "Kapitel")</h2>
+    @if (!Chapters.All.Any(chapter => chapter.IsPublished))
+    {
+        <p class="note">
+            <L Lang="Lang">
+                <En>The first chapters are being written. They will appear here one by one.</En>
+                <De>Die ersten Kapitel entstehen gerade. Sie erscheinen hier nach und nach.</De>
+            </L>
+        </p>
+    }
+    @foreach (var part in Chapters.All.Index().GroupBy(entry => entry.Item.Part))
+    {
+        <h3>@PartTitle(part.Key)</h3>
+        <ol start="@(part.First().Index + 1)">
+            @foreach (var (_, chapter) in part)
+            {
+                <li>
+                    <div class="chapter">
+                        <div class="title">
+                            @if (chapter.IsPublished)
+                            {
+                                <a href="@chapter.Href(Lang)">@chapter.Title(Lang)</a>
+                            }
+                            else
+                            {
+                                <strong>@chapter.Title(Lang)</strong>
+                                <small>@Lang.Pick("coming soon", "demnächst")</small>
+                            }
+                        </div>
+                        <p>@chapter.Summary(Lang)</p>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+    @if (Content.Glossary.All.Count > 0)
+    {
+        <p class="look-up">
+            <L Lang="Lang">
+                <En>Forgotten what a word means? The <a href="en/glossary">glossary</a> explains the technical words of all chapters.</En>
+                <De>Hast du vergessen, was ein Wort bedeutet? Das <a href="de/glossary">Glossar</a> erklärt die Fachwörter aus allen Kapiteln.</De>
+            </L>
+        </p>
+    }
+</section>
+
+@code {
+    private static Chapter First => Chapters.All[0];
+
+    private static Chapter Generator => Chapters.All[^1];
+
+    private string PartTitle(Part part) => part switch
+    {
+        Part.ComplexNumbers => Lang.Pick("Complex numbers", "Komplexe Zahlen"),
+        Part.Repetition => Lang.Pick("The same step, again and again", "Immer wieder derselbe Schritt"),
+        Part.MoreFractals => Lang.Pick("Other kinds of fractals", "Andere Arten von Fraktalen"),
+        Part.OwnImages => Lang.Pick("Your own images", "Deine eigenen Bilder"),
+        _ => throw new ArgumentOutOfRangeException(nameof(part), part, null),
+    };
+}

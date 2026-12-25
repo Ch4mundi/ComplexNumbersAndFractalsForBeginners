@@ -1,0 +1,472 @@
+using System.Globalization;
+using System.Net;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Fractals.Web.Client;
+using Fractals.Web.Client.Localization;
+using Fractals.Web.Content;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace Fractals.Web.Tests;
+
+/// <summary>
+/// Runs the app as on the server, in the Production environment under /Fractals, and guards the two things that every page
+/// depends on: the base path and the language in the address.
+/// </summary>
+public class ShellTests
+{
+    private static readonly string[] StartPages = ["/Fractals/en", "/Fractals/de"];
+
+    private static readonly string[] ChapterPages =
+    [
+        .. Chapters.All.Where(chapter => chapter.IsPublished)
+            .SelectMany(chapter => Enum.GetValues<Lang>().Select(lang => $"/Fractals/{chapter.Href(lang)}")),
+    ];
+
+    private static readonly string[] GlossaryPages = ["/Fractals/en/glossary", "/Fractals/de/glossary"];
+
+    private static readonly string[] AllPages = [.. StartPages, .. ChapterPages, .. GlossaryPages];
+
+    // Texts that need no translation: "220 px" and the symbols of a formula such as "z 2 + c". They contain single letters, but
+    // no other words.
+    private static readonly Regex Untranslatable = new(@"^(\b(px|ms|sin|cos|\p{L})\b|\P{L})*$");
+
+    private WebApplicationFactory<Program> _app = null!;
+    private HttpClient _client = null!;
+
+    [OneTimeSetUp]
+    public void StartApp()
+    {
+        _app = new WebApplicationFactory<Program>().WithWebHostBuilder(host => host.UseEnvironment("Production"));
+        _client = _app.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+        });
+    }
+
+    [OneTimeTearDown]
+    public void StopApp()
+    {
+        _client.Dispose();
+        _app.Dispose();
+    }
+
+    [TestCase("de-DE,de;q=0.9,en;q=0.8", "de")]
+    [TestCase("de-AT", "de")]
+    [TestCase("en-GB,en;q=0.9,de;q=0.8", "en")]
+    [TestCase("en;q=0.3,de;q=0.8", "de", TestName = "Redirect: the weight counts, not the order")]
+    [TestCase("fr-FR,fr;q=0.9,de;q=0.5", "de", TestName = "Redirect: German before the default")]
+    [TestCase("de;q=0,fr", "en", TestName = "Redirect: q=0 means \"not this one\"")]
+    [TestCase("fr", "en")]
+    [TestCase("*", "en")]
+    [TestCase(null, "en")]
+    public async Task BareAddressRedirectsToTheBrowsersLanguage(string? acceptLanguage, string expected)
+    {
+        using HttpResponseMessage response = await Get("/Fractals/", acceptLanguage);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Found));
+        Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo($"/Fractals/{expected}"));
+        Assert.That(response.Headers.Vary, Is.EqualTo(new[] { "Accept-Language" }));
+    }
+
+    [Test]
+    public async Task AddressWithoutTheLastSlashRedirectsToo()
+    {
+        using HttpResponseMessage response = await Get("/Fractals");
+
+        Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo("/Fractals/en"));
+    }
+
+    [TestCase("/Fractals/en", "en", "Turn an arrow, shrink it, and do it again")]
+    [TestCase("/Fractals/de", "de", "Einen Pfeil drehen, verkleinern und wieder von vorn")]
+    [TestCase("/Fractals/DE", "de", "Einen Pfeil drehen, verkleinern und wieder von vorn")]
+    public async Task StartPageHasItsLanguage(string address, string lang, string heading)
+    {
+        // The address decides, whatever the browser prefers.
+        using HttpResponseMessage response = await Get(address, lang == "en" ? "de" : "en");
+        string html = await ReadHtml(response);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain($"<html lang=\"{lang}\">"));
+        Assert.That(html, Does.Contain("<base href=\"/Fractals/\" />"));
+        Assert.That(Texts(html, "h1"), Is.EqualTo(new[] { heading }));
+    }
+
+    [TestCase("/Fractals/fr", "de", "de")]
+    [TestCase("/Fractals/fr", null, "en")]
+    [TestCase("/Fractals/de/no-such-chapter", "en", "de")]
+    [TestCase("/Fractals/en/no-such-chapter", "de", "en")]
+    public async Task UnknownAddressIsNotFoundInTheRightLanguage(string address, string? acceptLanguage, string lang)
+    {
+        using HttpResponseMessage response = await Get(address, acceptLanguage);
+        string html = await ReadHtml(response);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(html, Does.Contain($"<html lang=\"{lang}\">"));
+        Assert.That(html, Does.Contain(lang == "de" ? "Unter dieser Adresse" : "There is no page at this address"));
+        Assert.That(html, Does.Not.Contain("hreflang=\"en\" href=\"http"), "no alternates for a page that does not exist");
+    }
+
+    [TestCaseSource(nameof(AllPages))]
+    [TestCase("/Fractals/fr")]
+    [TestCase("/Fractals/de/no-such-chapter")]
+    public async Task NoLinkLeavesTheBasePath(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        string withoutBase = Regex.Replace(html, "<base [^>]*>", "");
+
+        // "/en/plane" would leave /Fractals. "//server/..." is a complete address and handled below.
+        string[] leaving = Matches(withoutBase, "(?:href|src|srcset|action)\\s*=\\s*[\"']?(/(?!/)[^\"'\\s>]*)");
+
+        Assert.That(Matches(html, "<base [^>]*>"), Has.Length.EqualTo(1));
+        Assert.That(Matches(withoutBase, "(?:href|src)=\"([^\"]+)\""), Is.Not.Empty);
+        Assert.That(leaving, Is.Empty);
+    }
+
+    [TestCaseSource(nameof(AllPages))]
+    public async Task NothingIsLoadedFromAnotherServer(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+
+        // Everything a browser loads by itself, which excludes <a> and the alternates for search engines.
+        string[] loaded =
+        [
+            .. Matches(html, "<(?:script|img|iframe|source|audio|video)\\b[^>]*\\ssrc=\"([^\"]+)\""),
+            .. Matches(html, "<link\\b(?![^>]*rel=\"alternate\")[^>]*\\shref=\"([^\"]+)\""),
+        ];
+
+        Assert.That(loaded, Is.Not.Empty);
+        Assert.That(loaded.Where(url => url.Contains("//", StringComparison.Ordinal)), Is.Empty);
+    }
+
+    [TestCase("/Fractals/en", "de")]
+    [TestCase("/Fractals/de", "en")]
+    [TestCase("/Fractals/en/glossary", "de/glossary")]
+    [TestCase("/Fractals/en/no-such-chapter", "de/no-such-chapter")]
+    [TestCase("/Fractals/fr", "de")]
+    public async Task LanguageSwitchStaysOnThePage(string address, string target)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+
+        string link = Matches(html, "(<a class=\"language\"[^>]*>)").Single();
+
+        Assert.That(link, Does.Contain($"href=\"{target}\""));
+        Assert.That(link, Does.Contain("data-enhance-nav=\"false\""));
+    }
+
+    [TestCaseSource(nameof(AllPages))]
+    public async Task AllOtherLinksLeadToPagesInTheSameLanguage(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string language = address.Split('/')[2];
+
+        // "Reload" in the error message is no way to another page.
+        string html = Regex.Replace(await ReadHtml(response), "<a (?:class=\"language\"|[^>]*class=\"reload\")[^>]*>", "");
+
+        string[] links = [.. Matches(html, "<a\\b[^>]*\\shref=\"([^\"]*)\"")
+            .Where(link => !link.StartsWith("https://", StringComparison.Ordinal))
+            .Select(link => "/Fractals/" + link.Split('#')[0])
+            .Distinct()];
+
+        Assert.That(links, Is.Not.Empty);
+        Assert.That(links, Is.SubsetOf(AllPages.Where(page => page.Split('/')[2] == language)));
+    }
+
+    [TestCaseSource(nameof(StartPages))]
+    public async Task SearchEnginesFindBothLanguages(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+
+        Assert.That(html, Does.Contain("<link rel=\"alternate\" hreflang=\"en\" href=\"https://localhost/Fractals/en\" />"));
+        Assert.That(html, Does.Contain("<link rel=\"alternate\" hreflang=\"de\" href=\"https://localhost/Fractals/de\" />"));
+        Assert.That(html, Does.Not.Contain("noindex"));
+    }
+
+    [TestCaseSource(nameof(AllPages))]
+    public async Task ASharedLinkHasAPreviewInTheLanguageOfThePage(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        bool isGerman = address.Split('/')[2] == "de";
+
+        Assert.That(Property("title"), Is.EqualTo(Texts(html, "title").Single()));
+        Assert.That(Property("description"), Is.EqualTo(Matches(html, "<meta name=\"description\" content=\"([^\"]*)\"").Single()).And.Length.InRange(50, 300));
+        Assert.That(Property("locale"), Is.EqualTo(isGerman ? "de_DE" : "en_GB"));
+        Assert.That(Property("site_name"), Is.EqualTo(isGerman ? "Fraktale für Einsteiger" : "Fractals for Beginners"));
+
+        string Property(string name) => Matches(html, $"<meta property=\"og:{name}\" content=\"([^\"]*)\"").Single();
+    }
+
+    // The other tests take the chapters from the list, so without this one a missing chapter would go unnoticed.
+    [Test]
+    public void AllElevenChaptersAreInTheList()
+    {
+        string[] slugs = [.. Chapters.All.Select(chapter => chapter.Slug)];
+
+        Assert.That(slugs, Is.EqualTo(new[]
+        {
+            "turning-numbers", "plane", "multiplying", "copies", "again", "julia", "mandelbrot", "newton", "clouds", "space", "generator",
+        }));
+        Assert.That(Chapters.Number("generator"), Is.EqualTo(11));
+    }
+
+    [TestCase(Lang.En, "coming soon")]
+    [TestCase(Lang.De, "demnächst")]
+    public async Task StartPageAndMenuListEveryChapterAndLinkOnlyPublishedOnes(Lang lang, string announcement)
+    {
+        using HttpResponseMessage response = await Get($"/Fractals/{lang.Code()}");
+        string html = await ReadHtml(response);
+        string menu = Matches(html, "(?s)<header[^>]*>(.*?)</header>").Single();
+        string list = Matches(html, "(?s)<section class=\"chapters[^>]*>(.*?)</section>").Single();
+
+        Assert.Multiple(() =>
+        {
+            foreach (Chapter chapter in Chapters.All)
+            {
+                Assert.That(list, Does.Contain(chapter.Summary(lang)));
+                foreach (string place in new[] { menu, list })
+                {
+                    Assert.That(place, Does.Contain($">{chapter.Title(lang)}"));
+                    Assert.That(place.Contains($"href=\"{chapter.Href(lang)}\"", StringComparison.Ordinal), Is.EqualTo(chapter.IsPublished), chapter.Slug);
+                }
+            }
+
+            int announced = Chapters.All.Count(chapter => !chapter.IsPublished);
+            Assert.That(Regex.Count(menu, announcement), Is.EqualTo(announced));
+            Assert.That(Regex.Count(list, announcement), Is.EqualTo(announced));
+        });
+    }
+
+    [Test]
+    public async Task EveryPublishedChapterHasAPageInBothLanguages()
+    {
+        foreach (string address in ChapterPages)
+        {
+            using HttpResponseMessage response = await Get(address);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), address);
+        }
+    }
+
+    [Test]
+    public void EveryPageAddressStartsWithTheLanguage()
+    {
+        string[] errorPages = ["/not-found", "/Error"];
+        string[] addresses = typeof(Program).Assembly.GetTypes()
+            .SelectMany(type => type.GetCustomAttributes<RouteAttribute>())
+            .Select(route => route.Template)
+            .Except(errorPages)
+            .ToArray();
+
+        Assert.That(addresses, Is.Not.Empty);
+        Assert.That(addresses, Has.All.Match("^" + Regex.Escape("/{LangCode:regex(^(en|de)$)}") + "(/|$)"));
+    }
+
+    [Test]
+    public void ChapterAddressesAreUniqueAndSimple()
+    {
+        string[] slugs = Chapters.All.Select(chapter => chapter.Slug).ToArray();
+
+        Assert.That(slugs, Is.Unique);
+        Assert.That(slugs, Has.All.Match("^[a-z]+(-[a-z]+)*$"));
+    }
+
+    [Test]
+    public void PreviousAndNextSkipUnpublishedChapters()
+    {
+        Chapter[] list = [Example("a", true), Example("b", false), Example("c", true), Example("d", false)];
+
+        Assert.That(Chapters.Neighbour(list, "c", -1)?.Slug, Is.EqualTo("a"));
+        Assert.That(Chapters.Neighbour(list, "a", +1)?.Slug, Is.EqualTo("c"));
+        Assert.That(Chapters.Neighbour(list, "a", -1), Is.Null);
+        Assert.That(Chapters.Neighbour(list, "c", +1), Is.Null);
+        Assert.That(() => Chapters.Neighbour(list, "typo", +1), Throws.InvalidOperationException);
+
+        static Chapter Example(string slug, bool isPublished) => new(slug, Part.Repetition, slug, slug, slug, slug, isPublished);
+    }
+
+    // An empty glossary would disappoint everybody who follows a link to it.
+    [TestCaseSource(nameof(AllPages))]
+    public async Task TheGlossaryIsLinkedAsSoonAsItHasWords(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        string link = $"href=\"{address.Split('/')[2]}/glossary\"";
+        bool hasWords = Glossary.All.Count > 0;
+
+        Assert.That(Matches(html, "(?s)<header[^>]*>(.*?)</header>").Single().Contains(link, StringComparison.Ordinal), Is.EqualTo(hasWords));
+        Assert.That(Matches(html, "(?s)<footer[^>]*>(.*?)</footer>").Single().Contains(link, StringComparison.Ordinal), Is.EqualTo(hasWords));
+        if (StartPages.Contains(address))
+        {
+            Assert.That(Matches(html, "(?s)<section class=\"chapters[^>]*>(.*?)</section>").Single().Contains(link, StringComparison.Ordinal), Is.EqualTo(hasWords));
+        }
+    }
+
+    [Test]
+    public async Task NoTextIsTheSameInBothLanguages()
+    {
+        foreach (string page in AllPages.Where(address => address.Split('/')[2] == "en"))
+        {
+            string[] english = await ReadTexts(page);
+            string[] german = await ReadTexts(page.Replace("/en", "/de"));
+
+            Assert.That(english, Is.Not.Empty);
+            Assert.That(german, Has.Length.EqualTo(english.Length), "every text exists in both languages");
+            Assert.That(english.Intersect(german).Where(text => !Untranslatable.IsMatch(text)), Is.Empty, page);
+            // Also a sentence in the middle of a text that is translated otherwise. One word, like "Experiment:", is no sentence.
+            Assert.That(Sentences(english).Intersect(Sentences(german)).Where(text => !Untranslatable.IsMatch(text)), Is.Empty, page);
+        }
+
+        static IEnumerable<string> Sentences(string[] texts) => texts
+            .SelectMany(text => Regex.Split(text, @"(?<=[.!?:])\s+")).Where(sentence => sentence.Contains(' '));
+
+        async Task<string[]> ReadTexts(string address)
+        {
+            using HttpResponseMessage response = await Get(address);
+            string html = Matches(await ReadHtml(response), "(?s)<main[^>]*>(.*)</main>").Single();
+            html = Regex.Replace(html, "(?s)<span lang=\"en\"[^>]*>.*?</span>", ""); // the German glossary also names the English word
+            string[] tags = ["h1", "h2", "h3", "p", "li", "dt", "dd", "summary", "label", "legend", "button", "figcaption", "strong", "small", "dfn"];
+            return [.. tags.SelectMany(tag => Texts(html, tag)), .. Matches(html, "aria-(?:label|valuetext)=\"([^\"]*)\"")];
+        }
+    }
+
+    // It is there at once because it needs nothing from WebAssembly, and it has to stay like that.
+    [TestCaseSource(nameof(StartPages))]
+    [TestCaseSource(nameof(GlossaryPages))]
+    public async Task PagesWithoutAnExperimentNeedNoWebAssembly(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+
+        Assert.That(await ReadHtml(response), Does.Not.Contain("<!--Blazor:{\"type\":\"webassembly\""));
+    }
+
+    // The first arrow begins at 0, and the plant has to stand exactly on the lower edge of the board.
+    [TestCaseSource(nameof(StartPages))]
+    public async Task ThePlantStandsOnTheEdgeAndIsNotTooHeavy(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        double[] frame = [.. Matches(html, "<svg viewBox=\"([^\"]*)\"").Single().Split(' ').Select(number => double.Parse(number, CultureInfo.InvariantCulture))];
+
+        Assert.That(frame, Has.Length.EqualTo(4));
+        Assert.That(frame[1] + frame[3], Is.Zero.Within(1e-9));
+        Assert.That(Matches(html, "<path class=\"first\" d=\"([^\"]*)\"").Single(), Does.StartWith("M0 0l0 -100"));
+        Assert.That(Matches(html, "(<g class=\"round\")"), Has.Length.InRange(10, 30));
+        Assert.That(html, Has.Length.LessThan(90_000));
+    }
+
+    [TestCase("js/menu.js")]
+    [TestCase("js/fold.js")]
+    public async Task ScriptsAreServedUnderTheAddressInTheImportMap(string file)
+    {
+        using HttpResponseMessage page = await Get("/Fractals/en");
+        string html = await ReadHtml(page);
+
+        // "./js/menu.js": "./js/menu.abc123.js". The browser looks here when C# or a script asks for the file.
+        string address = Matches(html, $"\"\\./{Regex.Escape(file)}\":\\s*\"\\./([^\"]+)\"").Single();
+        using HttpResponseMessage script = await Get($"/Fractals/{address}");
+
+        Assert.That(address, Is.Not.EqualTo(file), "the name contains the hash, so that an update reaches every browser");
+        Assert.That(script.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(script.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/javascript"));
+        Assert.That(await script.Content.ReadAsStringAsync(), Does.Not.Match("(?:from|import)\\s*\\(?[\"']https?:"));
+    }
+
+    // The menu opens without any script. The script only adds how it closes, so it must neither be missing nor hold up the page.
+    [TestCaseSource(nameof(AllPages))]
+    public async Task EveryPageHasTheMenuAndTheScriptsForMenuAndFolds(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+
+        Assert.That(Matches(html, "(?s)<header[^>]*>.*?<details[^>]*>\\s*<summary[^>]*>[^<]+</summary>\\s*(<nav)"), Has.Length.EqualTo(1));
+        Assert.That(Matches(html, "<script type=\"module\" src=\"(js/menu\\.[^\"]+\\.js)\"></script>"), Has.Length.EqualTo(1));
+        Assert.That(Matches(html, "<script type=\"module\" src=\"(js/fold\\.[^\"]+\\.js)\"></script>"), Has.Length.EqualTo(1));
+    }
+
+    [Test]
+    public void ServerAndClientHaveTheSameVersion()
+    {
+        string version = AppVersion.Of(typeof(Program).Assembly);
+
+        Assert.That(version, Does.Match(@"^\d+\.\d+\.\d+( \([0-9a-f]{7}\))?$"));
+        Assert.That(AppVersion.Of(typeof(AppVersion).Assembly), Is.EqualTo(version));
+    }
+
+    [Test]
+    public void NumbersFollowTheLanguageOfThePage()
+    {
+        Assert.That(Lang.En.Format(1234.5, "N2"), Is.EqualTo("1,234.50"));
+        Assert.That(Lang.De.Format(1234.5, "N2"), Is.EqualTo("1.234,50"));
+        Assert.That(Lang.En.Format(0.5), Is.EqualTo("0.5"));
+        Assert.That(Lang.De.Format(0.5), Is.EqualTo("0,5"));
+    }
+
+    [TestCase(0, "0", "0")]
+    [TestCase(9_999, "9999", "9999")]
+    [TestCase(10_000, "10,000", "10.000")]
+    [TestCase(268_435_456, "268,435,456", "268.435.456")]
+    public void OnlyNumbersWithFiveDigitsHaveASeparator(long value, string english, string german)
+    {
+        Assert.That(Lang.En.Count(value), Is.EqualTo(english));
+        Assert.That(Lang.De.Count(value), Is.EqualTo(german));
+    }
+
+    [TestCase(0, "0")]
+    [TestCase(0.0714, "0.071")]
+    [TestCase(0.0996, "0.10")]
+    [TestCase(0.35, "0.35")]
+    [TestCase(1, "1.0")]
+    [TestCase(1.449, "1.4")]
+    [TestCase(9.96, "10")]
+    [TestCase(15.4, "15")]
+    [TestCase(99.6, "100")]
+    [TestCase(1_234, "1200")]
+    [TestCase(23_456, "23,000")]
+    public void MeasuredNumbersHaveTwoDigits(double value, string expected) =>
+        Assert.That(Lang.En.Rough(value), Is.EqualTo(expected));
+
+    [TestCase(0.0714, "0.071 ms", "0,071 ms")]
+    [TestCase(994, "990 ms", "990 ms")]
+    [TestCase(996, "1.0 seconds", "1,0 Sekunden")]
+    [TestCase(100_000, "100 seconds", "100 Sekunden")]
+    [TestCase(180_000, "3.0 minutes", "3,0 Minuten")]
+    [TestCase(17 * 3_600_000.0, "17 hours", "17 Stunden")]
+    [TestCase(5.5 * 24 * 3_600_000, "5.5 days", "5,5 Tage")]
+    public void TimesHaveTheUnitThatSuitsThem(double milliseconds, string english, string german)
+    {
+        Assert.That(Lang.En.Duration(milliseconds).Replace('\u00A0', ' '), Is.EqualTo(english));
+        Assert.That(Lang.De.Duration(milliseconds).Replace('\u00A0', ' '), Is.EqualTo(german));
+    }
+
+    private async Task<HttpResponseMessage> Get(string address, string? acceptLanguage = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, address);
+        if (acceptLanguage is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Accept-Language", acceptLanguage);
+        }
+
+        return await _client.SendAsync(request);
+    }
+
+    /// <summary>The page with "&amp;#xFC;" and the like turned back into "ü".</summary>
+    private static async Task<string> ReadHtml(HttpResponseMessage response) =>
+        WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+    /// <summary>What a visitor reads in every element of this kind, without the tags inside it.</summary>
+    private static string[] Texts(string html, string tag) =>
+        Matches(html, $"(?s)<{tag}\\b[^>]*>(.*?)</{tag}>")
+            .Select(content => Regex.Replace(Regex.Replace(content, "(?s)<!--.*?-->|<[^>]*>", " "), "\\s+", " ").Trim())
+            .ToArray();
+
+    /// <summary>The last group of every match.</summary>
+    private static string[] Matches(string text, string pattern) =>
+        Regex.Matches(text, pattern).Select(match => match.Groups[^1].Value).ToArray();
+}

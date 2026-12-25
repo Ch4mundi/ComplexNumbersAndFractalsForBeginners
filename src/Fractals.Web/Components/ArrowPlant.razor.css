@@ -1,0 +1,81 @@
+figure {
+    margin: 0;
+}
+
+svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+path {
+    fill: none;
+    stroke: var(--chalk);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+path.yellow {
+    stroke: var(--arrow-1);
+}
+
+path.blue {
+    stroke: var(--arrow-2);
+}
+
+figcaption {
+    color: var(--chalk-soft);
+    font: var(--text-s)/1.5 var(--font-ui);
+}
+
+b {
+    font-weight: 600;
+}
+
+b.yellow {
+    color: var(--arrow-1);
+}
+
+b.blue {
+    color: var(--arrow-2);
+}
+
+/* On a phone the text comes first, so that the plant can stand on the edge. */
+@media (max-width: 59.99rem) {
+    figure {
+        display: grid;
+        gap: var(--space-m);
+    }
+
+    figcaption {
+        order: -1;
+        max-width: var(--width-text);
+    }
+}
+
+/* The plant bends over to the right and leaves room for the text below it. */
+@media (min-width: 60rem) {
+    figure {
+        position: relative;
+    }
+
+    figcaption {
+        position: absolute;
+        right: 0;
+        bottom: var(--space-l);
+        width: 48%;
+    }
+}
+
+/* It grows once, round by round: this is the rule in the text, at work. */
+@media (prefers-reduced-motion: no-preference) {
+    .round {
+        animation: appear 0.35s calc(var(--round) * 0.09s) backwards;
+    }
+
+    @keyframes appear {
+        from {
+            opacity: 0;
+        }
+    }
+}

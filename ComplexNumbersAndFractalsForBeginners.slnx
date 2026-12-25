@@ -1,8 +1,11 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Fractals.Core/Fractals.Core.csproj" />
+    <Project Path="src/Fractals.Web.Client/Fractals.Web.Client.csproj" />
+    <Project Path="src/Fractals.Web/Fractals.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Fractals.Core.Tests/Fractals.Core.Tests.csproj" />
+    <Project Path="tests/Fractals.Web.Tests/Fractals.Web.Tests.csproj" />
   </Folder>
 </Solution>
