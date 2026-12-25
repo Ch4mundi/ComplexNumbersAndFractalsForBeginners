@@ -14,7 +14,20 @@ namespace Fractals.Web.Client.Interop;
 /// like bending. So there is usually more to see on two sides.
 /// </param>
 /// <param name="Description">What there is to see, for people who cannot see it.</param>
-public sealed record PlaneOptions(Lang Lang, Area Area, string Description);
+/// <param name="Grid">What lies below the drawings.</param>
+public sealed record PlaneOptions(Lang Lang, Area Area, string Description, Grid Grid = Grid.Plane);
+
+/// <summary>What lies below the drawings.</summary>
+public enum Grid
+{
+    /// <summary>Lines in both directions and two axes with numbers: 1, 2, 3 and i, 2i, 3i.</summary>
+    Plane,
+
+    /// <summary>
+    /// Only the number line. Drawings may leave it, but nothing shows that there are numbers beside it, and no "i" appears.
+    /// </summary>
+    Line,
+}
 
 /// <summary>How the points of a path are drawn.</summary>
 public enum PathStyle
@@ -51,7 +64,7 @@ public sealed partial class Plane : IDisposable
     {
         await JsModules.LoadAsync(navigation, "plane");
         (double xMin, double yMin, double xMax, double yMax) = options.Area;
-        Create(id, options.Description, options.Lang.Culture().Name, xMin, yMin, xMax, yMax);
+        Create(id, options.Description, options.Lang.Culture().Name, xMin, yMin, xMax, yMax, options.Grid == Grid.Line);
         return new Plane(id, options.Lang);
     }
 
@@ -104,8 +117,19 @@ public sealed partial class Plane : IDisposable
     public void DrawLabel(string name, Complex place, string label, Colour colour, bool hasDot = true) =>
         UpdateLabel(_id, name, place.Real, place.Imaginary, label, colour.CssVariable(), hasDot);
 
+    /// <summary>Draws a goal that the visitor should reach: a ring, which is filled as soon as they are there.</summary>
+    /// <param name="name">For replacing or removing it later.</param>
+    /// <param name="place">Where it is.</param>
+    /// <param name="label">What stands above it.</param>
+    /// <param name="isReached">Whether it is filled.</param>
+    public void DrawGoal(string name, Complex place, string label, bool isReached) =>
+        UpdateGoal(_id, name, place.Real, place.Imaginary, label, Colour.Chalk.CssVariable(), isReached);
+
     /// <summary>Removes what has been drawn with this name, if there is something.</summary>
     public void Remove(string name) => Remove(_id, name);
+
+    /// <summary>Changes what lies below the drawings, for example when a chapter leaves the number line.</summary>
+    public void ShowGrid(Grid grid) => ShowOnlyLine(_id, grid == Grid.Line);
 
     /// <summary>Shows or hides the circle with the radius 1 around 0.</summary>
     public void ShowUnitCircle(bool isShown) => ShowUnitCircle(_id, isShown);
@@ -139,7 +163,8 @@ public sealed partial class Plane : IDisposable
     private static Span<double> AsDoubles(Span<Complex> points) => MemoryMarshal.Cast<Complex, double>(points);
 
     [JSImport("create", "plane")]
-    private static partial void Create(string id, string description, string locale, double xMin, double yMin, double xMax, double yMax);
+    private static partial void Create(string id, string description, string locale, double xMin, double yMin, double xMax, double yMax,
+        bool isLine);
 
     [JSImport("updateArrow", "plane")]
     private static partial void UpdateArrow(string id, string name, double fromX, double fromY, double toX, double toY, string colour, string label, bool isFaint);
@@ -157,8 +182,14 @@ public sealed partial class Plane : IDisposable
     [JSImport("updateLabel", "plane")]
     private static partial void UpdateLabel(string id, string name, double x, double y, string label, string colour, bool hasDot);
 
+    [JSImport("updateGoal", "plane")]
+    private static partial void UpdateGoal(string id, string name, double x, double y, string label, string colour, bool isReached);
+
     [JSImport("remove", "plane")]
     private static partial void Remove(string id, string name);
+
+    [JSImport("showOnlyLine", "plane")]
+    private static partial void ShowOnlyLine(string id, bool isLine);
 
     [JSImport("showUnitCircle", "plane")]
     private static partial void ShowUnitCircle(string id, bool isShown);

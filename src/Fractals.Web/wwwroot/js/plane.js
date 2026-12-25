@@ -13,6 +13,9 @@ const FAINT_DASHES = [6, 5];
 const HEAD_LENGTH = 14;
 const HEAD_WIDTH = 0.42; // half of it, compared with its length
 const DOT_RADIUS = 5;
+const GOAL_RADIUS = 13;
+const MARK = 6; // half the length of the marks on a number line
+const BELOW_LINE = 17; // where its numbers begin, so that no ring on the line crosses them
 
 const ANGLE_LINE = 2;
 const ANGLE_HEAD = 8;
@@ -36,11 +39,11 @@ const FARTHEST = 1e6; // pixels. The canvas cannot draw lines to places that are
 const planes = new Map(); // element id -> Plane
 
 /** The part from xMin to xMax and from yMin to yMax is always visible, and usually there is more to see on two sides. */
-export function create(id, description, locale, xMin, yMin, xMax, yMax) {
+export function create(id, description, locale, xMin, yMin, xMax, yMax, isLine) {
     dispose(id);
     const element = document.getElementById(id);
     if (element) { // it is gone if the visitor left the page while this file was loading
-        planes.set(id, new Plane(element, { description, locale, xMin, yMin, xMax, yMax }));
+        planes.set(id, new Plane(element, { description, locale, xMin, yMin, xMax, yMax, isLine }));
     }
 }
 
@@ -66,8 +69,17 @@ export function updateLabel(id, name, x, y, label, colour, hasDot) {
     planes.get(id)?.set(name, { kind: 'label', at: [x, y], label, colour, hasDot });
 }
 
+export function updateGoal(id, name, x, y, label, colour, isReached) {
+    planes.get(id)?.set(name, { kind: 'goal', at: [x, y], label, colour, isReached });
+}
+
 export function remove(id, name) {
     planes.get(id)?.remove(name);
+}
+
+/** Only the number line, or the grid with both axes. */
+export function showOnlyLine(id, isLine) {
+    planes.get(id)?.showOnlyLine(isLine);
 }
 
 export function showUnitCircle(id, isShown) {
@@ -148,6 +160,11 @@ class Plane {
 
     remove(name) {
         this.#items.delete(name);
+        this.#request();
+    }
+
+    showOnlyLine(isLine) {
+        this.#options.isLine = isLine;
         this.#request();
     }
 
@@ -376,17 +393,24 @@ class Plane {
         const step = scale >= NARROW_GRID && scale <= WIDE_GRID ? 1 : roundStep(NARROW_GRID * 1.4 / scale);
         const numberStep = step * [1, 2, 5, 10].find(factor => factor * step * scale >= NUMBER_ROOM);
         const columns = multiples(step, -left / scale, (width - left) / scale);
-        const rows = multiples(step, (top - height) / scale, top / scale);
+        const { isLine, locale } = this.#options;
+        const rows = isLine ? [] : multiples(step, (top - height) / scale, top / scale);
         const sharp = position => Math.floor(position) + 0.5; // the middle of a pixel, not its edge
         const upright = x => this.#line([sharp(left + x * scale), 0], [sharp(left + x * scale), height]);
         const level = y => this.#line([0, sharp(top - y * scale)], [width, sharp(top - y * scale)]);
 
-        this.#pen('--board-grid', THIN_LINE);
-        columns.forEach(upright);
-        rows.forEach(level);
+        if (!isLine) {
+            this.#pen('--board-grid', THIN_LINE);
+            columns.forEach(upright);
+            rows.forEach(level);
+        }
         this.#pen('--chalk-soft', AXIS_LINE);
         context.globalAlpha = 0.7;
-        upright(0);
+        if (isLine) {
+            columns.map(x => sharp(left + x * scale)).forEach(x => this.#line([x, top - MARK], [x, top + MARK]));
+        } else {
+            upright(0);
+        }
         level(0);
         if (this.#hasUnitCircle) {
             context.beginPath();
@@ -396,15 +420,15 @@ class Plane {
         context.globalAlpha = 1;
 
         // The numbers stand beside the axes, or at the edge if an axis is outside. They leave out what would be cut off.
-        const write = numberWriter(step, this.#options.locale);
+        const write = numberWriter(step, locale);
         this.#setFont(NUMBER_SIZE, 500);
         const isNumbered = value => Math.abs(value / numberStep - Math.round(value / numberStep)) < 1e-6;
-        const below = Math.min(Math.max(top + 5, EDGE), height - NUMBER_SIZE - EDGE);
+        const below = Math.min(Math.max(top + (isLine ? BELOW_LINE : 5), EDGE), height - NUMBER_SIZE - EDGE);
         context.textBaseline = 'top';
         for (const x of columns.filter(isNumbered)) {
             const text = write(x);
             const half = context.measureText(text).width / 2;
-            const centre = x === 0 ? left - half - 6 : left + x * scale;
+            const centre = x === 0 && !isLine ? left - half - 6 : left + x * scale; // the upright axis would cross the 0
             if (centre - half > EDGE && centre + half < width - EDGE) {
                 this.#write(text, centre - half, below, '--chalk-soft');
             }
@@ -426,6 +450,7 @@ class Plane {
             case 'path': this.#drawPath(item, place); break;
             case 'shape': this.#drawShape(item, place); break;
             case 'angle': this.#drawAngle(item, place); break;
+            case 'goal': this.#drawGoal(item, place); break;
             case 'label':
                 if (item.hasDot) {
                     this.#dot(place(item.at), DOT_RADIUS, item.colour);
@@ -499,6 +524,20 @@ class Plane {
         }
     }
 
+    #drawGoal({ at, colour, isReached }, place) {
+        const context = this.#context;
+        this.#pen(colour, ANGLE_LINE);
+        context.beginPath();
+        context.arc(...place(at), GOAL_RADIUS, 0, 2 * Math.PI);
+        if (isReached) {
+            context.fillStyle = this.#css(colour);
+            context.globalAlpha = 0.4;
+            context.fill();
+            context.globalAlpha = 1;
+        }
+        context.stroke();
+    }
+
     #drawName({ kind, label, from, to, at, radius, colour, hasDot }, place, { width, height }) {
         if (!label) {
             return;
@@ -524,6 +563,9 @@ class Plane {
             const half = Math.min(Math.abs(to - from), Math.PI) / 2;
             const room = (Math.abs(right) * halfHeight + Math.abs(down) * halfWidth + EDGE) / Math.tan(half);
             distance = Math.max(radius + EDGE, Math.min(room, ANGLE_NAME_FARTHEST));
+        } else if (kind === 'goal') {
+            point = place(at);
+            [right, down, distance] = [0, -1, GOAL_RADIUS + EDGE];
         } else {
             point = place(at);
             [right, down] = hasDot ? [0.7, -0.7] : [0, 0];
@@ -594,6 +636,8 @@ function placesOn({ kind, from, to, points, at, radius, hasDot }, scale) {
         case 'shape': return between(points.slice(0, 2), points.slice(2, 4));
         case 'angle': return [0.2, 0.4, 0.5, 0.6].map(share => from + share * (to - from))
             .map(angle => [at[0] + radius / scale * Math.cos(angle), at[1] + radius / scale * Math.sin(angle)]);
+        case 'goal': return [0.1, 0.35, 0.6, 0.85].map(share => share * 2 * Math.PI)
+            .map(angle => [at[0] + GOAL_RADIUS / scale * Math.cos(angle), at[1] + GOAL_RADIUS / scale * Math.sin(angle)]);
         default: return hasDot ? [at] : [];
     }
 }

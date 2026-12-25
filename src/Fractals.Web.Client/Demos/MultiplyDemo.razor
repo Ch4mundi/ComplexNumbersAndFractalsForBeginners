@@ -1,0 +1,160 @@
+@* "Multiply an arrow": a number as an arrow on the number line. Times 2 stretches it, times −1 turns it around. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="multiply" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: multiply an arrow", "Experiment: Multipliziere einen Pfeil")">
+    <div id="@PlaneId" class="plane" style="--shape: 1"></div>
+
+    <div class="presets">
+        <button type="button" disabled="@(!_isReady || !CanDouble)" @onclick="() => Multiply(2)">@Lang.Pick("times 2", "mal 2")</button>
+        <button type="button" disabled="@(!_isReady || !CanHalve)" @onclick="() => Multiply(0.5)">@Lang.Pick("times ½", "mal ½")</button>
+        <button type="button" @onclick="() => Multiply(-1)">@Lang.Pick("times −1", "mal −1")</button>
+        <button type="button" class="quiet" @onclick="() => SetTo(Beginning)">@Lang.Pick("Start again", "Von vorn")</button>
+    </div>
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @if (_factor == 0)
+            {
+                <L Lang="Lang">
+                    <En>This is the number @Write(_number), @(_number == 0 ? "an arrow without a length" : $"an arrow from 0 to {Write(_number)}").</En>
+                    <De>Das ist die Zahl @Write(_number), @(_number == 0 ? "ein Pfeil ohne Länge" : $"ein Pfeil von 0 bis {Write(_number)}").</De>
+                </L>
+            }
+            else
+            {
+                <span class="keep">@Write(_before) · @(_factor switch { 0.5 => "½", -1 => "(−1)", _ => "2" }) = @Write(_number)</span><text>. </text>
+                @if (_number == 0)
+                {
+                    <L Lang="Lang"><En>An arrow without a length stays as it is.</En><De>Ein Pfeil ohne Länge bleibt, wie er ist.</De></L>
+                }
+                else if (_factor == 2)
+                {
+                    <L Lang="Lang"><En>The arrow is now twice as long.</En><De>Der Pfeil ist jetzt doppelt so lang.</De></L>
+                }
+                else if (_factor == 0.5)
+                {
+                    <L Lang="Lang"><En>The arrow is now half as long.</En><De>Der Pfeil ist jetzt halb so lang.</De></L>
+                }
+                else if (_isSecondTurn)
+                {
+                    <L Lang="Lang">
+                        <En>With the second half turn, the arrow is back.</En>
+                        <De>Mit der zweiten halben Drehung ist der Pfeil wieder da.</De>
+                    </L>
+                }
+                else
+                {
+                    <L Lang="Lang"><En>The arrow has made a half turn.</En><De>Der Pfeil hat eine halbe Drehung gemacht.</De></L>
+                }
+            }
+            @if (!CanDouble && (_factor is 0 or 2))
+            {
+                <L Lang="Lang"><En> Any longer, and it would not fit into the picture.</En><De> Noch länger, und er passt nicht mehr ins Bild.</De></L>
+            }
+            else if (!CanHalve && _factor == 0.5)
+            {
+                <L Lang="Lang"><En> Any shorter, and you would hardly see it.</En><De> Noch kürzer, und du siehst ihn kaum noch.</De></L>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "multiply-plane";
+    private const double Beginning = 2;
+    private const double Longest = 4;
+    private const double Shortest = 0.25;
+
+    private double _number = Beginning;
+    private double _before;
+    private double _factor; // the last one, 0 if there was none
+    private bool _isSecondTurn;
+    private bool _isReady;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _ring;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private bool CanDouble => 2 * Math.Abs(_number) <= Longest;
+
+    private bool CanHalve => _number == 0 || Math.Abs(_number) / 2 >= Shortest;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-4.5, -4.4, 4.5, 4.4),
+            Lang.Pick("A number line. An arrow leads from 0 to a number.", "Eine Zahlengerade. Ein Pfeil führt von 0 zu einer Zahl."), Grid.Line));
+        Draw(_number);
+        _ring = _plane.AddHandle(Lang.Pick("Point of the arrow", "Spitze des Pfeils"), _number, Colour.Arrow1, Track.Line(-Longest, Longest, snap: 1), place =>
+        {
+            SetTo(place.Real);
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void SetTo(double number)
+    {
+        _motion?.Stop();
+        (_number, _factor, _isSecondTurn) = (number, 0, false);
+        _plane?.Remove("before");
+        _plane?.Remove("turn");
+        Draw(number);
+        _ring?.MoveTo(number);
+    }
+
+    private void Multiply(double factor)
+    {
+        _motion?.Finish();
+        _isSecondTurn = factor == -1 && _factor == -1 && !_isSecondTurn;
+        (_before, _factor, _number) = (_number, factor, _number * factor + 0.0); // "+ 0.0" makes 0 out of -0
+        _plane?.Remove("before");
+        _plane?.Remove("turn");
+        _motion?.Run(factor == -1 ? 1 : 0.6, share => Show(_before, factor, share));
+    }
+
+    // Somewhere on the way: a turn goes to the left, everything else stays on the line.
+    private void Show(double before, double factor, double share)
+    {
+        if (factor == -1 && before != 0)
+        {
+            double begin = before < 0 ? Math.PI : 0;
+            _plane?.DrawArrow("before", 0, before, Colour.Arrow1, isFaint: true);
+            _plane?.DrawAngle("turn", 0, begin, begin + share * Math.PI, Colour.ChalkSoft, share < 1 ? "" : Lang.Pick("half turn", "halbe Drehung"));
+            Draw(share < 1 ? Complex.FromPolarCoordinates(Math.Abs(before), begin + share * Math.PI) : -before);
+        }
+        else
+        {
+            Draw(before * (1 + share * (factor - 1)));
+            if (before != 0)
+            {
+                _plane?.DrawLabel("before", before, "", Colour.ChalkSoft);
+            }
+        }
+    }
+
+    private void Draw(Complex place)
+    {
+        _plane?.DrawArrow("number", 0, place, Colour.Arrow1);
+        _ring?.MoveTo(place);
+    }
+
+    // All numbers that can appear are exact with three decimals: 3, 1.5, 0.75, 0.375.
+    private string Write(double number) => PlaneNumber.Write(Lang, number, 3);
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

@@ -33,9 +33,9 @@ public class ShellTests
 
     private static readonly string[] AllPages = [.. VisitorPages, "/Fractals/en/check", "/Fractals/de/check"];
 
-    // Texts that need no translation: "220 px" and formulas such as "z 2 + c" or "2 + 3i". They contain single letters, but no
+    // Texts that need no translation: "Start", "220 px" and formulas such as "z 2 + c" or "2 + 3i". They contain single letters, but no
     // other words.
-    private static readonly Regex Untranslatable = new(@"^(\b(px|ms|sin|cos)\b|(?<!\p{L})\p{L}(?!\p{L})|\P{L})*$");
+    private static readonly Regex Untranslatable = new(@"^(\b(px|ms|sin|cos|Start)\b|(?<!\p{L})\p{L}(?!\p{L})|\P{L})*$");
 
     private WebApplicationFactory<Program> _app = null!;
     private HttpClient _client = null!;
@@ -291,6 +291,79 @@ public class ShellTests
         }
     }
 
+    // The same order in every chapter: experiments, three questions with closed answers, a closed formula, and a short summary.
+    [TestCaseSource(nameof(ChapterPages))]
+    public async Task EveryChapterHasExperimentsQuestionsAndAClosedFormula(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        bool isGerman = address.Split('/')[2] == "de";
+        Chapter chapter = Chapters.All.Single(chapter => address.EndsWith("/" + chapter.Slug, StringComparison.Ordinal));
+
+        Assert.That(Texts(html, "h1"), Is.EqualTo(new[] { chapter.Title(isGerman ? Lang.De : Lang.En) }));
+
+        string[] demos = Matches(html, "(<fieldset[^>]*data-demo[^>]*>)");
+        Assert.That(demos, Is.Not.Empty);
+        Assert.That(demos, Has.All.Contain("data-ready=\"false\"").And.All.Contain(" disabled"), "nothing works before WebAssembly has started");
+        Assert.That(demos, Has.All.Match($"aria-label=\"Experiment: {(isGerman ? "[A-ZÄÖÜ]" : "[a-z]")}"));
+        Assert.That(Matches(html, "(<noscript>)"), Has.Length.GreaterThanOrEqualTo(demos.Length));
+
+        string main = Matches(html, "(?s)<main[^>]*>(.*)</main>").Single();
+        string questions = Matches(main, "(?s)<ol class=\"questions\">(.*?)</ol>").Single();
+        Assert.That(Matches(questions, "(<li>)"), Has.Length.EqualTo(3));
+        Assert.That(Texts(questions, "summary"), Is.EqualTo(Enumerable.Repeat(isGerman ? "Antwort" : "Answer", 3)));
+        Assert.That(main, Does.Not.Match("<details[^>]*\\sopen"));
+
+        string open = Regex.Replace(main, "(?s)<details.*?</details>", "");
+        Assert.That(main, Does.Contain("<math display=\"block\">"));
+        Assert.That(open, Does.Not.Contain("<math display=\"block\">"), "formulas are folded up");
+        Assert.That(Texts(main, "h2")[^1], Is.EqualTo(isGerman ? "Kurz gesagt" : "In short"));
+    }
+
+    // Nothing in this course is a matter of course, and nothing is magic. And visitors read "experiment", never "demo".
+    [TestCaseSource(nameof(VisitorPages))]
+    public async Task NoTextMakesTheReaderFeelSmall(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string text = Regex.Replace(Matches(await ReadHtml(response), "(?s)<main[^>]*>(.*)</main>").Single(), "<[^>]*>", " ");
+
+        Assert.That(text, Does.Not.Match(address.Split('/')[2] == "de"
+            ? @"(?i)\b(einfach|natürlich|offensichtlich|selbstverständlich|bekanntlich|trivial|trick\w*|magi\w*|zauber\w*|demos?)\b"
+            : @"(?i)\b(simply|obviously|of course|clearly|trivial|easy|tricks?|magic\w*|demos?)\b"));
+    }
+
+    [Test]
+    public async Task EveryNewWordIsInTheGlossaryAndTheOtherWayRound()
+    {
+        foreach (Lang lang in Enum.GetValues<Lang>())
+        {
+            var explained = new List<string>();
+            foreach (Chapter chapter in Chapters.All.Where(chapter => chapter.IsPublished))
+            {
+                using HttpResponseMessage response = await Get($"/Fractals/{chapter.Href(lang)}");
+                string html = await ReadHtml(response);
+                Assert.That(Regex.Count(html, "<dfn"), Is.EqualTo(Regex.Count(html, "<dfn id=\"[a-z-]+\">")), "every word has a name to link to");
+                explained.AddRange(Matches(html, "<dfn id=\"([^\"]+)\"").Select(id => $"{chapter.Slug}#{id}"));
+            }
+
+            Assert.That(Glossary.All.Select(entry => $"{entry.Slug}#{entry.Id}"), Is.EquivalentTo(explained));
+            Assert.That(Glossary.All.Select(entry => entry.Text(lang).Split(' ').Length), Has.All.InRange(8, 35));
+        }
+    }
+
+    // In the experiment before it, the visitor should find the quarter turn alone.
+    [TestCase("/Fractals/en/turning-numbers", "Beside the number line")]
+    [TestCase("/Fractals/de/turning-numbers", "Neben der Zahlengeraden")]
+    public async Task ChapterOneDoesNotNameITooEarly(string address, string nextHeading)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string main = Matches(await ReadHtml(response), "(?s)<main[^>]*>(.*)</main>").Single();
+        string before = main[..main.IndexOf($">{nextHeading}<", StringComparison.Ordinal)];
+
+        Assert.That(Matches(before, "data-demo=\"([^\"]*)\""), Is.EqualTo(new[] { "multiply", "twice" }));
+        Assert.That(Regex.Replace(before, "<[^>]*>", " "), Does.Not.Match(@"(?<!\p{L})i(?!\p{L})|(?i)imagin|quarter|viertel"));
+    }
+
     [Test]
     public void EveryPageAddressStartsWithTheLanguage()
     {
@@ -401,6 +474,7 @@ public class ShellTests
     [TestCase("js/menu.js")]
     [TestCase("js/fold.js")]
     [TestCase("js/fractal.js")]
+    [TestCase("js/motion.js")]
     [TestCase("js/plane.js")]
     [TestCase("js/scale.js")]
     [TestCase("js/turn.js")]

@@ -1,0 +1,202 @@
+@* "The same step twice": which step leads from 1 to −1 when it is done twice? On the number line there is none, but a quarter turn
+   does it. The visitor should find that alone, so nothing here may name i. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="twice" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: the same step twice", "Experiment: Zweimal derselbe Schritt")">
+    <div id="@PlaneId" class="plane" style="--shape: 1.25"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--arrow-1)"><dt>Start</dt><dd>@Station(0)</dd></div>
+        <div style="--station: var(--arrow-2)"><dt>@Lang.Pick("Once", "Einmal")</dt><dd>@Station(1)</dd></div>
+        <div style="--station: var(--arrow-3)"><dt>@Lang.Pick("Twice", "Zweimal")</dt><dd>@Station(2)</dd></div>
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Goal", "Ziel")</dt><dd>@(_isTurning ? "180°" : Write(-1))</dd></div>
+    </dl>
+
+    <fieldset class="choice">
+        <legend>@Lang.Pick("What the step may do", "Was der Schritt darf")</legend>
+        <label>
+            <input type="radio" name="twice-kind" checked="@(!_isTurning)" @onchange="() => Choose(isTurning: false)" />
+            @Lang.Pick("Stay on the number line", "Auf der Zahlengeraden bleiben")
+        </label>
+        <label>
+            <input type="radio" name="twice-kind" checked="@_isTurning" @onchange="() => Choose(isTurning: true)" />
+            @Lang.Pick("Turn", "Drehen")
+        </label>
+    </fieldset>
+
+    <p class="reading" role="status" data-reached="@(IsReached ? "true" : "false")">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @switch (Result)
+            {
+                case StepResult.NoStep when _isTurning:
+                    <L Lang="Lang"><En>A step of 0° does not turn anything.</En><De>Ein Schritt von 0° dreht gar nichts.</De></L>
+                    break;
+                case StepResult.NoStep:
+                    <L Lang="Lang"><En>Times 1 changes nothing, however often you do it.</En><De>Mal 1 ändert nichts, egal wie oft.</De></L>
+                    break;
+                case StepResult.Lost:
+                    <L Lang="Lang">
+                        <En>The first step leads to 0, and from there no multiplication leads away.</En>
+                        <De>Der erste Schritt führt zur 0, und von dort führt keine Multiplikation mehr weg.</De>
+                    </L>
+                    break;
+                case StepResult.ThereAndBack:
+                    <L Lang="Lang">
+                        <En>The first step reaches the goal, but the second one leads back to the start.</En>
+                        <De>Der erste Schritt erreicht das Ziel, aber der zweite führt zurück zum Start.</De>
+                    </L>
+                    break;
+                case StepResult.StaysRight:
+                    <L Lang="Lang">
+                        <En>Both steps stay on the right of 0. The goal is on the left.</En>
+                        <De>Beide Schritte bleiben rechts von der 0. Das Ziel liegt links.</De>
+                    </L>
+                    break;
+                case StepResult.CrossesTwice:
+                    <L Lang="Lang">
+                        <En>The first step leads to the left side, but the second one leads back to the right.</En>
+                        <De>Der erste Schritt führt auf die linke Seite, aber der zweite führt zurück auf die rechte.</De>
+                    </L>
+                    break;
+                case StepResult.QuarterLeft:
+                    <L Lang="Lang">
+                        <En>That is it: a quarter turn, done twice, is a half turn.</En>
+                        <De>Das ist er: Eine Vierteldrehung, zweimal gemacht, ist eine halbe Drehung.</De>
+                    </L>
+                    break;
+                case StepResult.QuarterRight:
+                    <L Lang="Lang">
+                        <En>This works, too: 540° is once around and then 180°. A quarter turn to the right, done twice, ends at the same place.</En>
+                        <De>Das geht auch: 540° sind einmal herum und dann noch 180°. Eine Vierteldrehung nach rechts, zweimal gemacht, endet am selben Ort.</De>
+                    </L>
+                    break;
+                default:
+                    <L Lang="Lang">
+                        <En>
+                            @_degrees° and once more @_degrees° make @(2 * _degrees)°.
+                            @(Result switch
+                            {
+                                StepResult.TooShort => "That is not far enough.",
+                                StepResult.TooFar => "That is too far.",
+                                _ => $"That is once around and {2 * _degrees - 360}° more.",
+                            })
+                        </En>
+                        <De>
+                            @_degrees° und noch einmal @_degrees° sind @(2 * _degrees)°.
+                            @(Result switch
+                            {
+                                StepResult.TooShort => "Das ist nicht weit genug.",
+                                StepResult.TooFar => "Das ist zu weit.",
+                                _ => $"Das ist einmal herum und noch {2 * _degrees - 360}° weiter.",
+                            })
+                        </De>
+                    </L>
+                    break;
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "twice-plane";
+
+    private int _tenths = 5;
+    private int _degrees = 30;
+    private bool _isTurning;
+    private bool _isReady;
+    private Plane? _plane;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private StepResult Result => _isTurning ? StepTwice.OnCircle(_degrees) : StepTwice.OnLine(_tenths);
+
+    private bool IsReached => Result is StepResult.QuarterLeft or StepResult.QuarterRight;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-1.45, -1.25, 1.65, 1.25), Lang.Pick(
+            "A number line with three arrows that begin at 0: the start, the place after one step, and the place after two. The goal is at −1.",
+            "Eine Zahlengerade mit drei Pfeilen, die bei 0 beginnen: der Start, der Ort nach einem Schritt und der Ort nach zweien. Das Ziel ist bei −1."),
+            Grid.Line));
+        Choose(isTurning: false);
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Choose(bool isTurning)
+    {
+        _isTurning = isTurning;
+        _plane?.ShowUnitCircle(isTurning);
+        Draw();
+
+        // The same name: the new ring takes the place of the old one.
+        string name = Lang.Pick("Place after one step", "Ort nach einem Schritt");
+        if (isTurning)
+        {
+            _plane?.AddHandle(name, StepTwice.Turned(_degrees), Colour.Arrow2, Track.Circle(0, 1, StepTwice.DegreeStep),
+                place => Move(() => _degrees = (int)Math.Round(double.RadiansToDegrees(PlaneNumber.Direction(place))) % 360));
+        }
+        else
+        {
+            double end = StepTwice.OnceOnLine(StepTwice.MostTenths);
+            _plane?.AddHandle(name, StepTwice.OnceOnLine(_tenths), Colour.Arrow2, Track.Line(-end, end, 0.1),
+                place => Move(() => _tenths = (int)Math.Round(place.Real * 10)));
+        }
+    }
+
+    private void Move(Action change)
+    {
+        change();
+        Draw();
+        StateHasChanged();
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        foreach (string name in (string[])["start", "once", "twice", "turn 1", "turn 2"])
+        {
+            _plane.Remove(name);
+        }
+
+        _plane.DrawGoal("goal", StepTwice.Goal, Lang.Pick("Goal", "Ziel"), IsReached);
+        if (_isTurning)
+        {
+            double turn = double.DegreesToRadians(_degrees);
+            _plane.DrawAngle("turn 1", 0, 0, turn, Colour.Arrow2, radius: 34);
+            _plane.DrawAngle("turn 2", 0, turn, 2 * turn, Colour.Arrow3, radius: 46);
+        }
+
+        // The shorter ones lie on top of the longer ones. Otherwise nobody would see them on the line.
+        (string Name, Complex Place, Colour Colour)[] arrows =
+        [
+            ("start", 1, Colour.Arrow1),
+            ("once", _isTurning ? StepTwice.Turned(_degrees) : StepTwice.OnceOnLine(_tenths), Colour.Arrow2),
+            ("twice", _isTurning ? StepTwice.Turned(2 * _degrees) : StepTwice.TwiceOnLine(_tenths), Colour.Arrow3),
+        ];
+        foreach ((string name, Complex place, Colour colour) in arrows.OrderByDescending(arrow => Math.Round(arrow.Place.Magnitude, 9)))
+        {
+            _plane.DrawArrow(name, 0, place, colour);
+        }
+    }
+
+    private string Station(int steps) => _isTurning
+        ? $"{Lang.Format(steps * _degrees, "0")}°"
+        : Write(steps switch { 0 => 1, 1 => StepTwice.OnceOnLine(_tenths), _ => StepTwice.TwiceOnLine(_tenths) });
+
+    private string Write(double number) => PlaneNumber.Write(Lang, number);
+
+    public void Dispose() => _plane?.Dispose();
+}

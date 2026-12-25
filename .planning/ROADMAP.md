@@ -49,7 +49,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 02-01: Chapter 1, Numbers that turn: the number line, times -1 as a half turn, half of a half turn, and i. Also sets the pattern for all chapters ("How to write a chapter" in its summary)
+- [x] 02-01: Chapter 1, Numbers that turn: the number line, times -1 as a half turn, half of a half turn, and i. Also sets the pattern for all chapters ("How to write a chapter" in its summary)
 - [ ] 02-02: Chapter 2, The plane of numbers: a + bi, length and direction, adding as walking one arrow after the other
 - [ ] 02-03: Chapter 3, Turning and stretching: multiplying, powers as spirals, numbers that come back after n turns
 
@@ -112,7 +112,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 5/5 | Complete | 2026-12-25 |
-| 2. Complex Numbers | 0/3 | Not started | - |
+| 2. Complex Numbers | 1/3 | In progress | - |
 | 3. Repetition | 0/4 | Not started | - |
 | 4. More Fractals | 0/3 | Not started | - |
 | 5. Fractal Generator | 0/4 | Not started | - |

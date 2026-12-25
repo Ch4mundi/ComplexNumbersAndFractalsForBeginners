@@ -1,0 +1,412 @@
+@page "/{LangCode:regex(^(en|de)$)}/turning-numbers"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Numbers that turn", "Zahlen, die sich drehen")"
+          Description="@Lang.Pick(
+              "Why is minus times minus plus, and what is the number i? Find out by turning arrows, with three experiments in your browser.",
+              "Warum ist minus mal minus plus, und was ist die Zahl i? Finde es heraus, indem du Pfeile drehst, mit drei Experimenten im Browser.")" />
+
+<h1>@Lang.Pick("Numbers that turn", "Zahlen, die sich drehen")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Stand up, or do it in your mind: turn halfway around, so that you look at what was behind you. Then do the same once
+            more. You are looking where you looked at the beginning. Two half turns bring you back.
+        </p>
+        <p>
+            In this chapter you do the same with numbers. It leads you to a number that you will not find on any ruler.
+        </p>
+    </En>
+    <De>
+        <p>
+            Steh auf, oder mach es in Gedanken: Dreh dich halb herum, sodass du siehst, was hinter dir war. Dann noch einmal. Du
+            schaust wieder dorthin, wohin du am Anfang geschaut hast. Zwei halbe Drehungen bringen dich zurück.
+        </p>
+        <p>
+            In diesem Kapitel machst du dasselbe mit Zahlen. Dabei stößt du auf eine Zahl, die auf keinem Lineal steht.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Numbers as arrows", "Zahlen als Pfeile")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            On the <dfn id="number-line">number line</dfn>, every number you have calculated with so far has its place: 0 in the
+            middle, the positive numbers on the right, the negative ones on the left. Now draw an arrow from 0 to that place. The arrow of 3 points to the right and
+            is 3 units long. The arrow of −3 is just as long, but points to the left.
+        </p>
+        <p>
+            What does multiplying do to such an arrow? Try it. In the sentence below the picture, the dot in 2 · 3 means “times”.
+        </p>
+    </En>
+    <De>
+        <p>
+            Auf der <dfn id="number-line">Zahlengeraden</dfn> hat jede Zahl, mit der du bisher gerechnet hast, ihren Platz: 0 in der
+            Mitte, die positiven Zahlen rechts, die negativen links. Zeichne nun einen Pfeil von der 0 zu diesem Platz. Der Pfeil der 3 zeigt nach rechts und ist
+            3 Einheiten lang. Der Pfeil der −3 ist genauso lang, zeigt aber nach links.
+        </p>
+        <p>
+            Was macht das Multiplizieren mit so einem Pfeil? Probier es aus. Der Punkt in 2 · 3 bedeutet in dem Satz unter dem Bild
+            „mal“.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><MultiplyDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “times 2” and then “times ½”.</strong> The arrow is stretched and shrinks again. Its direction stays the same.</li>
+            <li><strong>Press “times −1”.</strong> Now the arrow keeps its length. What happens to its direction?</li>
+            <li><strong>Press “times −1” once more.</strong> Where does the arrow end up?</li>
+            <li><strong>Drag the ring at the point of the arrow to a negative number,</strong> and press “times −1” again.</li>
+        </En>
+        <De>
+            <li><strong>Drück auf „mal 2“ und dann auf „mal ½“.</strong> Der Pfeil wird gestreckt und schrumpft wieder. Seine Richtung bleibt gleich.</li>
+            <li><strong>Drück auf „mal −1“.</strong> Jetzt behält der Pfeil seine Länge. Was passiert mit seiner Richtung?</li>
+            <li><strong>Drück noch einmal auf „mal −1“.</strong> Wo landet der Pfeil?</li>
+            <li><strong>Zieh den Ring an der Pfeilspitze zu einer negativen Zahl</strong> und drück wieder auf „mal −1“.</li>
+        </De>
+    </L>
+</ul>
+
+<h2>@Lang.Pick("Times −1 is a half turn", "Mal −1 ist eine halbe Drehung")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Multiplying by −1 turns an arrow halfway around. Do it twice, and the arrow has gone once around and is back. That is
+            what a rule from school looks like: “minus times minus is plus”. Two half turns are a full turn, so
+            <span class="keep">(−1) · (−1) = 1</span>.
+        </p>
+        <p>
+            Nobody forces us to turn, though. A mirror at 0 would also make −2 out of 2, and on the number line you cannot see any
+            difference. We choose the turn. The next experiment shows why.
+        </p>
+    </En>
+    <De>
+        <p>
+            Mal −1 dreht einen Pfeil halb herum. Machst du das zweimal, ist der Pfeil einmal ganz herumgelaufen und wieder da. So
+            sieht also eine Regel aus der Schule aus: „Minus mal minus ist plus.“ Zwei halbe Drehungen sind eine ganze, also ist
+            <span class="keep">(−1) · (−1) = 1</span>.
+        </p>
+        <p>
+            Zum Drehen zwingt uns allerdings niemand. Auch ein Spiegel bei der 0 würde aus der 2 die −2 machen, und auf der
+            Zahlengeraden siehst du keinen Unterschied. Wir entscheiden uns für die Drehung. Warum, zeigt das nächste Experiment.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("The same step twice", "Zweimal derselbe Schritt")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Times −1 leads from 1 to −1 in one step. Is there also a step that you have to do twice to get there? You do it once, you
+            do exactly the same again, and you are at −1.
+        </p>
+        <p>
+            On the number line, a step is a multiplication. “Times 3”, done twice, leads from 1 to 3 and then to 9. In the picture,
+            the blue ring shows where you are after one step. Drag it, and the pink arrow shows where the same step leads you
+            the second time.
+        </p>
+        <p>
+            If you choose “Turn”, the step is a turn around 0. Turns are measured in <dfn id="degree">degrees</dfn>: 360° is once
+            around, and 180° is a half turn.
+        </p>
+    </En>
+    <De>
+        <p>
+            Mal −1 führt in einem Schritt von 1 zu −1. Gibt es auch einen Schritt, den du dafür zweimal machen musst? Du machst ihn
+            einmal, du machst genau dasselbe noch einmal, und du bist bei −1.
+        </p>
+        <p>
+            Auf der Zahlengeraden ist ein Schritt eine Multiplikation. „Mal 3“, zweimal gemacht, führt von 1 zu 3 und dann zu 9. Im
+            Bild zeigt der blaue Ring, wo du nach einem Schritt bist. Zieh daran, und der rosa Pfeil zeigt, wohin dich derselbe
+            Schritt beim zweiten Mal führt.
+        </p>
+        <p>
+            Wählst du „Drehen“, ist der Schritt eine Drehung um die 0. Drehungen misst man in <dfn id="degree">Grad</dfn>: 360° sind
+            einmal ganz herum, 180° eine halbe Drehung.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><StepTwiceDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Stay on the number line first, and drag the blue ring back and forth.</strong> Does the pink arrow ever point to the left?</li>
+            <li><strong>Choose “Turn”, and drag the ring around the circle.</strong> Which step reaches the goal?</li>
+            <li><strong>Keep on turning.</strong> There is a second step that reaches it.</li>
+        </En>
+        <De>
+            <li><strong>Bleib zuerst auf der Zahlengeraden und zieh den blauen Ring hin und her.</strong> Zeigt der rosa Pfeil jemals nach links?</li>
+            <li><strong>Wähl „Drehen“ und zieh den Ring im Kreis herum.</strong> Welcher Schritt erreicht das Ziel?</li>
+            <li><strong>Dreh noch weiter.</strong> Es gibt einen zweiten Schritt, der das Ziel erreicht.</li>
+        </De>
+    </L>
+</ul>
+
+<h2>@Lang.Pick("Beside the number line", "Neben der Zahlengeraden")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            On the number line, the search is hopeless. A positive number times itself is positive, a negative number times itself is
+            positive too, and 0 times 0 is 0. So the second step never ends on the left.
+        </p>
+        <p>
+            Turning works, because a half turn can be split into two quarter turns. This is why we see times −1 as a turn: a mirror
+            image cannot be split into two equal steps.
+        </p>
+        <p>
+            After one quarter turn to the left, the arrow points straight up. Its point is no longer on the number line, but exactly
+            one unit above 0.
+        </p>
+    </En>
+    <De>
+        <p>
+            Auf der Zahlengeraden suchst du vergeblich. Eine positive Zahl mal sich selbst ist positiv, eine negative Zahl mal sich
+            selbst ist auch positiv, und 0 mal 0 ist 0. Der zweite Schritt endet also nie links.
+        </p>
+        <p>
+            Mit Drehen geht es, denn eine halbe Drehung lässt sich in zwei Vierteldrehungen teilen. Deshalb sehen wir mal −1 als
+            Drehung: Eine Spiegelung lässt sich nicht in zwei gleiche Schritte teilen.
+        </p>
+        <p>
+            Nach einer Vierteldrehung nach links zeigt der Pfeil senkrecht nach oben. Seine Spitze liegt nicht mehr auf der
+            Zahlengeraden, sondern genau eine Einheit über der 0.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("The number i", "Die Zahl i")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            This place gets a name: <dfn id="i">i</dfn>. From now on it counts as a number, and multiplying by i means a quarter turn
+            to the left. Start at 1. Times i leads to i, and once more times i leads to −1. So <span class="keep">i · i = −1</span>
+            only says what you have already seen: two quarter turns are a half turn.
+        </p>
+        <p>
+            May we call a place beside the line a number? We may, as long as we can calculate with it and never run into a
+            contradiction. You will see in the next two chapters how well that works.
+        </p>
+        <p>
+            The number i and its multiples, such as 2i or −i, are called <dfn id="imaginary-number">imaginary numbers</dfn>. The word
+            goes back to René Descartes, who wrote it in 1637, and it was not meant kindly. But negative numbers were called absurd
+            for a long time, too. You cannot hold −3 apples in your hand, and still −3 degrees on a thermometer make sense. A
+            quarter turn makes just as much sense.
+        </p>
+    </En>
+    <De>
+        <p>
+            Dieser Ort bekommt einen Namen: <dfn id="i">i</dfn>. Von jetzt an gilt er als Zahl, und mal i bedeutet eine Vierteldrehung
+            nach links. Fang bei 1 an. Mal i führt zu i, und noch einmal mal i führt zu −1. <span class="keep">i · i = −1</span> sagt
+            also nur, was du schon gesehen hast: Zwei Vierteldrehungen sind eine halbe Drehung.
+        </p>
+        <p>
+            Dürfen wir einen Ort neben der Geraden eine Zahl nennen? Wir dürfen, solange wir damit rechnen können und nie auf einen
+            Widerspruch stoßen. Wie gut das klappt, siehst du in den nächsten beiden Kapiteln.
+        </p>
+        <p>
+            Die Zahl i und ihre Vielfachen, zum Beispiel 2i oder −i, heißen <dfn id="imaginary-number">imaginäre Zahlen</dfn>, also
+            „eingebildete“. Das Wort geht auf René Descartes zurück, der es 1637 benutzte, und es war nicht nett gemeint. Aber auch
+            negative Zahlen nannte man lange absurd. −3 Äpfel kannst du nicht in der Hand halten, und trotzdem haben −3 Grad auf dem
+            Thermometer einen Sinn. Mit einer Vierteldrehung ist es genauso.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Again and again times i", "Immer wieder mal i")</h2>
+<p>
+    <L Lang="Lang">
+        <En>
+            Now you see the numbers beside the line as well: i, 2i and 3i above 0, and −i, −2i and −3i below it. The yellow arrow is
+            the number at the start, the blue one shows where you are.
+        </En>
+        <De>
+            Jetzt siehst du auch die Zahlen neben der Geraden: i, 2i und 3i über der 0 und −i, −2i und −3i darunter. Der gelbe Pfeil
+            ist die Zahl am Start, der blaue zeigt, wo du gerade bist.
+        </De>
+    </L>
+</p>
+<Demo Lang="Lang"><TimesIDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “times i” four times.</strong> Which numbers do you pass, and where do you end up?</li>
+            <li><strong>Press “Start again”, and then “times −1” once.</strong> How often do you have to press “times i” to get to the same place?</li>
+            <li><strong>Drag the yellow ring to 3, and go around once more.</strong> The numbers are different now. What stays the same?</li>
+        </En>
+        <De>
+            <li><strong>Drück viermal auf „mal i“.</strong> An welchen Zahlen kommst du vorbei, und wo landest du?</li>
+            <li><strong>Drück auf „Von vorn“ und dann einmal auf „mal −1“.</strong> Wie oft musst du auf „mal i“ drücken, um an denselben Ort zu kommen?</li>
+            <li><strong>Zieh den gelben Ring auf die 3 und geh noch einmal herum.</strong> Die Zahlen sind jetzt andere. Was bleibt gleich?</li>
+        </De>
+    </L>
+</ul>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>You start at 5 and multiply by i six times. Where are you now?</En>
+                <De>Du fängst bei 5 an und multiplizierst sechsmal mit i. Wo bist du jetzt?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>At −5. Four quarter turns lead once around, back to 5. The two that are left make a half turn, and that leads to −5.</En>
+                    <De>Bei −5. Vier Vierteldrehungen führen einmal herum, zurück zur 5. Die zwei übrigen ergeben eine halbe Drehung, und die führt zur −5.</De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>The number −i is one unit below 0. Multiplying by −i is a quarter turn to the right. What is −i times −i?</En>
+                <De>Die Zahl −i liegt eine Einheit unter der 0. Mal −i ist eine Vierteldrehung nach rechts. Was ist −i mal −i?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        Also −1. Two quarter turns to the right are a half turn, just like two to the left. This was the second
+                        solution in the experiment “The same step twice”: 270° to the left end at the same place as 90° to the right.
+                    </En>
+                    <De>
+                        Auch −1. Zwei Vierteldrehungen nach rechts sind eine halbe Drehung, genau wie zwei nach links. Das war die
+                        zweite Lösung im Experiment „Zweimal derselbe Schritt“: 270° nach links enden am selben Ort wie 90° nach rechts.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Which turn leads from 1 to −1 if you do it four times? And where are you after doing it once?</En>
+                <De>Welche Drehung führt von 1 zu −1, wenn du sie viermal machst? Und wo bist du, wenn du sie einmal gemacht hast?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <L Lang="Lang">
+                <En>
+                    <p>
+                        A turn of 45°, because four times 45° is 180°. After one step you are neither on the number line nor straight
+                        above 0, but halfway between 1 and i on the circle. This place is a number as well. Chapter 2 is about such
+                        numbers.
+                    </p>
+                    <p>
+                        There are three more solutions: 135°, 225° and 315°. They go around once, twice or three times before they
+                        arrive at −1.
+                    </p>
+                </En>
+                <De>
+                    <p>
+                        Eine Drehung um 45°, denn viermal 45° sind 180°. Nach einem Schritt bist du weder auf der Zahlengeraden noch
+                        senkrecht über der 0, sondern auf dem Kreis in der Mitte zwischen 1 und i. Auch dieser Ort ist eine Zahl. Um
+                        solche Zahlen geht es in Kapitel 2.
+                    </p>
+                    <p>
+                        Es gibt noch drei Lösungen: 135°, 225° und 315°. Sie laufen erst einmal, zweimal oder dreimal ganz herum, bevor
+                        sie bei −1 ankommen.
+                    </p>
+                </De>
+            </L>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<p>
+    <L Lang="Lang">
+        <En>Everything in this chapter fits into one short line. If you don’t like formulas, leave this section closed.</En>
+        <De>Alles aus diesem Kapitel passt in eine kurze Zeile. Wenn du Formeln nicht magst, lass diesen Abschnitt zu.</De>
+    </L>
+</p>
+<Fold Title="@Lang.Pick("Quarter turns as a formula", "Vierteldrehungen als Formel")">
+    <math display="block">
+        <msup><mi>i</mi><mn>2</mn></msup><mo>=</mo><mrow><mo>−</mo><mn>1</mn></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The small 2 means that i stands there twice: <span class="keep">i² = i · i</span>. In the same way, i³ is i · i · i.
+                If you go on, the same four numbers come again and again:
+            </En>
+            <De>
+                Die kleine 2 bedeutet, dass i zweimal dasteht: <span class="keep">i² = i · i</span>. Genauso ist i³ dasselbe wie
+                i · i · i. Machst du weiter, kommen immer wieder dieselben vier Zahlen:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mtable>
+            <mtr><mtd><msup><mi>i</mi><mn>1</mn></msup></mtd><mtd><mo>=</mo><mi>i</mi></mtd></mtr>
+            <mtr><mtd><msup><mi>i</mi><mn>2</mn></msup></mtd><mtd><mo>=</mo><mrow><mo>−</mo><mn>1</mn></mrow></mtd></mtr>
+            <mtr><mtd><msup><mi>i</mi><mn>3</mn></msup></mtd><mtd><mo>=</mo><mrow><mo>−</mo><mi>i</mi></mrow></mtd></mtr>
+            <mtr><mtd><msup><mi>i</mi><mn>4</mn></msup></mtd><mtd><mo>=</mo><mn>1</mn></mtd></mtr>
+            <mtr><mtd><msup><mi>i</mi><mn>5</mn></msup></mtd><mtd><mo>=</mo><mi>i</mi></mtd></mtr>
+        </mtable>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                There is an equation behind the experiment “The same step twice”: which number x, multiplied by itself, makes −1? It
+                has two solutions, a quarter turn to the left and one to the right:
+            </En>
+            <De>
+                Hinter dem Experiment „Zweimal derselbe Schritt“ steckt eine Gleichung: Welche Zahl x ergibt mit sich selbst
+                multipliziert −1? Sie hat zwei Lösungen, eine Vierteldrehung nach links und eine nach rechts:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mtable>
+            <mtr><mtd><mi>i</mi><mo>·</mo><mi>i</mi></mtd><mtd><mo>=</mo><mrow><mo>−</mo><mn>1</mn></mrow></mtd></mtr>
+            <mtr><mtd><mo>(</mo><mrow><mo>−</mo><mi>i</mi></mrow><mo>)</mo><mo>·</mo><mo>(</mo><mrow><mo>−</mo><mi>i</mi></mrow><mo>)</mo></mtd><mtd><mo>=</mo><mrow><mo>−</mo><mn>1</mn></mrow></mtd></mtr>
+        </mtable>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Elsewhere you may read that i is the square root of −1, written √−1. This course leaves the root out, because there
+                are two such numbers and the root sign does not say which of them is meant.
+            </En>
+            <De>
+                Anderswo liest du vielleicht, i sei die Wurzel aus −1, geschrieben √−1. Dieser Kurs lässt die Wurzel weg, denn es gibt
+                zwei solche Zahlen, und das Wurzelzeichen verrät nicht, welche von beiden gemeint ist.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>Times −1 is a half turn. Two of them lead once around, so minus times minus is plus.</li>
+            <li>Times i is a quarter turn to the left. Two of them are a half turn, so <span class="keep">i · i = −1</span>.</li>
+            <li>
+                The number i is not on the number line, but one unit above 0. What about all the other places around the line? That is
+                what <ChapterLink Lang="Lang" Slug="plane" /> is about.
+            </li>
+        </En>
+        <De>
+            <li>Mal −1 ist eine halbe Drehung. Zwei davon führen einmal herum, also ist minus mal minus plus.</li>
+            <li>Mal i ist eine Vierteldrehung nach links. Zwei davon sind eine halbe Drehung, also ist <span class="keep">i · i = −1</span>.</li>
+            <li>
+                Die Zahl i liegt nicht auf der Zahlengeraden, sondern eine Einheit über der 0. Und all die anderen Orte rund um die
+                Gerade? Um sie geht es in <ChapterLink Lang="Lang" Slug="plane" />.
+            </li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="turning-numbers" />
