@@ -12,8 +12,8 @@ public enum Lang
 /// <summary>Everything that depends on the language, except long texts: those are written with <see cref="L"/>.</summary>
 public static class LangExtensions
 {
-    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
-    private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
+    private static readonly CultureInfo English = WithMinusSign("en-US");
+    private static readonly CultureInfo German = WithMinusSign("de-DE");
 
     /// <summary>
     /// Chooses between two values. For short texts that cannot be elements, such as page titles and
@@ -89,5 +89,13 @@ public static class LangExtensions
         bool isGerman = string.Equals(code, "de", StringComparison.OrdinalIgnoreCase);
         lang = isGerman ? Lang.De : Lang.En;
         return isGerman || string.Equals(code, "en", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // .NET writes a hyphen, which is shorter than a plus, and which many screen readers leave out: -2 would become 2.
+    private static CultureInfo WithMinusSign(string name)
+    {
+        var culture = (CultureInfo)CultureInfo.GetCultureInfo(name).Clone();
+        culture.NumberFormat.NegativeSign = "\u2212";
+        return CultureInfo.ReadOnly(culture);
     }
 }

@@ -13,7 +13,8 @@ namespace Fractals.Web.Tests;
 
 /// <summary>
 /// Runs the app as on the server, in the Production environment under /Fractals, and guards the two things that every page
-/// depends on: the base path and the language in the address.
+/// depends on: the base path and the language in the address. What needs a browser is tested by the page /en/check itself, together
+/// with tools/probe/probe.mjs.
 /// </summary>
 public class ShellTests
 {
@@ -27,11 +28,14 @@ public class ShellTests
 
     private static readonly string[] GlossaryPages = ["/Fractals/en/glossary", "/Fractals/de/glossary"];
 
-    private static readonly string[] AllPages = [.. StartPages, .. ChapterPages, .. GlossaryPages];
+    /// <summary>The pages that somebody may share.</summary>
+    private static readonly string[] VisitorPages = [.. StartPages, .. ChapterPages, .. GlossaryPages];
 
-    // Texts that need no translation: "220 px" and the symbols of a formula such as "z 2 + c". They contain single letters, but
-    // no other words.
-    private static readonly Regex Untranslatable = new(@"^(\b(px|ms|sin|cos|\p{L})\b|\P{L})*$");
+    private static readonly string[] AllPages = [.. VisitorPages, "/Fractals/en/check", "/Fractals/de/check"];
+
+    // Texts that need no translation: "220 px" and formulas such as "z 2 + c" or "2 + 3i". They contain single letters, but no
+    // other words.
+    private static readonly Regex Untranslatable = new(@"^(\b(px|ms|sin|cos)\b|(?<!\p{L})\p{L}(?!\p{L})|\P{L})*$");
 
     private WebApplicationFactory<Program> _app = null!;
     private HttpClient _client = null!;
@@ -147,6 +151,7 @@ public class ShellTests
     [TestCase("/Fractals/en", "de")]
     [TestCase("/Fractals/de", "en")]
     [TestCase("/Fractals/en/glossary", "de/glossary")]
+    [TestCase("/Fractals/en/check", "de/check")]
     [TestCase("/Fractals/en/no-such-chapter", "de/no-such-chapter")]
     [TestCase("/Fractals/fr", "de")]
     public async Task LanguageSwitchStaysOnThePage(string address, string target)
@@ -175,7 +180,7 @@ public class ShellTests
             .Distinct()];
 
         Assert.That(links, Is.Not.Empty);
-        Assert.That(links, Is.SubsetOf(AllPages.Where(page => page.Split('/')[2] == language)));
+        Assert.That(links, Is.SubsetOf(VisitorPages.Where(page => page.Split('/')[2] == language)), "and never to the self-check");
     }
 
     [TestCaseSource(nameof(StartPages))]
@@ -186,10 +191,42 @@ public class ShellTests
 
         Assert.That(html, Does.Contain("<link rel=\"alternate\" hreflang=\"en\" href=\"https://localhost/Fractals/en\" />"));
         Assert.That(html, Does.Contain("<link rel=\"alternate\" hreflang=\"de\" href=\"https://localhost/Fractals/de\" />"));
-        Assert.That(html, Does.Not.Contain("noindex"));
     }
 
-    [TestCaseSource(nameof(AllPages))]
+    [TestCaseSource(nameof(VisitorPages))]
+    public async Task SearchEnginesMayIndexThePage(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+
+        Assert.That(await ReadHtml(response), Does.Not.Contain("noindex"));
+    }
+
+    [TestCase("/Fractals/en/check", "en", "Self-check", "Speed")]
+    [TestCase("/Fractals/de/check", "de", "Selbsttest", "Geschwindigkeit")]
+    public async Task CheckPageHasItsLanguageAndStaysOutOfSearchEngines(string address, string lang, string heading, string speedLabel)
+    {
+        using HttpResponseMessage response = await Get(address, lang == "en" ? "de" : "en");
+        string html = await ReadHtml(response);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain($"<html lang=\"{lang}\">"));
+        Assert.That(Texts(html, "h1"), Is.EqualTo(new[] { heading }));
+        Assert.That(Texts(html, "dt"), Is.EqualTo(new[] { speedLabel }));
+        Assert.That(html, Does.Match("<meta name=\"robots\" content=\"noindex\" ?/?>"));
+    }
+
+    [Test]
+    public async Task CheckPageShowsNoResultBeforeTheBrowserHasRunTheTest()
+    {
+        using HttpResponseMessage response = await Get("/Fractals/en/check");
+        string html = await ReadHtml(response);
+
+        Assert.That(Matches(html, "data-result=\"([^\"]*)\""), Is.EqualTo(new[] { "running" }));
+        Assert.That(Matches(html, "data-check=\"([^\"]*)\""), Is.EqualTo(new[] { "numbers", "plane", "speed", "version" }));
+        Assert.That(Matches(html, "data-state=\"([^\"]*)\""), Has.All.EqualTo("waiting"));
+    }
+
+    [TestCaseSource(nameof(VisitorPages))]
     public async Task ASharedLinkHasAPreviewInTheLanguageOfThePage(string address)
     {
         using HttpResponseMessage response = await Get(address);
@@ -363,6 +400,9 @@ public class ShellTests
 
     [TestCase("js/menu.js")]
     [TestCase("js/fold.js")]
+    [TestCase("js/plane.js")]
+    [TestCase("js/scale.js")]
+    [TestCase("js/turn.js")]
     public async Task ScriptsAreServedUnderTheAddressInTheImportMap(string file)
     {
         using HttpResponseMessage page = await Get("/Fractals/en");
@@ -406,6 +446,7 @@ public class ShellTests
         Assert.That(Lang.De.Format(1234.5, "N2"), Is.EqualTo("1.234,50"));
         Assert.That(Lang.En.Format(0.5), Is.EqualTo("0.5"));
         Assert.That(Lang.De.Format(0.5), Is.EqualTo("0,5"));
+        Assert.That(Lang.En.Format(-2) + Lang.De.Format(-0.5, "0.0"), Is.EqualTo("\u22122\u22120,5"), "a real minus sign, not a hyphen");
     }
 
     [TestCase(0, "0", "0")]

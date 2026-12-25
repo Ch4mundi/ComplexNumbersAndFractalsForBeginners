@@ -1,0 +1,124 @@
+using System.Numerics;
+using Fractals.Web.Client.Interop;
+using Fractals.Web.Client.Localization;
+
+namespace Fractals.Web.Tests;
+
+/// <summary>Where a handle goes when the visitor drags it or presses a key. The rest of the plane is tested in the browser.</summary>
+public class TrackTests
+{
+    private static readonly Area Visible = new(-4.25, -3, 4.25, 3);
+
+    [Test]
+    public void AFreeHandleFollowsThePointerAndStopsAtTheEdge()
+    {
+        Track track = Track.Free();
+
+        Assert.That(track.Nearest(new Complex(1.2345, -2.5), Visible), Is.EqualTo(new Complex(1.2345, -2.5)));
+        Assert.That(track.Nearest(new Complex(9, -9), Visible), Is.EqualTo(new Complex(4.25, -3)));
+    }
+
+    [TestCase(1.4, 2.6, 1, 3)]
+    [TestCase(-0.4, -1.6, 0, -2)]
+    [TestCase(9, 9, 4, 3, TestName = "The last whole number that can be seen, not 4.25")]
+    [TestCase(-4.25, 0, -4, 0, TestName = "The same on the left")]
+    public void WithSnapThereAreOnlyWholeNumbers(double x, double y, double expectedX, double expectedY) =>
+        Assert.That(Track.Free(snap: 1).Nearest(new Complex(x, y), Visible), Is.EqualTo(new Complex(expectedX, expectedY)));
+
+    [Test]
+    public void HundredthsAreExact()
+    {
+        Complex place = Track.Free(snap: 0.01).Nearest(new Complex(0.2949, 1.1051), Visible);
+
+        // The same doubles that a person would type, not 0.28999999999999998.
+        Assert.That(place, Is.EqualTo(new Complex(0.29, 1.11)));
+    }
+
+    [TestCase(1, 0, 2.1, 1.04)]
+    [TestCase(-1, 0, 1.9, 1.04)]
+    [TestCase(0, 1, 2.04, 1.1)]
+    [TestCase(0, -10, 2.04, 0)]
+    [TestCase(10, 0, 3, 1.04)]
+    public void AKeyLeadsToTheNextTenthAndLeavesTheOtherPartAlone(int right, int up, double expectedX, double expectedY)
+    {
+        Complex place = Track.Free().Step(new Complex(2.04, 1.04), right, up, Visible);
+
+        Assert.That((place - new Complex(expectedX, expectedY)).Magnitude, Is.LessThan(1e-12));
+    }
+
+    [Test]
+    public void AKeyNeverMovesBackwards()
+    {
+        // The edge is at 4.25, and the last tenth before it at 4.2.
+        Assert.That(Track.Free().Step(new Complex(4.23, 0), 1, 0, Visible).Real, Is.EqualTo(4.23));
+        Assert.That(Track.Free().Step(new Complex(4.23, 0), -1, 0, Visible).Real, Is.EqualTo(4.1));
+    }
+
+    [Test]
+    public void KeysReachEveryWholeNumber() =>
+        Assert.That(Track.Free(snap: 1).Step(new Complex(2, 1), 1, 0, Visible), Is.EqualTo(new Complex(3, 1)));
+
+    [Test]
+    public void OnACircleOnlyTheDirectionCounts()
+    {
+        var centre = new Complex(1, -0.5);
+        Track track = Track.Circle(centre, 2);
+
+        Complex place = track.Nearest(centre + new Complex(30, 30), Visible);
+
+        Assert.That((place - centre).Magnitude, Is.EqualTo(2).Within(1e-12));
+        Assert.That((place - centre).Phase, Is.EqualTo(Math.PI / 4).Within(1e-12));
+        Assert.That(track.IsFlat, Is.False);
+        Assert.That(track.Describe(Lang.En, place), Is.EqualTo("45°"));
+    }
+
+    [Test]
+    public void QuarterTurnsAreExact()
+    {
+        Track track = Track.Circle(0, 1, snapInDegrees: 15);
+
+        Assert.That(track.Nearest(new Complex(0.05, 3), Visible), Is.EqualTo(Complex.ImaginaryOne));
+        Assert.That(track.Nearest(new Complex(-3, -0.05), Visible), Is.EqualTo(new Complex(-1, 0)));
+    }
+
+    // Also over the place where the direction jumps from 180 to -180 degrees.
+    [TestCase(1, 0)]
+    [TestCase(0, 1)]
+    [TestCase(-1, 0)]
+    [TestCase(0, -1)]
+    public void AKeyLeadsAllTheWayAroundACircle(int right, int up)
+    {
+        Track track = Track.Circle(0, 1);
+        Complex place = 1;
+        double turned = 0;
+        for (int i = 0; i < 360; i++)
+        {
+            Complex next = track.Step(place, right, up, Visible);
+            turned += (next / place).Phase;
+            place = next;
+        }
+
+        Assert.That(turned, Is.EqualTo((right + up) * 2 * Math.PI).Within(1e-9));
+        Assert.That((place - 1).Magnitude, Is.LessThan(1e-9));
+    }
+
+    [Test]
+    public void ALineHasTwoEnds()
+    {
+        Track track = Track.Line(new Complex(-3, 0), new Complex(3, 0), snap: 1);
+
+        Assert.That(track.Nearest(new Complex(1.4, 2), Visible), Is.EqualTo(new Complex(1, 0)));
+        Assert.That(track.Nearest(new Complex(9, 2), Visible), Is.EqualTo(new Complex(3, 0)));
+        Assert.That(track.Nearest(new Complex(-9, 2), Visible), Is.EqualTo(new Complex(-3, 0)));
+        Assert.That(track.Step(new Complex(1, 0), 0, 1, Visible), Is.EqualTo(new Complex(2, 0)));
+        Assert.That(track.Step(new Complex(1, 0), -10, 0, Visible), Is.EqualTo(new Complex(-3, 0)));
+    }
+
+    [Test]
+    public void ALineMayBeSlanted()
+    {
+        Complex place = Track.Line(0, new Complex(2, 2)).Nearest(new Complex(0, 2), Visible);
+
+        Assert.That((place - new Complex(1, 1)).Magnitude, Is.LessThan(1e-12));
+    }
+}

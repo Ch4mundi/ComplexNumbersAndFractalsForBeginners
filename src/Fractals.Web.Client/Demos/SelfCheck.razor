@@ -1,0 +1,226 @@
+@* Tests everything the chapters depend on, on the device of the visitor. tools/probe/probe.mjs opens the
+   page and reads data-result, data-check and data-state. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<div class="self-check wide" data-result="@Result">
+    <p class="verdict @Result" role="status">
+        @switch (Result)
+        {
+            case "running":
+                <L Lang="Lang">
+                    <En>The test is running. If this line is still here after half a minute, this browser cannot run the experiments.</En>
+                    <De>Der Test läuft. Steht dieser Satz nach einer halben Minute immer noch hier, laufen die Experimente in diesem Browser nicht.</De>
+                </L>
+                break;
+            case "passed":
+                <L Lang="Lang"><En>✓&ensp;Everything works on this device.</En><De>✓&ensp;Auf diesem Gerät funktioniert alles.</De></L>
+                break;
+            default:
+                <L Lang="Lang"><En>✗&ensp;Something does not work here. The list shows what it is.</En><De>✗&ensp;Hier funktioniert etwas nicht. Die Liste zeigt, was es ist.</De></L>
+                break;
+        }
+    </p>
+
+    <dl class="speed">
+        <div>
+            <dt>@Lang.Pick("Speed", "Geschwindigkeit")</dt>
+            <dd>
+                <strong>@(_stepsPerSecond is { } speed ? Millions(speed) : "…")</strong>
+                <L Lang="Lang">
+                    <En>steps per second. One step squares a number and adds another one. A picture of a fractal is made of millions of them.</En>
+                    <De>Schritte pro Sekunde. Ein Schritt quadriert eine Zahl und zählt eine andere dazu. Für ein Fraktalbild braucht es Millionen davon.</De>
+                </L>
+            </dd>
+        </div>
+    </dl>
+
+    <h2>@Lang.Pick("What was tested", "Was geprüft wurde")</h2>
+    <ul class="checks">
+        @foreach (Check check in _checks)
+        {
+            <li data-check="@check.Id" data-state="@check.State.ToString().ToLowerInvariant()">
+                <span class="state">
+                    @switch (check.State)
+                    {
+                        case CheckState.Passed:
+                            @:✓&ensp;OK
+                            break;
+                        case CheckState.Failed:
+                            @:✗&ensp;@Lang.Pick("Failed", "Fehler")
+                            break;
+                        default:
+                            @:…
+                            break;
+                    }
+                </span>
+                <span>
+                    <strong>@check.Title</strong>
+                    <span class="detail">@check.Detail</span>
+                </span>
+            </li>
+        }
+    </ul>
+
+    <h2>@Lang.Pick("Two arrows to try", "Zwei Pfeile zum Ausprobieren")</h2>
+    <figure class="board demo">
+        <div id="@PlaneId" class="plane"></div>
+        <figcaption>
+            <L Lang="Lang">
+                <En>Drag the ring with the mouse or a finger, or move it with the arrow keys. The blue arrow is always a quarter turn ahead.</En>
+                <De>Zieh den Ring mit der Maus oder dem Finger, oder bewege ihn mit den Pfeiltasten. Der blaue Pfeil ist immer eine Vierteldrehung voraus.</De>
+            </L>
+        </figcaption>
+        <p class="reading">z = @PlaneNumber.Write(Lang, _z)<br />i · z = @PlaneNumber.Write(Lang, Turned)</p>
+    </figure>
+</div>
+
+@code {
+    private const string PlaneId = "check-plane";
+
+    // Below that, clouds of points and deep zooms would test the patience of a visitor. A debug build is many times slower, which
+    // says nothing about the device.
+#if DEBUG
+    private const double SlowestSpeed = 0.2e6;
+#else
+    private const double SlowestSpeed = 5e6;
+#endif
+
+    private Check[] _checks = [];
+    private double? _stepsPerSecond;
+    private Plane? _plane;
+    private Complex _z = new(2, 1);
+    private readonly CancellationTokenSource _stop = new();
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>What <see cref="AppVersion"/> says on the server.</summary>
+    [Parameter, EditorRequired]
+    public string ServerVersion { get; set; } = "";
+
+    private Complex Turned => Complex.ImaginaryOne * _z;
+
+    private string Result =>
+        _checks.Any(check => check.State == CheckState.Waiting) ? "running"
+        : _checks.All(check => check.State == CheckState.Passed) ? "passed"
+        : "failed";
+
+    protected override void OnInitialized() => _checks =
+    [
+        new("numbers", Lang.Pick("Writes numbers the English way", "Schreibt Zahlen auf deutsche Art"), CheckNumbers),
+        new("plane", Lang.Pick("Draws the plane of numbers", "Zeichnet die Ebene der Zahlen"), CheckPlane),
+        new("speed", Lang.Pick("Calculates fast enough", "Rechnet schnell genug"), CheckSpeed),
+        new("version", Lang.Pick("App version", "Version der App"), CheckVersion),
+    ];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        foreach (Check check in _checks)
+        {
+            await Task.Delay(1); // lets the browser show the result before
+            if (_stop.IsCancellationRequested)
+            {
+                return;
+            }
+
+            try
+            {
+                (bool passed, string detail) = await check.Run();
+                check.State = passed ? CheckState.Passed : CheckState.Failed;
+                check.Detail = detail;
+            }
+            catch (Exception exception) // whatever goes wrong, the other checks still have to run
+            {
+                check.State = CheckState.Failed;
+                check.Detail = exception.Message;
+            }
+
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _plane?.Dispose();
+    }
+
+    private Task<(bool, string)> CheckNumbers()
+    {
+        string number = PlaneNumber.Write(Lang, new Complex(-1.5, 0.25));
+        return Task.FromResult((number == Lang.Pick("−1.5\u00A0+\u00A00.25i", "−1,5\u00A0+\u00A00,25i"), Lang.Pick(
+            $"Minus one and a half plus a quarter i is written {number}.",
+            $"Minus eineinhalb plus ein viertel i wird {number} geschrieben.")));
+    }
+
+    private async Task<(bool, string)> CheckPlane()
+    {
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-4, -3, 4, 3), Lang.Pick(
+            "A plane with a grid. Two arrows of the same length begin at 0, with a quarter turn between them.",
+            "Eine Ebene mit einem Gitter. Zwei gleich lange Pfeile beginnen bei 0, dazwischen liegt eine Vierteldrehung.")));
+        Draw();
+        _plane.AddHandle("z", _z, Colour.Arrow1, Track.Free(snap: 0.01), z =>
+        {
+            _z = z;
+            Draw();
+            StateHasChanged();
+        });
+
+        return (_plane.IsDrawn(), Lang.Pick("Two arrows, at the end of the page.", "Zwei Pfeile, am Ende der Seite."));
+    }
+
+    private void Draw()
+    {
+        double direction = PlaneNumber.Direction(_z);
+        _plane?.DrawAngle("turn", 0, direction, direction + Math.PI / 2, Colour.ChalkSoft);
+        _plane?.DrawArrow("turned", 0, Turned, Colour.Arrow2, "i · z");
+        _plane?.DrawArrow("z", 0, _z, Colour.Arrow1, "z");
+    }
+
+    private async Task<(bool, string)> CheckSpeed()
+    {
+        double speed = await StepBenchmark.MeasureAsync(_stop.Token);
+        _stepsPerSecond = speed;
+        return (speed >= SlowestSpeed, Lang.Pick(
+            $"{Millions(speed)} steps per second. The experiments need at least {Millions(SlowestSpeed)}.",
+            $"{Millions(speed)} Schritte pro Sekunde. Die Experimente brauchen mindestens {Millions(SlowestSpeed)}."));
+    }
+
+    private Task<(bool, string)> CheckVersion()
+    {
+        string version = AppVersion.Of(typeof(SelfCheck).Assembly);
+        return Task.FromResult((version == ServerVersion, version == ServerVersion
+            ? version
+            : Lang.Pick(
+                $"Your browser runs {version}, the server has {ServerVersion}. Reload the page.",
+                $"In deinem Browser läuft {version}, auf dem Server liegt {ServerVersion}. Lade die Seite neu.")));
+    }
+
+    private string Millions(double value) => $"{Lang.Rough(value / 1e6)}\u00A0{Lang.Pick("million", "Millionen")}";
+
+    private enum CheckState
+    {
+        Waiting,
+        Passed,
+        Failed,
+    }
+
+    private sealed class Check(string id, string title, Func<Task<(bool Passed, string Detail)>> run)
+    {
+        public string Id => id;
+
+        public string Title => title;
+
+        public Func<Task<(bool Passed, string Detail)>> Run => run;
+
+        public CheckState State { get; set; }
+
+        public string Detail { get; set; } = "";
+    }
+}

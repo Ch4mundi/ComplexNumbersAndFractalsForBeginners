@@ -375,6 +375,108 @@ button:disabled {
     visibility: hidden;
 }
 
+/* The controls of a demo, and the sentence that changes with them. */
+.controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    align-items: start;
+    gap: var(--space-m) var(--space-xl);
+}
+
+.reading {
+    font-size: var(--text-l);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 45rem) {
+    .reading {
+        min-height: 3em; /* most sentences need two lines here */
+    }
+}
+
+.run {
+    min-width: 8.5rem; /* the same for "Play" and "Stop", so nothing next to it moves */
+}
+
+/* The plane of numbers (js/plane.js). It has its height before anything is drawn. A demo that shows a square part can set --shape. */
+.plane {
+    position: relative;
+    width: 100%;
+    max-height: min(30rem, 75svh);
+    aspect-ratio: var(--shape, 4 / 3);
+    -webkit-user-select: none;
+    user-select: none;
+    forced-color-adjust: none; /* the colours are the names of the arrows */
+}
+
+.plane canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* A point to drag: a ring around the point of an arrow. The place that reacts is larger, so that a finger hits it. Outside of it
+   the finger scrolls the page. */
+.plane-handle {
+    --size: 1.75rem;
+    --ring: 1.5rem;
+
+    position: absolute;
+    top: calc(var(--size) / -2);
+    left: calc(var(--size) / -2);
+    display: grid;
+    place-items: center;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    cursor: grab;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+@media (any-pointer: coarse) {
+    .plane-handle {
+        --size: 2.75rem;
+    }
+}
+
+.plane-handle::before {
+    content: "";
+    width: var(--ring);
+    height: var(--ring);
+    border: 2px solid var(--handle);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--handle) 20%, transparent);
+    transition: scale 0.12s;
+}
+
+.plane-handle.held {
+    cursor: grabbing;
+}
+
+.plane-handle:is(:hover, .held)::before {
+    scale: 1.25;
+}
+
+.board .plane-handle:focus-visible {
+    outline: none;
+}
+
+.plane-handle:focus-visible::before {
+    outline: 3px solid var(--chalk);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plane-handle::before {
+        transition: none;
+    }
+}
+
 @media (scripting: none) {
     .experiment {
         display: none; /* see Demo.razor for the sentence shown instead */
