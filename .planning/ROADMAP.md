@@ -6,7 +6,7 @@ First a tested C# library, the bilingual app taken over from the Fourier project
 
 ## Phases
 
-- [ ] **Phase 1: Foundation** - C# library, bilingual shell under `/Fractals`, the plane with arrows to drag, the fractal view with deep zoom, publish script
+- [x] **Phase 1: Foundation** - C# library, bilingual shell under `/Fractals`, the plane with arrows to drag, the fractal view with deep zoom, publish script
 - [ ] **Phase 2: Complex Numbers** - Three chapters: numbers that turn, the plane, turning and stretching
 - [ ] **Phase 3: Repetition** - Four chapters: copies of copies, again and again, Julia sets, the Mandelbrot set
 - [ ] **Phase 4: More Fractals** - Three chapters: Newton fractals, clouds of points, fractals in 3D
@@ -41,7 +41,7 @@ Plans:
 - [x] 01-02: Web shell: host, `/Fractals` base path, English and German, layout, start page
 - [x] 01-03: The plane: a flat canvas with grid, arrows and points to drag by mouse, finger and keys; self-check page and probe
 - [x] 01-04: The fractal view: WebGL 2, deep zoom, colours, moving and zooming, checked against C#
-- [ ] 01-05: Publish script and deployment guide
+- [x] 01-05: Publish script and deployment guide
 
 ### Phase 2: Complex Numbers
 **Goal**: A complex number is an arrow. The visitor can add and multiply arrows and predict the result.
@@ -111,7 +111,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 4/5 | In progress | - |
+| 1. Foundation | 5/5 | Complete | 2026-12-25 |
 | 2. Complex Numbers | 0/3 | Not started | - |
 | 3. Repetition | 0/4 | Not started | - |
 | 4. More Fractals | 0/3 | Not started | - |

@@ -1,0 +1,96 @@
+Complex Numbers and Fractals for Beginners {{VERSION}} ({{COMMIT}}) - Release, win-x64, self-contained, .NET {{RUNTIME}}
+==========================================================================================================
+
+  TARGET:   the IIS application /Fractals behind https://www.ch4mundi.net/Fractals
+            (Windows Server 2019, IIS, in-process)
+  BUILT:    {{DATE}} from commit {{COMMIT}}
+  REBUILD:  scripts/publish.sh
+
+  The package brings its own .NET runtime. The server only needs the ASP.NET Core Module for IIS, which
+  is already there, because the other apps on this site use it.
+
+  The app stores nothing: no database, no uploads, no secrets. Everything in its folder can be deleted
+  and replaced at any time. The server does not calculate any picture either: that happens in the browser.
+
+  Nothing in this guide touches the other apps on the server, Fourier for Beginners included. This app has a
+  folder, an application pool and an address of its own.
+
+
+FIRST INSTALLATION
+
+  1. Copy fractals-win-x64.zip to the server and unpack it next to the other apps. The zip contains the
+     folder fractals-win-x64; rename it to Fractals if you like. If Windows warns about the file, unblock it
+     before unpacking: right-click > Properties > Unblock.
+
+  2. Open PowerShell as administrator and find out the name of the site and where the other apps are:
+
+       Import-Module WebAdministration
+       Get-Website
+       Get-WebApplication
+
+  3. Fill in the first two lines, then run all of them:
+
+       $site   = '<name of the site>'
+       $folder = '<full path of the folder that contains FractalsForBeginners.exe>'
+
+       Test-Path "$folder\FractalsForBeginners.exe"     # must print True, otherwise stop here
+
+       New-WebAppPool -Name Fractals
+       Set-ItemProperty IIS:\AppPools\Fractals -Name managedRuntimeVersion -Value ''
+       Set-ItemProperty IIS:\AppPools\Fractals -Name enable32BitAppOnWin64 -Value $false
+       New-WebApplication -Site $site -Name Fractals -PhysicalPath $folder -ApplicationPool Fractals
+
+     The app needs an application pool of its own: IIS can run only one in-process app per pool.
+
+  4. Only if the browser shows error 500.19 or 401.3, the app pool may not read the folder:
+
+       icacls $folder /grant "IIS AppPool\Fractals:(OI)(CI)RX"
+
+  5. Continue with CHECK below.
+
+
+UPDATE
+
+  1. Copy the current app folder as a backup, for example to Fractals-backup.
+  2. Put an empty file named app_offline.htm into the app folder. IIS then stops the app and releases
+     its files.
+  3. Delete everything else in the folder, then copy the contents of the new fractals-win-x64 into it.
+     Do not just copy over the old files: names such as app.aqoyynmdzx.css change with every version, so
+     the old ones would stay forever.
+     If you have changed appsettings.json or web.config on the server, carry the changes over.
+  4. Delete app_offline.htm.
+
+
+CHECK
+
+  - https://www.ch4mundi.net/Fractals/en/check says "Everything works on this device." and shows the
+    version {{VERSION}} ({{COMMIT}}). Open it on your own computer, not on the server: the two checks for the
+    graphics card can fail there although the app is installed correctly.
+  - https://www.ch4mundi.net/Fractals opens the start page in the language of your browser.
+  - On the check page, "A fractal to try" can be dragged, and zoomed after a click on it.
+  - The other apps still work, for example https://www.ch4mundi.net/BundesligaWeb and, if it is installed,
+    https://www.ch4mundi.net/Fourier
+
+
+IF IT DOES NOT START
+
+  - Error 500.3x: look into the Windows event log first (Event Viewer > Windows Logs > Application,
+    source "IIS AspNetCore Module V2"). It usually names the reason.
+  - For more detail, create a folder named logs in the app folder, set stdoutLogEnabled="true" in
+    web.config, reload the page and read logs\stdout_*.log. The app pool needs write access to logs:
+
+       icacls "$folder\logs" /grant "IIS AppPool\Fractals:(OI)(CI)M"
+
+    Set it back to "false" afterwards, because the log grows without limit.
+  - Error 500.35: another app uses the same application pool. Give this one its own.
+  - The page opens but stays without colours, or the check never finishes: open the developer tools of
+    the browser (F12), tab Network, and note which address fails and with which status.
+
+
+ROLLBACK
+
+  Put app_offline.htm into the app folder, replace the contents by those of the backup, and delete
+  app_offline.htm. To remove the app completely:
+
+       Remove-WebApplication -Site $site -Name Fractals
+       Remove-WebAppPool -Name Fractals
