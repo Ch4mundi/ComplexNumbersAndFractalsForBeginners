@@ -168,6 +168,16 @@ public static class Glossary
             WordDe: "Staub",
             TextEn: "Infinitely many single points, and no two of them hang together. A Julia set is dust if the path from 0 flees.",
             TextDe: "Unendlich viele einzelne Punkte, von denen keine zwei zusammenhängen. Eine Julia-Menge ist Staub, wenn der Weg ab der 0 flieht."),
+        new("mandelbrot", "mandelbrot",
+            WordEn: "Mandelbrot set",
+            WordDe: "Mandelbrot-Menge",
+            TextEn: "All numbers c for which the path from 0 stays, if you square and add c again and again. It is the map of all Julia sets.",
+            TextDe: "Alle Zahlen c, bei denen der Weg ab der 0 bleibt, wenn man immer wieder quadriert und c addiert. Sie ist die Landkarte aller Julia-Mengen."),
+        new("mandelbrot", "pi",
+            WordEn: "π (pi)",
+            WordDe: "π (Pi)",
+            TextEn: "The length of a half circle with the radius 1, about 3.14159. Its digits go on forever and never repeat in a fixed pattern.",
+            TextDe: "Die Länge eines Halbkreises mit dem Radius 1, ungefähr 3,14159. Die Ziffern gehen immer weiter, ohne sich je in einem festen Muster zu wiederholen."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

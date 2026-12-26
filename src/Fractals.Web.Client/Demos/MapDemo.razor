@@ -1,0 +1,98 @@
+@* "The map": the Mandelbrot set with c as a ring, and beside it the Julia picture for this c. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="map" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: the map", "Experiment: Die Landkarte")">
+    <div class="pair">
+        <MapPicture Map="MapPicture.Whole" PlaneId="@PlaneId" />
+        <FractalFrame Lang="Lang" Rule="_rule" Colouring="Starts.Colouring" Ready="BeginAsync" Broken="() => _isBroken = true"
+                      Description="@Lang.Pick("The Julia picture that belongs to the place of the ring on the map.", "Das Julia-Bild, das zum Ort des Rings auf der Karte gehört.")" />
+    </div>
+
+    <dl class="stations">
+        <div style="--station: var(--chalk)"><dt>c</dt><dd>@PlaneNumber.Write(Lang, _c)</dd></div>
+    </dl>
+
+    <div class="presets" role="group" aria-label="@Lang.Pick("Places on the map", "Orte auf der Karte")">
+        @foreach ((Complex c, string name) in Places.Zip(Lang.Pick<string[]>(["Valley", "Notch", "Bulb", "Needle"], ["Tal", "Kerbe", "Knospe", "Nadel"])))
+        {
+            <button type="button" class="@(c == _c ? "" : "quiet")" aria-pressed="@(c == _c ? "true" : "false")" @onclick="() => GoTo(c)">@name</button>
+        }
+    </div>
+
+    <p class="reading" role="status" style="--lines-narrow: 3">
+        @if (_isBroken)
+        {
+            @JuliaDemo.NoCard(Lang)
+        }
+        else
+        {
+            <DemoLoading Lang="Lang" IsReady="_isReady">@Pieces.Sentence(Lang, _steps)</DemoLoading>
+        }
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "map-plane";
+
+    /// <summary>
+    /// Between heart and circle, at the notch of the heart, on a bulb and on the needle on the far left. Each Julia set resembles the
+    /// surroundings of its place. The first two are dust, the others are in one piece.
+    /// </summary>
+    public static readonly IReadOnlyList<Complex> Places = [new(-0.75, 0.1), new(0.28, 0.01), new(0.28, 0.53), new(-1.76, 0)];
+
+    private static readonly Track s_track = Track.Disc(Journey.Limit, 0.01, within: new Area(-2, -1.2, 0.85, 1.2));
+
+    private Complex _c;
+    private int? _steps;
+    private FractalRule _rule = new(Family.Mandelbrot, Complex.Zero);
+    private bool _isReady;
+    private bool _isBroken;
+    private bool _isGone;
+    private Plane? _plane;
+    private Handle? _handle;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private async Task BeginAsync(FractalView view)
+    {
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, MapPicture.Whole.Area, Lang.Pick(
+            "The Mandelbrot set: a black heart lying on its side, with a circle on its left and round bulbs all around, surrounded by colours.",
+            "Die Mandelbrot-Menge: ein liegendes schwarzes Herz mit einem Kreis links daneben und runden Knospen ringsum, umgeben von Farben."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        _plane = plane;
+        plane.DrawLabel("c", _c, "c", Colour.Chalk);
+        _handle = plane.AddHandle("c", _c, Colour.Chalk, s_track, place =>
+        {
+            Take(place);
+            StateHasChanged();
+        });
+        _isReady = true;
+    }
+
+    private void GoTo(Complex c)
+    {
+        Take(c);
+        _handle?.MoveTo(c);
+    }
+
+    private void Take(Complex c)
+    {
+        (_c, _rule, _steps) = (c, new FractalRule(Family.Mandelbrot, c), JuliaSet.StepsUntilZeroFlees(Family.Mandelbrot, c));
+        _plane?.DrawLabel("c", c, "c", Colour.Chalk);
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _plane?.Dispose();
+    }
+}

@@ -47,6 +47,22 @@ public class TrackTests
     }
 
     [Test]
+    public void AmongPlacesTheHandleTakesTheNearestAndAKeyTheNext()
+    {
+        Complex[] places = [new(-1, 0), new(0, 1), new(2, 0)];
+        Track track = Track.Among(places);
+
+        Assert.That(track.IsFlat, Is.False);
+        Assert.That(track.Nearest(new Complex(-0.6, 0.3), Visible), Is.EqualTo(places[0]));
+        Assert.That(track.Nearest(new Complex(0.4, 0.6), Visible), Is.EqualTo(places[1]));
+        Assert.That(track.Step(places[0], 1, 0, Visible), Is.EqualTo(places[1]));
+        Assert.That(track.Step(places[1], 0, 1, Visible), Is.EqualTo(places[2]));
+        Assert.That(track.Step(places[1], -1, 0, Visible), Is.EqualTo(places[0]));
+        Assert.That(track.Step(places[2], 10, 0, Visible), Is.EqualTo(places[2]), "there is nothing behind the last one");
+        Assert.That(track.Step(places[0], 0, -1, Visible), Is.EqualTo(places[0]));
+    }
+
+    [Test]
     public void AKeyNeverMovesBackwards()
     {
         // The edge is at 4.25, and the last tenth before it at 4.2.

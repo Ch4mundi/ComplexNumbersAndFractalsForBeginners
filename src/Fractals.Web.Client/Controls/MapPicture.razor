@@ -1,0 +1,31 @@
+@* The Mandelbrot set as a map, with a plane on it for rings, paths and names:
+   <MapPicture Map="MapPicture.Whole" PlaneId="..." /> and then Plane.CreateAsync(..., new PlaneOptions(Lang, MapPicture.Whole.Area, "...", Grid.None))
+   The picture has been calculated in advance (tools/map/map.cs). So it is there before anything else has loaded, also without a graphics
+   card, and the page keeps its two drawings on the card for pictures that change. *@
+
+<div class="map" style="--shape: @Map.Width / @Map.Height">
+    <img src="@Assets[$"images/{Map.File}"]" width="@Map.Width" height="@Map.Height" alt="" draggable="false" />
+    <div id="@PlaneId" class="plane above"></div>
+</div>
+
+@code {
+    /// <summary>One of the pictures.</summary>
+    /// <param name="File">Its name in the folder images.</param>
+    /// <param name="Area">The part of the plane that it shows.</param>
+    /// <param name="Width">Its width in pixels.</param>
+    /// <param name="Height">Its height in pixels.</param>
+    public sealed record Picture(string File, Area Area, int Width, int Height);
+
+    /// <summary>The whole set. As wide and high as a Julia picture in a pair.</summary>
+    public static Picture Whole { get; } = new("mandelbrot.webp", new Area(-2.1, -1.25, 0.9, 1.25), 1440, 1200);
+
+    /// <summary>The upper half of the heart, with its bulbs.</summary>
+    public static Picture Bulbs { get; } = new("bulbs.webp", new Area(-1.3, -0.2, 0.6, 1.1), 1520, 1040);
+
+    [Parameter, EditorRequired]
+    public Picture Map { get; set; } = Whole;
+
+    /// <summary>The id for the plane.</summary>
+    [Parameter, EditorRequired]
+    public string PlaneId { get; set; } = "";
+}

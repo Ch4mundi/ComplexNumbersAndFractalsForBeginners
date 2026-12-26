@@ -28,6 +28,7 @@ const ANGLE_NAME_FARTHEST = 110;
 const EDGE = 4; // so far names and numbers stay away from the edge
 const NAME_BORDER = 9; // wide enough to close the gaps between "z", "+" and "w", where a line would look like a minus sign
 const NUMBER_BORDER = 4;
+const PATH_BORDER = 3; // the dark edge of a path on a picture, on both sides together
 const STEEP = 0.4; // an arrow with less than this share of its length to the side is close to the upright axis
 
 // Whole numbers get lines if these are between so many pixels apart. Otherwise other round steps are used.
@@ -508,6 +509,12 @@ class Plane {
     }
 
     #drawPath({ points, colour, hasLine, hasDots, thickness }, place) {
+        if (this.#element.classList.contains('above')) {
+            // On a picture, all colours can lie below. A dark edge keeps the path visible.
+            this.#pen('--board', thickness + PATH_BORDER);
+            this.#trace(points, place);
+            this.#context.stroke();
+        }
         if (hasLine) {
             this.#pen(colour, thickness);
             this.#trace(points, place);

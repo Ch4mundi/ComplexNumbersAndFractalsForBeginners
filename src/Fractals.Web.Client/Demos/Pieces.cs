@@ -36,12 +36,15 @@ public sealed class Pieces
     }
 
     /// <summary>What the path from 0 does, and what the picture is.</summary>
-    public string Sentence(Lang lang) => Steps switch
+    public string Sentence(Lang lang) => Sentence(lang, Steps);
+
+    /// <summary>The same for any number of steps, or null for a path that stays.</summary>
+    public static string Sentence(Lang lang, int? steps) => steps switch
     {
         null => lang.Pick("The path from 0 stays, and the Julia set is in one piece.", "Der Weg ab der 0 bleibt, und die Julia-Menge ist ein Stück."),
         > Journey.ExactlyCounted => lang.Pick(
             $"The path from 0 flees after more than {Journey.ExactlyCounted} steps, and the Julia set is dust.",
             $"Der Weg ab der 0 flieht nach mehr als {Journey.ExactlyCounted} Schritten, und die Julia-Menge ist Staub."),
-        _ => lang.Pick($"The path from 0 flees after {Steps} steps, and the Julia set is dust.", $"Der Weg ab der 0 flieht nach {Steps} Schritten, und die Julia-Menge ist Staub."),
+        _ => lang.Pick($"The path from 0 flees after {steps} steps, and the Julia set is dust.", $"Der Weg ab der 0 flieht nach {steps} Schritten, und die Julia-Menge ist Staub."),
     };
 }

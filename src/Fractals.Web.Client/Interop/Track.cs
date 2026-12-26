@@ -9,8 +9,8 @@ namespace Fractals.Web.Client.Interop;
 public readonly record struct Area(double XMin, double YMin, double XMax, double YMax);
 
 /// <summary>
-/// Where a handle may go: anywhere, along a circle or along a line, and if wanted only in steps. JavaScript reports the place of
-/// the pointer, and this decides what becomes of it.
+/// Where a handle may go: anywhere, along a circle or along a line, if wanted only in steps, or among a few places. JavaScript reports the
+/// place of the pointer, and this decides what becomes of it.
 /// </summary>
 public abstract record Track
 {
@@ -61,6 +61,10 @@ public abstract record Track
     /// <param name="to">The other end.</param>
     /// <param name="snap">Only places whose distance from the first end is a multiple of this.</param>
     public static Track Line(Complex from, Complex to, double snap = 0) => new LineTrack(from, to, snap);
+
+    /// <summary>From one of a few places to the next. A handle never stops between them.</summary>
+    /// <param name="places">All places. The keys to the right and up lead to the next one in this list.</param>
+    public static Track Among(IReadOnlyList<Complex> places) => new PlacesTrack(places);
 
     /// <summary>The place on this track that is nearest to the pointer, or almost, if there are only steps.</summary>
     /// <param name="pointer">Where the visitor would like to have the handle.</param>
@@ -205,5 +209,18 @@ public abstract record Track
         private double Along(Complex place) => ((place - From) * Complex.Conjugate(Direction)).Real;
 
         private Complex At(double distance) => From + distance * Direction;
+    }
+
+    private sealed record PlacesTrack(IReadOnlyList<Complex> Places) : Track
+    {
+        public override bool IsFlat => false;
+
+        public override Complex Nearest(Complex pointer, Area visible) => Places.MinBy(place => (place - pointer).Magnitude);
+
+        public override Complex Step(Complex place, int right, int up, Area visible)
+        {
+            int current = Enumerable.Range(0, Places.Count).MinBy(i => (Places[i] - place).Magnitude);
+            return Places[Math.Clamp(current + right + up, 0, Places.Count - 1)];
+        }
     }
 }

@@ -1,0 +1,113 @@
+@* "Down to the bottom": the Mandelbrot set from the graphics card, with flights to places that are deeper and deeper, and all palettes. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="deep" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: down to the bottom", "Experiment: Bis zum Grund")">
+    <FractalFrame Lang="Lang" Rule="s_rule" Colouring="_colouring" Ready="BeginAsync" Changed="Follow" Broken="() => _isBroken = true"
+                  Description="@Lang.Pick("The Mandelbrot set. You can move the picture and enlarge it.", "Die Mandelbrot-Menge. Du kannst das Bild verschieben und vergrößern.")" />
+
+    <div class="presets" role="group" aria-label="@Lang.Pick("Fly to", "Flieg zu")">
+        @foreach ((int number, string name) in Dive.Names(Lang).Index())
+        {
+            <button type="button" class="@(number == _place ? "" : "quiet")" aria-pressed="@(number == _place ? "true" : "false")" @onclick="() => Fly(number)">@name</button>
+        }
+    </div>
+
+    <fieldset class="choice">
+        <legend>@Lang.Pick("Colours", "Farben")</legend>
+        @foreach (Palette palette in Palette.All)
+        {
+            <label>
+                <input type="radio" name="deep-colours" checked="@(palette == _colouring.Palette)" @onchange="() => _colouring = _colouring with { Palette = palette }" />
+                <span class="ribbon" style="background: @palette.Ribbon()"></span>@palette.Name(Lang)
+            </label>
+        }
+    </fieldset>
+
+    <p class="reading" role="status" aria-busy="@(_isFlying ? "true" : "false")">
+        @if (_isBroken)
+        {
+            @JuliaDemo.NoCard(Lang)
+        }
+        else
+        {
+            <DemoLoading Lang="Lang" IsReady="_isReady">@Dive.Sentence(Lang, _zoom)</DemoLoading>
+        }
+    </p>
+</fieldset>
+
+@code {
+    private static readonly FractalRule s_rule = new(Family.Mandelbrot);
+
+    private Colouring _colouring = Starts.Colouring;
+    private int? _place; // where the last flight leads
+    private double _zoom = 1;
+    private bool _isReady;
+    private bool _isBroken;
+    private bool _isGone;
+    private bool _isFlying;
+    private bool _isOurMove; // the picture changes because of the flight, not because of the visitor
+    private FractalView? _view;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private async Task BeginAsync(FractalView view)
+    {
+        Motion motion = await Motion.CreateAsync(Navigation);
+        if (!_isGone)
+        {
+            (_view, _motion, _isReady) = (view, motion, true);
+        }
+    }
+
+    // A second press on the same button stops the flight.
+    private void Fly(int place)
+    {
+        if (_view?.View is not { } view || _motion is null)
+        {
+            return;
+        }
+
+        if (_isFlying && place == _place)
+        {
+            Stop();
+            return;
+        }
+
+        View start = Dive.Start(view, _view.Home);
+        double width = _view.Home.Width / Dive.Zooms[place];
+        (_place, _isFlying) = (place, true);
+        _motion.Run(Dive.Seconds(start, width), share =>
+        {
+            _isFlying = share < 1;
+            _isOurMove = true;
+            _view.LookAt(Dive.On(start, width, share), Dive.Bottom);
+            _isOurMove = false;
+        });
+    }
+
+    private void Follow(FractalView view)
+    {
+        _zoom = view.Zoom;
+        if (!_isOurMove)
+        {
+            Stop();
+        }
+    }
+
+    private void Stop()
+    {
+        _motion?.Stop();
+        (_place, _isFlying) = (null, false);
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+    }
+}

@@ -1,0 +1,84 @@
+@* "A number for every bulb": the ring jumps from bulb to bulb on the heart. Each one shows its loop and keeps its number. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="bulbs" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: a number for every bulb", "Experiment: Jede Knospe hat eine Zahl")">
+    <MapPicture Map="MapPicture.Bulbs" PlaneId="@PlaneId" />
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@Bulbs.Sentence(Lang, _bulb)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "bulbs-plane";
+    private const double SecondsPerStop = 0.25;
+
+    private Bulb _bulb = Bulbs.Heart;
+    private bool _isReady;
+    private bool _isGone;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, MapPicture.Bulbs.Area, Lang.Pick(
+            "The upper half of the heart with its bulbs, enlarged. The ring sits in one of them, and lines lead through all stops of its loop.",
+            "Die obere Hälfte des Herzens mit ihren Knospen, vergrößert. Der Ring sitzt in einer davon, und Linien führen durch alle Stopps ihrer Schleife."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        _plane = plane;
+        Show();
+        plane.AddHandle("c", _bulb.Centre, Colour.Chalk, Track.Among([.. Bulbs.All.Select(bulb => bulb.Centre)]), place =>
+        {
+            if (place != _bulb.Centre)
+            {
+                _bulb = Bulbs.At(place);
+                Show();
+                StateHasChanged();
+            }
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    // The number appears when the loop is closed, and then it stays. So a bulb that the ring only passes does not give its number away.
+    private void Show()
+    {
+        Bulb bulb = _bulb;
+        Complex[] loop = Bulbs.Loop(bulb);
+        _motion?.Run(SecondsPerStop * (loop.Length - 1), share =>
+        {
+            double way = share * (loop.Length - 1);
+            int whole = Math.Min((int)way, loop.Length - 2);
+            Complex end = loop[whole] + (way - whole) * (loop[whole + 1] - loop[whole]);
+            _plane?.DrawPath("loop", [.. loop[..(whole + 1)], end], Colour.Arrow1, PathStyle.LineAndDots);
+            if (share >= 1)
+            {
+                _plane?.DrawLabel($"number {bulb.Centre}", bulb.Name, Lang.Count(bulb.Stops), Colour.Chalk, hasDot: false);
+            }
+        });
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

@@ -1,0 +1,17 @@
+/* The plane shows exactly the same part as the picture, so both need the same shape at every size of the window. */
+.map {
+    position: relative;
+    overflow: clip; /* a ring that belongs to a part outside is not shown */
+    width: 100%;
+    max-width: calc(80svh * var(--shape));
+    margin-inline: auto;
+    aspect-ratio: var(--shape);
+}
+
+img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    -webkit-user-select: none;
+    user-select: none;
+}

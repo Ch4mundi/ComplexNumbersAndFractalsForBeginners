@@ -1,0 +1,527 @@
+@page "/{LangCode:regex(^(en|de)$)}/mandelbrot"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("The Mandelbrot set", "Die Mandelbrot-Menge")"
+          Description="@Lang.Pick(
+              "The map of all Julia sets: what its black and its coloured places mean, why every bulb has a number, and what waits at the bottom after 10 trillion times. With four experiments.",
+              "Die Landkarte aller Julia-Mengen: was ihre schwarzen und ihre farbigen Orte bedeuten, warum jede Knospe eine Zahl hat und was nach 10 Billionen Mal am Grund wartet. Mit vier Experimenten.")" />
+
+<h1>@Lang.Pick("The Mandelbrot set", "Die Mandelbrot-Menge")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            An atlas begins with an overview map. Put your finger on a place, and it tells you which page shows this place enlarged.
+        </p>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="julia" />, every number c had a picture of its own. An atlas of them would have infinitely many
+            pages. In this chapter you get its overview map. You have already painted a few dots of it yourself.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ein Atlas beginnt mit einer Übersichtskarte. Du legst den Finger auf einen Ort, und sie verrät dir, auf welcher Seite du ihn
+            vergrößert findest.
+        </p>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="julia" /> hatte jede Zahl c ihr eigenes Bild. Ein Atlas davon hätte unendlich viele Seiten. In
+            diesem Kapitel bekommst du die Übersichtskarte dazu. Ein paar Tupfer davon hast du schon selbst gemalt.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("The map", "Die Landkarte")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            On this map, every point is a number c, and a single path decides about its colour: the one from 0. Square, add c, and again. If the
+            path stays, the point is black. If it flees, the point gets the colour for the number of steps.
+        </p>
+        <p>
+            Where the map is black, the Julia set is in one piece. Where the path flees, it is dust. The ring is c, and the Julia set for this
+            place appears beside the map, or below it on a small screen.
+        </p>
+    </En>
+    <De>
+        <p>
+            Auf dieser Karte ist jeder Punkt eine Zahl c, und über seine Farbe entscheidet ein einziger Weg, nämlich der ab der 0. Quadrieren, c
+            addieren, und wieder von vorn. Bleibt der Weg, ist der Punkt schwarz. Flieht er, bekommt der Punkt die Farbe für die Zahl der Schritte.
+        </p>
+        <p>
+            Wo die Karte schwarz ist, ist die Julia-Menge ein Stück. Wo der Weg flieht, ist sie Staub. Der Ring ist c, und die Julia-Menge zu
+            diesem Ort erscheint neben der Karte, auf einem kleinen Bildschirm darunter.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><MapDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag c from the black area into the colours.</strong> What happens to the Julia set at the border?</li>
+            <li><strong>Press the four places, one after the other.</strong> Where does the Julia set look like the map around the ring?</li>
+            <li><strong>Drag c slowly along the border.</strong> Which Julia set do you like best?</li>
+        </En>
+        <De>
+            <li><strong>Zieh c aus der schwarzen Fläche in die Farben.</strong> Was passiert an der Grenze mit der Julia-Menge?</li>
+            <li><strong>Drück nacheinander auf die vier Orte.</strong> Wo sieht die Julia-Menge aus wie die Karte rund um den Ring?</li>
+            <li><strong>Zieh c langsam an der Grenze entlang.</strong> Welche Julia-Menge gefällt dir am besten?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            On the needle at the far left, the Julia set is a needle itself. In the valley between heart and circle it is full of spirals, and you
+            will find such spirals on the map, too, as soon as you enlarge it further down. Near the border, the two often look alike.
+        </p>
+        <p>
+            The black shape is called the <dfn id="mandelbrot">Mandelbrot set</dfn>, after Benoît Mandelbrot, who explored it with computers from
+            1980 on. The mathematicians Adrien Douady and John Hubbard gave it this name. They also proved that it is in one piece itself: every
+            black spot is connected to the rest, if only by threads that are much thinner than a pixel.
+        </p>
+    </En>
+    <De>
+        <p>
+            Auf der Nadel ganz links ist die Julia-Menge selbst eine Nadel. Im Tal zwischen Herz und Kreis ist sie voller Spiralen, und solche
+            Spiralen findest du auch auf der Karte, sobald du sie weiter unten vergrößerst. Nahe der Grenze sehen sich die beiden oft ähnlich.
+        </p>
+        <p>
+            Die schwarze Form heißt <dfn id="mandelbrot">Mandelbrot-Menge</dfn>, nach Benoît Mandelbrot, der sie ab 1980 mit Computern erforschte.
+            Den Namen gaben ihr die Mathematiker Adrien Douady und John Hubbard. Sie bewiesen auch, dass sie selbst ein Stück ist: Jeder schwarze
+            Fleck hängt mit dem Rest zusammen, und sei es nur durch Fäden, die viel dünner sind als ein Pixel.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("A number for every bulb", "Jede Knospe hat eine Zahl")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In the middle of the map lies a heart on its side. Round bulbs sit all around it, and the largest of them is the circle on the left. On
+            every bulb sit smaller bulbs, and on these even smaller ones.
+        </p>
+        <p>
+            The next picture shows the upper half of the heart, enlarged. Here the ring jumps from bulb to bulb, and the yellow line is the path
+            from 0.
+        </p>
+    </En>
+    <De>
+        <p>
+            In der Mitte der Karte liegt ein Herz auf der Seite. Ringsum sitzen runde Knospen, und die größte davon ist der Kreis links. Auf jeder
+            Knospe sitzen kleinere Knospen und auf denen noch kleinere.
+        </p>
+        <p>
+            Das nächste Bild zeigt die obere Hälfte des Herzens, vergrößert. Hier springt der Ring von Knospe zu Knospe, und die gelbe Linie ist
+            der Weg ab der 0.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><BulbsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Take the ring to the circle and to the bulb at the top.</strong> How many stops do their loops have?</li>
+            <li><strong>Now take it to the largest bulb between these two.</strong> How does its number fit the other ones?</li>
+            <li><strong>Look at the bulbs with 3 and 4 stops.</strong> Can you guess the number of the largest bulb between them?</li>
+        </En>
+        <De>
+            <li><strong>Bring den Ring zum Kreis und zur Knospe ganz oben.</strong> Wie viele Stopps haben ihre Schleifen?</li>
+            <li><strong>Bring ihn jetzt zur größten Knospe zwischen den beiden.</strong> Wie passt ihre Zahl zu den anderen?</li>
+            <li><strong>Schau dir die Knospen mit 3 und 4 Stopps an.</strong> Kannst du die Zahl der größten Knospe dazwischen erraten?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            Wherever c lies in the heart, the path from 0 comes to rest. In a bulb it ends in a loop, and all over this bulb the loop has the same
+            number of stops.
+        </p>
+        <p>
+            And these numbers can be added. Take two bulbs on the heart with only smaller ones between them. The largest of the smaller ones has the
+            sum of both numbers: 5 between 2 and 3, 7 between 3 and 4.
+        </p>
+        <p>
+            You can even see the number. Stars of fine lines grow out of the smaller bulbs on the heart, and in each star as many lines meet as the
+            loop has stops. In the next picture you can enlarge such a star and count.
+        </p>
+    </En>
+    <De>
+        <p>
+            Egal wo c im Herzen liegt, der Weg ab der 0 kommt zur Ruhe. In einer Knospe endet er in einer Schleife, und überall in dieser Knospe
+            hat die Schleife gleich viele Stopps.
+        </p>
+        <p>
+            Und mit diesen Zahlen kannst du rechnen. Nimm zwei Knospen am Herzen, zwischen denen nur kleinere sitzen. Die größte von den kleineren
+            hat die Summe der beiden Zahlen: 5 zwischen 2 und 3, 7 zwischen 3 und 4.
+        </p>
+        <p>
+            Du kannst die Zahl sogar sehen. Aus den kleineren Knospen am Herzen wachsen Sterne aus feinen Linien, und in jedem treffen sich so viele
+            Linien, wie die Schleife Stopps hat. Im nächsten Bild kannst du so einen Stern vergrößern und nachzählen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Ten trillion times larger", "10 Billionen Mal so groß")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            How far does this go on? The border of the Mandelbrot set has no smallest detail. In the next picture you can zoom in until everything is
+            10&nbsp;trillion times larger. That is a 1 with 13 zeros.
+        </p>
+        <p>
+            Go wherever you like, or press one of the buttons and fly. All flights lead into the valley between the heart and the circle. It is called
+            Seahorse Valley, and as soon as you are there, you will see why.
+        </p>
+    </En>
+    <De>
+        <p>
+            Wie weit geht das so weiter? Die Grenze der Mandelbrot-Menge hat keine kleinste Einzelheit. In das nächste Bild kannst du hineinzoomen,
+            bis alles 10&nbsp;Billionen Mal so groß ist. Das ist eine 1 mit 13 Nullen.
+        </p>
+        <p>
+            Geh, wohin du willst, oder drück auf einen der Knöpfe und flieg. Alle Flüge führen in das Tal zwischen Herz und Kreis. Es heißt „Tal der
+            Seepferdchen“, und sobald du dort bist, siehst du, warum.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><DeepDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Fly to the valley, and from there from place to place down to the bottom.</strong> What waits for you there?</li>
+            <li><strong>Go back to the start and zoom into the border yourself.</strong> Do you find small black spots? Enlarge one.</li>
+            <li><strong>Choose other colours.</strong> What changes in the picture, and what stays?</li>
+        </En>
+        <De>
+            <li><strong>Flieg zum Tal und von dort von Ort zu Ort bis zum Grund.</strong> Was wartet dort auf dich?</li>
+            <li><strong>Geh zurück zum Anfang und zoom selbst in die Grenze hinein.</strong> Findest du kleine schwarze Flecken? Vergrößere einen.</li>
+            <li><strong>Wähl andere Farben.</strong> Was ändert sich am Bild, und was bleibt?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            At the bottom you meet the whole shape again, with its heart, its circle and its bulbs. The Mandelbrot set contains infinitely many
+            such small copies. Each of them has its own surroundings.
+        </p>
+        <p>
+            If you could see the whole map enlarged as much as this last picture, it would be wider than the path of the Earth around the Sun. And everything
+            on it comes from a single rule: square, add c, and again.
+        </p>
+    </En>
+    <De>
+        <p>
+            Am Grund triffst du die ganze Form wieder, mit Herz, Kreis und Knospen. Die Mandelbrot-Menge enthält unendlich viele solche kleinen
+            Kopien. Jede davon hat ihre eigene Umgebung.
+        </p>
+        <p>
+            Könntest du die ganze Karte so stark vergrößert sehen wie dieses letzte Bild, wäre sie breiter als die Bahn der Erde um die Sonne. Und
+            alles darauf kommt von einer einzigen Regel: quadrieren, c addieren, und wieder von vorn.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Pi in the notch", "Pi in der Kerbe")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            On the right, at <span class="keep">c = 0.25,</span> the heart has a notch. There, the path from 0 creeps towards 0.5 and never gets past it. If c is
+            only a little larger, the path does get past, and flees. For <span class="keep">c = 0.26</span> that took 30 steps.
+        </p>
+        <p>
+            Now come closer to the notch. The drawing shows the number line around 0.5, and you stand beside it and watch the path go by. For each
+            new c it shows everything ten times larger.
+        </p>
+    </En>
+    <De>
+        <p>
+            Rechts, bei <span class="keep">c = 0,25,</span> hat das Herz eine Kerbe. Dort kriecht der Weg ab der 0 auf 0,5 zu und kommt nie daran vorbei. Ist c
+            nur ein wenig größer, kommt er doch vorbei und flieht. Für <span class="keep">c = 0,26</span> hat das 30 Schritte gedauert.
+        </p>
+        <p>
+            Jetzt geh näher an die Kerbe heran. Die Zeichnung zeigt den Zahlenstrahl um 0,5, und du stehst daneben und siehst zu, wie der Weg
+            vorbeizieht. Für jedes neue c zeigt sie alles zehnmal so groß.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><PiDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press the first button.</strong> The path leaves yellow dots, and your gaze leaves blue ones. How far apart are they?</li>
+            <li><strong>Press the other two buttons.</strong> Compare the three numbers of steps. Do you know these digits?</li>
+        </En>
+        <De>
+            <li><strong>Drück auf den ersten Knopf.</strong> Der Weg hinterlässt gelbe Tupfer und dein Blick blaue. Welche Abstände haben sie?</li>
+            <li><strong>Drück auf die beiden anderen Knöpfe.</strong> Vergleich die drei Schrittzahlen. Kennst du diese Ziffern?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            30, 312, 3140: behind these numbers hides <dfn id="pi">π</dfn>, spoken “pi”. It tells how long a half circle with the radius 1 is, and it begins
+            with 3.14159. Each time c is a hundred times closer to the notch, one more digit is right: first 3, then 3.1, then 3.14.
+        </p>
+        <p>
+            But what does a circle do here? Near 0.5 the path has to pass a gap in which its steps become tiny. You stand beside it, at just the right
+            distance. The further away a yellow dot is, the larger are the steps, but the smaller they look from your place. So in the whole gap, your
+            head turns by nearly the same angle at every step, and the blue dots are evenly spread.
+        </p>
+        <p>
+            From far on the left to far on the right, your head makes almost half a turn. So your gaze runs along a half circle, and that is π
+            long if you take its radius as 1. For
+            <span class="keep">c = 0.26</span> each step covers about 0.1 of it, for the next c 0.01, and then 0.001. That is why the digits
+            of π appear.
+        </p>
+        <p>
+            David Boll noticed this in 1991 while he was experimenting with his computer. The proof came ten years later.
+        </p>
+    </En>
+    <De>
+        <p>
+            30, 312, 3140: Hinter diesen Zahlen steckt <dfn id="pi">π</dfn>, gesprochen „Pi“. Diese Zahl sagt, wie lang ein Halbkreis mit dem Radius 1 ist,
+            und sie beginnt mit 3,14159. Jedes Mal, wenn c hundertmal so nah an der Kerbe liegt, stimmt eine Ziffer mehr: erst 3, dann 3,1, dann
+            3,14.
+        </p>
+        <p>
+            Aber was hat ein Kreis hier zu suchen? Bei 0,5 muss der Weg durch eine Engstelle, in der seine Schritte winzig werden. Du stehst daneben,
+            genau im richtigen Abstand. Je weiter ein gelber Tupfer weg ist, desto größer sind dort die Schritte, aber desto kleiner sehen sie von dir
+            aus. In der ganzen Engstelle dreht sich dein Kopf deshalb bei jedem Schritt um fast denselben Winkel, und die blauen Tupfer sind
+            gleichmäßig verteilt.
+        </p>
+        <p>
+            Von weit links bis weit rechts macht dein Kopf fast eine halbe Drehung. Dein Blick läuft also einen Halbkreis entlang, und der ist π
+            lang, wenn sein Radius als 1 zählt. Bei
+            <span class="keep">c = 0,26</span> schafft jeder Schritt etwa 0,1 davon, beim nächsten c 0,01 und dann 0,001. Deshalb tauchen die
+            Ziffern von π auf.
+        </p>
+        <p>
+            David Boll bemerkte das 1991, als er mit seinem Computer experimentierte. Der Beweis kam zehn Jahre später.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>In the first experiment, the middle of the Julia picture always has the colour that c has on the map. Why?</En>
+                <De>Im ersten Experiment hat die Mitte des Julia-Bildes immer die Farbe, die c auf der Karte hat. Warum?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        In the middle of the Julia picture lies the start 0. Its colour says how many steps the path from 0 takes to flee. And the same
+                        path gives c its colour on the map.
+                    </En>
+                    <De>
+                        In der Mitte des Julia-Bildes liegt der Start 0. Seine Farbe sagt, wie viele Schritte der Weg ab der 0 zum Fliehen braucht. Und
+                        derselbe Weg gibt c seine Farbe auf der Karte.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>On the heart, only smaller bulbs sit between the ones with 5 and with 8 stops. Which number does the largest of them have?</En>
+                <De>Am Herzen sitzen zwischen den Knospen mit 5 und mit 8 Stopps nur kleinere. Welche Zahl hat die größte davon?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        It has 13, because <span class="keep">5 + 8 = 13.</span> If you always go on between the last two, you get 2, 3, 5, 8, 13, 21 and so on:
+                        each number is the sum of the two before it.
+                    </En>
+                    <De>
+                        Sie hat die 13, denn <span class="keep">5 + 8 = 13.</span> Gehst du immer zwischen den letzten beiden weiter, bekommst du 2, 3, 5, 8, 13,
+                        21 und so weiter: Jede Zahl ist die Summe der beiden davor.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>About how many steps does the path from 0 take to flee for <span class="keep">c = 0.25000001?</span></En>
+                <De>Wie viele Schritte braucht der Weg ab der 0 ungefähr zum Fliehen, wenn <span class="keep">c = 0,25000001</span> ist?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        About 31,400. This c is a hundred times closer to the notch than 0.250001, so the path takes about ten times as many steps, and
+                        one more digit is right. Counted exactly, there are 31,414.
+                    </En>
+                    <De>
+                        Ungefähr 31.400. Dieses c liegt hundertmal so nah an der Kerbe wie 0,250001, also braucht der Weg etwa zehnmal so viele
+                        Schritte, und eine Ziffer mehr stimmt. Genau gezählt sind es 31.414.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<p>
+    <L Lang="Lang">
+        <En>Three sections for the curious: the whole set in two lines, how a computer gets so deep, and where pi comes from. All of them can stay closed.</En>
+        <De>Drei Abschnitte für Neugierige: die ganze Menge in zwei Zeilen, wie ein Computer so tief kommt und woher Pi kommt. Alle dürfen zubleiben.</De>
+    </L>
+</p>
+<Fold Title="@Lang.Pick("The whole set in two lines", "Die ganze Menge in zwei Zeilen")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                Every path begins at 0, and the same rule leads from each stop to the next:
+            </En>
+            <De>
+                Jeder Weg beginnt bei 0, und dieselbe Regel führt von jedem Stopp zum nächsten:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msub><mi>z</mi><mn>0</mn></msub><mo>=</mo><mn>0</mn><mo>,</mo><mspace width="1em" />
+        <msub><mi>z</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msubsup><mi>z</mi><mi>n</mi><mn>2</mn></msubsup><mo>+</mo><mi>c</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The number c belongs to the Mandelbrot set if no stop is ever further away from 0 than 2:
+            </En>
+            <De>
+                Die Zahl c gehört zur Mandelbrot-Menge, wenn kein Stopp je weiter von der 0 entfernt ist als 2:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mo>|</mo><msub><mi>z</mi><mi>n</mi></msub><mo>|</mo></mrow><mo>≤</mo><mn>2</mn>
+    </math>
+</Fold>
+<Fold Title="@Lang.Pick("How a computer gets so deep", "Wie ein Computer so tief kommt")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                At the bottom, two neighbouring pixels differ only in the sixteenth digit. The numbers of a graphics card have just seven digits, so
+                all pixels would get the same number.
+            </En>
+            <De>
+                Am Grund unterscheiden sich zwei benachbarte Pixel erst in der sechzehnten Stelle. Die Zahlen einer Grafikkarte haben aber nur sieben
+                Stellen, also bekämen alle Pixel dieselbe Zahl.
+            </De>
+        </L>
+    </p>
+    <p>
+        <L Lang="Lang">
+            <En>
+                So this page calculates a single path with 32 digits. For every pixel, the graphics card only calculates how far its path is away from
+                this one. If z is a stop of the exact path, d the distance to it, and e the distance between the two values of c, the next distance is:
+            </En>
+            <De>
+                Diese Seite berechnet deshalb einen einzigen Weg mit 32 Stellen. Für jedes Pixel rechnet die Grafikkarte nur aus, wie weit sein Weg von
+                diesem entfernt ist. Ist z ein Stopp des genauen Wegs, d der Abstand dazu und e der Abstand der beiden Zahlen c, dann ist der nächste
+                Abstand:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msup><mrow><mo>(</mo><mi>z</mi><mo>+</mo><mi>d</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>−</mo><msup><mi>z</mi><mn>2</mn></msup><mo>+</mo><mi>e</mi>
+        <mo>=</mo><mn>2</mn><mo>·</mo><mi>z</mi><mo>·</mo><mi>d</mi><mo>+</mo><msup><mi>d</mi><mn>2</mn></msup><mo>+</mo><mi>e</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                All these distances are tiny. But seven digits are enough for a tiny number, because they only begin after its zeros.
+            </En>
+            <De>
+                Alle diese Abstände sind winzig. Aber für eine winzige Zahl reichen sieben Stellen, denn sie zählen erst nach den Nullen.
+            </De>
+        </L>
+    </p>
+</Fold>
+<Fold Title="@Lang.Pick("Where pi comes from", "Woher Pi kommt")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                Let e be what c has more than 0.25, and w what z has more than 0.5. Then the rule z² + c becomes:
+            </En>
+            <De>
+                Nenn e das, was c mehr hat als 0,25, und w das, was z mehr hat als 0,5. Dann wird aus der Regel z² + c:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msub><mi>w</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>w</mi><mi>n</mi></msub><mo>+</mo><msubsup><mi>w</mi><mi>n</mi><mn>2</mn></msubsup><mo>+</mo><mi>e</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                So each step has the length w² + e. At the narrowest place, w is 0 and only e is left. If you stand beside it at the distance √e, every
+                step in the gap turns your gaze by the same bit of the half circle, and this bit is √e long as well. That gives the number of steps:
+            </En>
+            <De>
+                Jeder Schritt hat also die Länge w² + e. An der engsten Stelle ist w gleich 0, und nur e bleibt übrig. Stehst du im Abstand √e
+                daneben, dreht jeder Schritt in der Engstelle deinen Blick um dasselbe Stück des Halbkreises, und auch dieses Stück ist √e lang. Daraus
+                folgt die Zahl der Schritte:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mi>n</mi><mo>≈</mo><mfrac><mi>π</mi><msqrt><mi>c</mi><mo>−</mo><mn>@Lang.Pick("0.25", "0,25")</mn></msqrt></mfrac>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                For <span class="keep">c = 0.26</span> the root is 0.1, and that makes about 31. In truth there are 30, because the path begins at 0 and
+                not infinitely far on the left, and so your gaze misses the first bit of the half circle. The closer c is to 0.25, the smaller this bit
+                becomes.
+            </En>
+            <De>
+                Für <span class="keep">c = 0,26</span> ist die Wurzel 0,1, und das macht ungefähr 31. In Wirklichkeit sind es 30, weil der Weg bei 0 beginnt
+                und nicht unendlich weit links, und deshalb fehlt deinem Blick das erste Stück des Halbkreises. Je näher c an 0,25 liegt, desto kleiner
+                wird dieses Stück.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>The Mandelbrot set is the map of all Julia sets. It is black where the path from 0 stays, and there the Julia set is in one piece.</li>
+            <li>Every bulb has a number: so many stops do its loops have. On the heart, the largest bulb between two neighbours has the sum of their numbers.</li>
+            <li>The border goes on forever. Even 10&nbsp;trillion times larger, the whole shape appears again.</li>
+            <li>
+                So far, every path was asked whether it stays or flees. In <ChapterLink Lang="Lang" Slug="newton" />, the paths look for something: the
+                solutions of an equation.
+            </li>
+        </En>
+        <De>
+            <li>Die Mandelbrot-Menge ist die Landkarte aller Julia-Mengen. Schwarz ist sie, wo der Weg ab der 0 bleibt, und dort ist die Julia-Menge ein Stück.</li>
+            <li>Jede Knospe hat eine Zahl: So viele Stopps haben ihre Schleifen. Am Herzen hat die größte Knospe zwischen zwei Nachbarn die Summe ihrer Zahlen.</li>
+            <li>Die Grenze hört nie auf. Selbst 10&nbsp;Billionen Mal so groß taucht die ganze Form wieder auf.</li>
+            <li>
+                Bisher war bei jedem Weg die Frage, ob er bleibt oder flieht. In <ChapterLink Lang="Lang" Slug="newton" /> suchen die Wege etwas: die
+                Lösungen einer Gleichung.
+            </li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="mandelbrot" />

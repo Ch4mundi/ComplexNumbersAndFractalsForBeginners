@@ -136,7 +136,8 @@ public sealed partial class FractalView : IDisposable
     /// <summary>The name of the graphics card, if the browser tells it.</summary>
     public string CardName => IsSupported ? GetCardName(_id) : "";
 
-    private View Home => View.Around(_rule.Home.XMin, _rule.Home.YMin, _rule.Home.XMax, _rule.Home.YMax, _size);
+    /// <summary>What can be seen at the beginning.</summary>
+    public View Home => View.Around(_rule.Home.XMin, _rule.Home.YMin, _rule.Home.XMax, _rule.Home.YMax, _size);
 
     // The smallest width. The start is wider in a wide window, and the zoom that the visitor reads must end at the same number everywhere.
     private double Deepest => _rule.CanGoDeep ? Home.Width / View.DeepestZoom : View.DeepestWithoutDifferences(_size);
@@ -204,10 +205,16 @@ public sealed partial class FractalView : IDisposable
     }
 
     /// <summary>Goes to a certain place.</summary>
-    public void LookAt(View view)
+    /// <param name="view">What is to be seen.</param>
+    /// <param name="towards">
+    /// For a flight, the place where it ends. All pictures on the way are then compared with the orbit of this place, as long as it can
+    /// be seen, and no other one has to be calculated.
+    /// </param>
+    public void LookAt(View view, (TwoDoubles X, TwoDoubles Y)? towards = null)
     {
         _isAtHome = false;
-        _view = view with { Width = Math.Max(view.Width, _rule.CanGoDeep ? View.DeepestWithDifferences : Deepest) };
+        _pointer = towards ?? (view.X, view.Y);
+        _view = view with { Width = Math.Max(view.Width, _rule.CanGoDeep ? Math.Min(Deepest, View.DeepestWithDifferences) : Deepest) };
         Send();
         _changed();
     }

@@ -455,6 +455,14 @@ button:disabled {
     background: radial-gradient(circle, var(--chalk) 45%, transparent 55%);
 }
 
+/* The colours of a palette, beside its name. */
+.ribbon {
+    width: 3.5rem;
+    height: 1.1rem;
+    border-radius: 3px;
+    forced-color-adjust: none;
+}
+
 @media (forced-colors: active) {
     .choice input {
         appearance: auto; /* the visitor's own colours would hide the drawn one */

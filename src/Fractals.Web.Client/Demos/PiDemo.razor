@@ -1,0 +1,122 @@
+@* "Through the notch": the path from 0 for three values of c just beside the notch of the heart. Somebody watches it from the side. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="pi" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: through the notch", "Experiment: Durch die Kerbe")">
+    <div id="@PlaneId" class="plane" style="--shape: 2.82"></div>
+
+    <div class="presets" role="group" aria-label="@Lang.Pick("Set off with", "Loslaufen mit")">
+        @foreach (Gap gap in Gap.All)
+        {
+            <button type="button" class="@(gap == _gap ? "" : "quiet")" aria-pressed="@(gap == _gap ? "true" : "false")" @onclick="() => Walk(gap)">c&nbsp;=&nbsp;@gap.Number(Lang)</button>
+        }
+    </div>
+
+    <div class="key">
+        <p id="pi-steps">@Lang.Pick("Steps until the path is further away than 2", "Schritte, bis der Weg weiter weg ist als 2")</p>
+        <dl class="stations" aria-labelledby="pi-steps">
+            @foreach (Gap gap in Gap.All)
+            {
+                <div style="--station: var(--arrow-1)"><dt>c&nbsp;=&nbsp;@gap.Number(Lang)</dt><dd>@(_counted.TryGetValue(gap, out int steps) ? Lang.Count(steps) : "?")</dd></div>
+            }
+        </dl>
+    </div>
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@Sentence</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "pi-plane";
+    private const double Seconds = 6;
+
+    private static readonly Area s_area = new(-2.4, -1.15, 2.4, 0.55);
+
+    private readonly Dictionary<Gap, int> _counted = [];
+    private Gap? _gap;
+    private bool _hasArrived;
+    private bool _isReady;
+    private bool _isGone;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Sentence => _gap is null
+        ? Lang.Pick("Choose a c, and the path sets off.", "Wähl ein c, und der Weg läuft los.")
+        : _hasArrived ? _gap.Sentence(Lang) : Lang.Pick("The path is on its way.", "Der Weg ist unterwegs.");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, s_area, Lang.Pick(
+            "The number line around 0.5, enlarged. The path comes from the left and passes the gap at 0.5. Somebody stands beside it and follows it with the eyes: on a half circle around this person, each step has a dot.",
+            "Der Zahlenstrahl um 0,5, vergrößert. Der Weg kommt von links und läuft durch die Engstelle bei 0,5. Daneben steht jemand und folgt ihm mit den Augen: Auf einem Halbkreis um diese Person hat jeder Schritt einen Tupfer."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        _plane = plane;
+        plane.DrawPath("line", [new(-9, 0), new(9, 0)], Colour.Chalk, thickness: 1);
+        plane.DrawPath("circle", [.. Enumerable.Range(0, 91).Select(i => Gap.Watcher + Core.Polar.At(180 - 2 * i, Gap.Radius))], Colour.Chalk, thickness: 1);
+        plane.DrawLabel("watcher", Gap.Watcher, Lang.Pick("you", "du"), Colour.Chalk);
+        Name(Gap.All[0]);
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    // The same drawing for each c, but ten times closer. The numbers on the line say so.
+    private void Name(Gap gap)
+    {
+        foreach (int place in (int[])[-2, 0, 2])
+        {
+            _plane?.DrawLabel($"number {place}", new Complex(place, 0.3), Lang.Format(gap.NumberAt(place), "0.######"), Colour.Chalk, hasDot: false);
+        }
+    }
+
+    private void Walk(Gap gap)
+    {
+        (_gap, _hasArrived) = (gap, false);
+        Name(gap);
+        _motion?.Run(Seconds, share =>
+        {
+            int steps = (int)Math.Round(share * gap.Steps);
+            (_counted[gap], _hasArrived) = (steps, share >= 1);
+            IEnumerable<int> all = Enumerable.Range(0, steps + 1);
+            _plane?.DrawPath("look", [Gap.Watcher, gap.Stop(steps)], Colour.Chalk, thickness: 1);
+            DrawDots("stops", [.. all.Select(gap.Stop)], Colour.Arrow1);
+            DrawDots("looks", [.. all.Select(gap.Look)], Colour.Arrow2);
+            StateHasChanged();
+        });
+    }
+
+    // A few round ones, or thousands of small ones.
+    private void DrawDots(string name, Complex[] places, Colour colour)
+    {
+        if (places.Length < 100)
+        {
+            _plane?.DrawPath(name, places, colour, PathStyle.Dots, thickness: 1.6);
+        }
+        else
+        {
+            _plane?.DrawDots(name, places, new byte[places.Length], 4, colour);
+        }
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}
