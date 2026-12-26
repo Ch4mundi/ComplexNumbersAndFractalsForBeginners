@@ -1,0 +1,208 @@
+@* "Colour the starts": the visitor drags a start, which leaves a dot in the colour for its number of steps. Then all starts at once,
+   with smaller and smaller dots, until a picture appears. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="starts" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: colour the starts", "Experiment: Starts färben")">
+    <div id="@PlaneId" class="plane colourful" style="--shape: 1"></div>
+
+    <div class="key">
+        <p id="starts-key">@Lang.Pick("Steps until the path is further away than 2", "Schritte, bis der Weg weiter weg ist als 2")</p>
+        <ul aria-labelledby="starts-key">
+            @for (int i = 0; i < Starts.Explained; i++)
+            {
+                <li style="--swatch: @Starts.Colours[i]" aria-current="@(_steps == i ? "true" : null)">@i</li>
+            }
+            <li style="--swatch: transparent" aria-current="@(_steps >= Starts.Explained ? "true" : null)">…</li>
+            <li style="--swatch: @Starts.Colours[Starts.Black]" aria-current="@(_steps is null ? "true" : null)">@Lang.Pick("stays", "bleibt")</li>
+        </ul>
+    </div>
+
+    <fieldset class="choice">
+        <legend>c</legend>
+        @foreach (Complex number in Starts.Numbers)
+        {
+            <label><input type="radio" name="starts-c" checked="@(number == _c)" @onchange="() => Choose(number)" />@PlaneNumber.Write(Lang, number)</label>
+        }
+    </fieldset>
+
+    <div class="presets">
+        <button type="button" disabled="@(_fineness == Starts.Distances.Count)" @onclick="ColourMore">@(_fineness == 0 ? Lang.Pick("Colour all starts", "Alle Starts färben") : Lang.Pick("Smaller dots", "Kleinere Punkte"))</button>
+        <button type="button" class="quiet" @onclick="Clear">@Lang.Pick("Clear", "Leeren")</button>
+    </div>
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@Starts.Sentence(Lang, _steps)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "starts-plane";
+    private const int Most = 60;
+
+    // A little less than their distance, so that the visitor sees single dots. Smaller ones would be too small for gaps.
+    private const double WidthOfALargeDot = 0.08;
+
+    private readonly Dictionary<Complex, byte> _tried = []; // one by one, until all are coloured
+    private Complex _c = Starts.Numbers[0];
+    private Complex _start = new(1, 0.5);
+    private int? _steps;
+    private int _fineness; // how often the visitor has asked for more dots
+    private Mosaic? _picture;
+    private Mosaic? _before; // the last picture, over which the new one grows
+    private bool _isReady;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    public StartsDemo() => Try();
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-2.2, -2.2, 2.2, 2.2), Lang.Pick(
+            "The plane of numbers. Each start has the colour for the number of steps until its path is further away than 2. A start whose path stays is black.",
+            "Die Ebene der Zahlen. Jeder Start hat die Farbe für die Zahl der Schritte, bis sein Weg weiter weg ist als 2. Ein Start, dessen Weg bleibt, ist schwarz.")));
+        Draw();
+        Area reach = new(-Starts.Reach, -Starts.Reach, Starts.Reach, Starts.Reach);
+        _plane.AddHandle("Start", _start, Colour.Arrow3, Track.Free(Starts.Snap, reach), place =>
+        {
+            _start = place;
+            Try();
+            Draw();
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Try()
+    {
+        _steps = Starts.Steps(_start, _c);
+        if (_picture is null)
+        {
+            _tried[_start] = Starts.Kind(_start, _c);
+        }
+    }
+
+    private void Choose(Complex c)
+    {
+        _c = c;
+        _tried.Clear();
+        if (_picture is not null)
+        {
+            Paint();
+        }
+
+        Try();
+        Draw();
+    }
+
+    private void ColourMore()
+    {
+        _fineness++;
+        Paint();
+    }
+
+    private void Clear()
+    {
+        _motion?.Stop();
+        (_fineness, _picture, _before) = (0, null, null);
+        _tried.Clear();
+        Try();
+        Draw();
+    }
+
+    // The new picture grows from the top to the bottom.
+    private void Paint()
+    {
+        _motion?.Finish();
+        _before = _picture;
+        _tried.Clear();
+        Mosaic picture = _picture = new Mosaic(Starts.Distances[_fineness - 1], _c);
+        _motion?.Run(1.5, share =>
+        {
+            picture.ColourUpTo(share);
+            if (share == 1)
+            {
+                _before = null;
+            }
+
+            Draw();
+        });
+    }
+
+    // Always in the same order, also what is empty: what has been drawn first lies at the bottom.
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        DrawMosaic("before", _before);
+        DrawMosaic("picture", _picture);
+        _plane.DrawMosaic("tried", _tried.Keys.ToArray(), _tried.Values.ToArray(), WidthOfALargeDot, Starts.Colours);
+        _plane.DrawPath("way", Journey.Of(_start, _c, Most).Way(Most), Colour.Arrow3, PathStyle.LineAndDots, thickness: 1.5);
+        _plane.DrawLabel("start", _start, "Start", Colour.Arrow3);
+
+        // The picture hides the numbers of the grid. Two of them are enough to know where everything is.
+        bool isColoured = _picture is not null;
+        _plane.ShowGrid(isColoured && _motion?.IsRunning != true ? Grid.None : Grid.Plane);
+        foreach ((string name, Complex place) in new[] { ("1", Complex.One), ("i", Complex.ImaginaryOne) })
+        {
+            if (isColoured)
+            {
+                _plane.DrawLabel(name, place, name, Colour.Chalk);
+            }
+            else
+            {
+                _plane.Remove(name);
+            }
+        }
+    }
+
+    private void DrawMosaic(string name, Mosaic? mosaic)
+    {
+        int count = mosaic?.Count ?? 0;
+        _plane?.DrawMosaic(name, (mosaic?.Places ?? []).AsSpan(0, count), (mosaic?.Kinds ?? []).AsSpan(0, count),
+            mosaic?.Distance == Starts.Distances[0] ? WidthOfALargeDot : mosaic?.Distance ?? 0, Starts.Colours);
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    // A picture that is coloured row by row.
+    private sealed class Mosaic(double distance, Complex c)
+    {
+        private readonly int _row = Starts.RowLength(distance);
+
+        public double Distance => distance;
+
+        public Complex[] Places { get; } = Starts.Grid(distance);
+
+        public byte[] Kinds { get; } = new byte[Starts.Grid(distance).Length];
+
+        public int Count { get; private set; }
+
+        public void ColourUpTo(double share)
+        {
+            int count = (int)Math.Round(share * Places.Length / _row) * _row;
+            for (; Count < count; Count++)
+            {
+                Kinds[Count] = Starts.Kind(Places[Count], c);
+            }
+        }
+    }
+}

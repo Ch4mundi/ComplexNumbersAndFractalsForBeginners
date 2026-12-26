@@ -1,0 +1,94 @@
+@* "One piece or dust": c and the path from 0 on the left, the Julia picture for this c on the right. Every c that has been tried leaves
+   a dot. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="pieces" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: one piece or dust", "Experiment: Ein Stück oder Staub")">
+    <div class="pair">
+        <div id="@PlaneId" class="plane"></div>
+        <FractalFrame Lang="Lang" Rule="_rule" Colouring="Starts.Colouring" Ready="BeginAsync" Broken="() => _isBroken = true"
+                      Description="@Lang.Pick("The Julia picture for c. If the path from 0 stays, the Julia set is in one piece, otherwise it is dust.", "Das Julia-Bild zu c. Bleibt der Weg ab der 0, ist die Julia-Menge ein Stück, sonst ist sie Staub.")" />
+    </div>
+
+    <dl class="stations">
+        <div style="--station: var(--chalk)"><dt>c</dt><dd>@PlaneNumber.Write(Lang, _c)</dd></div>
+        <div style="--station: var(--arrow-1)"><dt>@Lang.Pick("Yellow dot", "Gelber Tupfer")</dt><dd>@Lang.Pick("one piece", "ein Stück")</dd></div>
+        <div style="--station: var(--arrow-2)"><dt>@Lang.Pick("Blue dot", "Blauer Tupfer")</dt><dd>@Lang.Pick("dust", "Staub")</dd></div>
+    </dl>
+
+    <p class="reading" role="status" style="--lines-narrow: 3">
+        @if (_isBroken)
+        {
+            @JuliaDemo.NoCard(Lang)
+        }
+        else
+        {
+            <DemoLoading Lang="Lang" IsReady="_isReady">@_pieces.Sentence(Lang)</DemoLoading>
+        }
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "pieces-plane";
+    private const int Most = 300;
+
+    private readonly Pieces _pieces = new();
+    private Complex _c = new(0.2, 0.4);
+    private FractalRule _rule;
+    private bool _isReady;
+    private bool _isBroken;
+    private bool _isGone;
+    private Plane? _plane;
+
+    public PiecesDemo()
+    {
+        _rule = new FractalRule(Family.Mandelbrot, _c);
+        _pieces.Try(_c);
+    }
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private async Task BeginAsync(FractalView view)
+    {
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-2.05, -1.25, 0.95, 1.25), Lang.Pick(
+            "The plane of numbers with c and the path that begins at 0. Every c that has been tried has left a dot: yellow for one piece, blue for dust.",
+            "Die Ebene der Zahlen mit c und dem Weg, der bei 0 beginnt. Jedes ausprobierte c hat einen Tupfer hinterlassen: gelb für ein Stück, blau für Staub.")));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        _plane = plane;
+        Draw();
+        plane.AddHandle("c", _c, Colour.Chalk, Track.Disc(Journey.Limit, 0.01), place =>
+        {
+            (_c, _rule) = (place, new FractalRule(Family.Mandelbrot, place));
+            _pieces.Try(place);
+            Draw();
+            StateHasChanged();
+        });
+        _isReady = true;
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawDots("tried", _pieces.Places, _pieces.Kinds, 4, Pieces.Colours);
+        _plane.DrawPath("way", Journey.Of(0, _c, Most).Way(Most), Colour.Arrow3, PathStyle.LineAndDots, thickness: 1);
+        _plane.DrawLabel("c", _c, "c", Colour.Chalk);
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _plane?.Dispose();
+    }
+}

@@ -5,6 +5,7 @@
 
 .picture {
     position: relative;
+    overflow: clip; /* a ring that belongs to a part outside is not shown. "hidden" would scroll to it when the Tab key reaches it */
 }
 
 /* It has its height before anything is drawn. */

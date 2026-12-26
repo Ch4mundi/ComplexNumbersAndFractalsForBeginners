@@ -209,6 +209,21 @@ public class ChapterFiveTests
         }
     }
 
+    // The two slowest flights take more than 10,000 steps, and beyond 280 steps nobody can be sure of the exact number.
+    [TestCase(-1.1, 0.23)]
+    [TestCase(-1.1, -0.23)]
+    [TestCase(-1.22, 0.12)]
+    [TestCase(-1.36, 0.03)]
+    public void ALateFlightIsAFlight(double x, double y)
+    {
+        Journey journey = Journey.Of(0, new Complex(x, y), Most);
+        Assert.That(journey.Fate, Is.EqualTo(Fate.Flees));
+        Assert.That(journey.FleesAfter, Is.GreaterThan(Journey.ExactlyCounted));
+        Assert.That(Plain(journey.Sentence(Lang.En)), Is.EqualTo("The path flees, but only after more than 200 steps."));
+        Assert.That(Plain(journey.Sentence(Lang.De)), Is.EqualTo("Der Weg flieht, aber erst nach mehr als 200 Schritten."));
+        Assert.That(journey.Way(Most).Length, Is.EqualTo(Most + 1));
+    }
+
     // What the grey circle promises, for every start and c that the rings can reach.
     [Test]
     public void NoPathComesBackFromBeyondTheGreyCircle()

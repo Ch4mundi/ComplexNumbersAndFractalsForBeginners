@@ -117,6 +117,7 @@ uniform float density;
 uniform float shift;
 uniform bool hasBands;
 uniform vec3 inside;
+uniform float atLeast;    // so many steps at least where the card has given up, or less than 0 if these points stay inside
 uniform vec3 beyond;      // where there is no picture yet
 
 out vec4 colour;
@@ -124,7 +125,10 @@ out vec4 colour;
 vec3 colourAt(ivec2 at) {
     uvec2 n = texelFetch(counts, clamp(at, ivec2(0), ivec2(numbers) - 1), 0).xy;
     float smoothSteps = uintBitsToFloat(n.y);
-    if (smoothSteps == ${STAYS_INSIDE}) return inside;
+    if (smoothSteps == ${STAYS_INSIDE}) {
+        if (atLeast < 0.) return inside;
+        smoothSteps = atLeast;
+    }
     float steps = hasBands ? float(n.x) : smoothSteps;
     return textureLod(palette, vec2(sqrt(max(0., steps + 2.)) * density + shift, .5), 0.).rgb;
 }
@@ -176,12 +180,13 @@ export function create(id, description, sharpness, resized, moved, zoomed, noted
 }
 
 /**
- * Says what to draw from now on. "fold" is 0, 1 for making both parts positive, 2 for mirroring. "factor", "right" and "up" say
- * where the previous view lies within this one.
+ * Says what to draw from now on. "fold" is 0, 1 for making both parts positive, 2 for mirroring. "allFlee" says that no point stays
+ * inside, even if some take longer than the limit. "factor", "right" and "up" say where the previous view lies within this one.
  */
-export function show(id, power, fold, isJulia, hasDifferences, centreX, centreY, pixelStep, limit, juliaX, juliaY, fromX, fromY, factor, right, up) {
+export function show(id, power, fold, isJulia, hasDifferences, centreX, centreY, pixelStep, limit, allFlee, juliaX, juliaY, fromX, fromY, factor, right, up) {
     fractals.get(id)?.show({
-        rule: { power, fold, isJulia, hasDifferences }, centre: [centreX, centreY], pixelStep, limit, juliaC: [juliaX, juliaY], fromReference: [fromX, fromY],
+        rule: { power, fold, isJulia, hasDifferences }, centre: [centreX, centreY], pixelStep, limit, atLeast: allFlee ? limit : -1,
+        juliaC: [juliaX, juliaY], fromReference: [fromX, fromY],
     }, factor, right, up);
 }
 
@@ -252,7 +257,7 @@ class Fractal {
     // What lives on the graphics card. All of it is gone when the browser takes the card away.
     #programs = new Map(); // text of the shader -> { program, places }
     #textures = null;
-    #shown = null; // the picture that can be seen: { target, coarseness, columns, rows, factor, right, up }
+    #shown = null; // the picture that can be seen: { target, coarseness, columns, rows, atLeast, factor, right, up }
     #coming = null; // the picture that is being drawn, with "done": so many of its rows are ready
     #portion = FIRST_PORTION;
     #fence = null; // says when the card has begun and finished the last portion
@@ -450,6 +455,7 @@ class Fractal {
             columns: Math.ceil(this.#width / coarseness),
             rows: Math.ceil(this.#height / coarseness),
             done: 0,
+            atLeast: this.#wanted.atLeast,
             program,
         };
         this.#drawPortion();
@@ -458,7 +464,7 @@ class Fractal {
 
     #drawPortion() {
         const gl = this.#gl;
-        const { target, coarseness, columns, rows, done, program: { program, places } } = this.#coming;
+        const { target, coarseness, columns, rows, done, atLeast, program: { program, places } } = this.#coming;
         const suitable = Math.max(SMALLEST_HEIGHT, Math.floor(this.#portion / columns));
         const height = rows - done < 1.3 * suitable ? rows - done : suitable; // no tiny rest at the end
         const { centre, pixelStep, limit, juliaC, fromReference } = this.#wanted;
@@ -485,7 +491,7 @@ class Fractal {
 
         this.#coming.done += height;
         if (this.#coming.done === rows) {
-            this.#shown = { target, coarseness, columns, rows, factor: 1, right: 0, up: 0 };
+            this.#shown = { target, coarseness, columns, rows, atLeast, factor: 1, right: 0, up: 0 };
             this.#coming = null;
         }
         this.#fence = { begin, end: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), start: performance.now(), pixels: columns * height };
@@ -576,10 +582,11 @@ class Fractal {
         gl.bindTexture(gl.TEXTURE_2D, this.#textures.palette);
         gl.activeTexture(gl.TEXTURE0);
 
-        const draw = ({ target, coarseness, columns, rows, factor, right, up }) => {
+        const draw = ({ target, coarseness, columns, rows, atLeast, factor, right, up }) => {
             gl.bindTexture(gl.TEXTURE_2D, target.texture);
             gl.uniform3f(places.place, right, up, factor);
             gl.uniform1f(places.coarseness, coarseness);
+            gl.uniform1f(places.atLeast, atLeast);
             gl.uniform2f(places.numbers, columns, rows);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         };
@@ -807,10 +814,11 @@ class Fractal {
 
         // The wheel scrolls the page until the picture has been clicked, and again after the page has been scrolled elsewhere.
         let isOver = false;
-        on('pointerenter', () => { isOver = true; });
-        on('pointerleave', () => { isOver = false; });
+        const around = this.#element.parentElement; // with whatever lies on the picture, for example a ring to drag
+        around.addEventListener('pointerenter', () => { isOver = true; }, { signal });
+        around.addEventListener('pointerleave', () => { isOver = false; }, { signal });
         window.addEventListener('scroll', () => { this.#isActive &&= isOver; }, { signal, passive: true });
-        on('wheel', event => {
+        around.addEventListener('wheel', event => {
             if (!this.#isActive && !event.ctrlKey) {
                 this.#explain('wheel');
                 return;
@@ -819,7 +827,7 @@ class Fractal {
             this.#gliding = null;
             const pixels = event.deltaY * [1, 16, this.#canvas.clientHeight][event.deltaMode];
             this.#zoomBy(Math.exp(-pixels * (event.ctrlKey ? ZOOM_PER_PINCH_PIXEL : ZOOM_PER_WHEEL_PIXEL)), ...this.#placeOf(event));
-        }, { passive: false });
+        }, { signal, passive: false });
 
         // Two fingers move and zoom. The point between them stays between them.
         let fingers = null;

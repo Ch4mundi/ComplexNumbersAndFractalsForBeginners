@@ -1,0 +1,120 @@
+@* "Drag c": a large Julia picture from the graphics card, with c as a ring that lies in the picture. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="julia" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: drag c", "Experiment: Die Zahl c ziehen")">
+    <FractalFrame Lang="Lang" Rule="_rule" Colouring="Starts.Colouring" Ready="BeginAsync" Changed="Follow" Broken="() => _isBroken = true"
+                  Description="@Lang.Pick("A Julia picture: every pixel is a start. It is black if its path stays, and otherwise it has a colour for the number of steps.", "Ein Julia-Bild: Jedes Pixel ist ein Start. Es ist schwarz, wenn sein Weg bleibt, sonst hat es eine Farbe für die Zahl der Schritte.")">
+        <div id="@PlaneId" class="plane above"></div>
+    </FractalFrame>
+
+    <dl class="stations">
+        <div style="--station: var(--chalk)"><dt>c</dt><dd>@PlaneNumber.Write(Lang, _c)</dd></div>
+    </dl>
+
+    <div class="presets" role="group" aria-label="@Lang.Pick("Examples for c", "Beispiele für c")">
+        @foreach ((Complex c, string name) in Examples)
+        {
+            <button type="button" class="@(c == _c ? "" : "quiet")" aria-pressed="@(c == _c ? "true" : "false")" @onclick="() => GoTo(c)">@name</button>
+        }
+    </div>
+
+    <p class="reading" role="status">
+        @if (_isBroken)
+        {
+            @NoCard(Lang)
+        }
+        else
+        {
+            <DemoLoading Lang="Lang" IsReady="_isReady">@Sentence(Lang, _c)</DemoLoading>
+        }
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "julia-plane";
+
+    /// <summary>Loops with two, three and five stops, whose Julia sets have points where so many black pieces meet, and one that is only a line.</summary>
+    public static readonly IReadOnlyList<Complex> Places = [-1, new(-0.12, 0.75), new(-0.5, 0.56), Complex.ImaginaryOne];
+
+    private static readonly Track s_track = Track.Disc(Journey.Limit, 0.01, within: new Area(-1.7, -1.2, 1.7, 1.2));
+
+    private Complex _c;
+    private FractalRule _rule = new(Family.Mandelbrot, Complex.Zero);
+    private bool _isReady;
+    private bool _isBroken;
+    private Plane? _plane;
+    private Handle? _handle;
+    private bool _isGone;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private IEnumerable<(Complex, string)> Examples => Places.Zip(
+    [
+        Lang.Pick("2 stops", "2 Stopps"),
+        Lang.Pick("3 stops", "3 Stopps"),
+        Lang.Pick("5 stops", "5 Stopps"),
+        Lang.Pick("Lightning", "Blitz"),
+    ]);
+
+    /// <summary>What the path from 0 does with this c.</summary>
+    public static string Sentence(Lang lang, Complex c)
+    {
+        Journey journey = Journey.Of(0, c, most: 1);
+        return journey.Fate switch
+        {
+            Fate.Loops => lang.Pick($"The path from 0 ends in a loop of {journey.Loop.Length} stops.", $"Der Weg ab der 0 endet in einer Schleife mit {journey.Loop.Length} Stopps."),
+            Fate.Rests => lang.Pick("The path from 0 comes to rest.", "Der Weg ab der 0 kommt zur Ruhe."),
+            Fate.Flees => lang.Pick("The path from 0 flees.", "Der Weg ab der 0 flieht."),
+            _ => lang.Pick("The path from 0 stays.", "Der Weg ab der 0 bleibt."),
+        };
+    }
+
+    /// <summary>Instead of the sentence, if there is no graphics card.</summary>
+    public static string NoCard(Lang lang) => lang.Pick(
+        "This experiment needs the graphics card, and this browser cannot use it.",
+        "Dieses Experiment braucht die Grafikkarte, und dieser Browser kann sie nicht benutzen.");
+
+    private async Task BeginAsync(FractalView view)
+    {
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, view.Area, Lang.Pick("The place of c", "Der Ort von c"), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        _plane = plane;
+        plane.DrawLabel("c", _c, "c", Colour.Chalk);
+        _handle = plane.AddHandle("c", _c, Colour.Chalk, s_track, place =>
+        {
+            Take(place);
+            StateHasChanged();
+        });
+        _isReady = true;
+    }
+
+    // The ring stays at its number when the visitor moves or zooms the picture.
+    private void Follow(FractalView view) => _plane?.Show(view.Area);
+
+    private void GoTo(Complex c)
+    {
+        Take(c);
+        _handle?.MoveTo(c);
+    }
+
+    private void Take(Complex c)
+    {
+        (_c, _rule) = (c, new FractalRule(Family.Mandelbrot, c));
+        _plane?.DrawLabel("c", c, "c", Colour.Chalk);
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _plane?.Dispose();
+    }
+}

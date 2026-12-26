@@ -9,6 +9,7 @@
 <div class="fractal-frame">
     <div class="picture">
         <div id="@_id" class="fractal"></div>
+        @ChildContent
         <p class="note @(_note is null ? "" : "shown")" role="status">@NoteText</p>
     </div>
     <div class="tools">
@@ -42,9 +43,20 @@
     [Parameter]
     public Colouring Colouring { get; set; } = new(Palette.Classic);
 
+    /// <summary>
+    /// Something that lies on the picture: a plane with the class "above", for rings to drag. Show <see cref="FractalView.Area"/> in it,
+    /// also in <see cref="Changed"/>, so that it follows.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
     /// <summary>Called once, when the fractal can be moved. Not called if this browser cannot use the graphics card.</summary>
     [Parameter]
     public EventCallback<FractalView> Ready { get; set; }
+
+    /// <summary>Called if this browser cannot use the graphics card. Then a still picture is all there is.</summary>
+    [Parameter]
+    public EventCallback Broken { get; set; }
 
     /// <summary>Called after the visitor has moved or zoomed, at most once per frame.</summary>
     [Parameter]
@@ -130,6 +142,7 @@
         {
             if (note is FractalNote.Broken)
             {
+                await Broken.InvokeAsync();
                 await _view!.ShowStillAsync(_stop.Token);
             }
             else if (note is FractalNote.Wheel or FractalNote.Finger or FractalNote.Deepest)

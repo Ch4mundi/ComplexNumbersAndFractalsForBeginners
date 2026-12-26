@@ -59,6 +59,7 @@ public sealed class CardCheck : IDisposable
         foreach ((string name, FractalRule rule, View view) in Shallow)
         {
             _view.Show(rule);
+            _view.SetLimit(view.StepLimit); // Julia pictures get more steps, but after so many, only the last digit decides how many it takes
             _view.LookAt(view);
             await _view.FinishedAsync();
             double share = ShareRight(_view.Read(KnownPicture.Pixels), rule, view);
@@ -69,6 +70,7 @@ public sealed class CardCheck : IDisposable
         }
 
         _view.Show(new FractalRule(Family.Mandelbrot));
+        _view.SetLimit(null);
         double deep = KnownPicture.Deep.ShareRight(await CountAsync(KnownPicture.Deep.View));
         if (deep < LeastDeep)
         {

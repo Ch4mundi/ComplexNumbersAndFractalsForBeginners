@@ -480,6 +480,63 @@ button:disabled {
     color: var(--found);
 }
 
+/* Which colour stands for which number of steps. The one of the current start is marked. */
+.key {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.key ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-s);
+    line-height: 1.3;
+    text-align: center;
+}
+
+.key li {
+    min-width: 1.7rem;
+    padding: 0 0.3rem 0.1rem;
+    border-top: 1.4rem solid var(--swatch);
+    border-radius: 3px;
+}
+
+@media (max-width: 30rem) {
+    .key li {
+        min-width: 1.4rem;
+        padding-inline: 0.15rem;
+    }
+}
+
+.key li[aria-current] {
+    box-shadow: 0 0 0 2px var(--chalk);
+    font-weight: 600;
+}
+
+/* Two drawings that belong together. */
+.pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-m);
+}
+
+.pair :is(.plane, .fractal) {
+    --shape: 1.2;
+
+    max-height: none;
+}
+
+@media (max-width: 45rem) {
+    .pair {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-s);
+    }
+}
+
 /* What the arrows of a drawing stand for and which numbers they have now. Names beside the arrows would lie on top of each other
    when the arrows do. */
 .stations {
@@ -542,6 +599,24 @@ button:disabled {
     display: block;
     width: 100%;
     height: 100%;
+}
+
+/* A plane that lies on a fractal, only for its rings and names. Everywhere else the visitor reaches the fractal. */
+.plane.above {
+    position: absolute;
+    inset: 0;
+    max-height: none;
+    aspect-ratio: auto;
+    pointer-events: none;
+}
+
+.plane.above .plane-handle {
+    pointer-events: auto;
+}
+
+/* Where all colours can lie below, a ring needs a dark edge. */
+.plane:is(.above, .colourful) .plane-handle::before {
+    box-shadow: 0 0 0 2px var(--board), inset 0 0 0 2px var(--board);
 }
 
 /* A point to drag: a ring around the point of an arrow. The place that reacts is larger, so that a finger hits it. Outside of it

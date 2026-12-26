@@ -37,6 +37,15 @@ public sealed record FractalRule(Family Family, Complex? JuliaC = null)
         }
     }
 
+    /// <summary>True for a Julia picture that is dust, in which nothing is black. Following the path from 0 takes a moment.</summary>
+    public bool IsDust => JuliaC is { } c && JuliaSet.IsDust(Family, c);
+
+    /// <summary>
+    /// After so many steps the search ends. In a Julia picture that is dust, whole areas can take hundreds of steps, and with too few all
+    /// of them would get the same colour.
+    /// </summary>
+    public int StepLimit(View view) => view.StepLimit + (JuliaC is null ? 0 : 700);
+
     /// <summary>True for the Mandelbrot set, the only one that can be drawn as <see cref="Differences"/>, and so to 10 trillion times.</summary>
     public bool CanGoDeep => JuliaC is null && Family == Family.Mandelbrot;
 }
@@ -78,6 +87,7 @@ public sealed partial class FractalView : IDisposable
     private readonly Action<FractalNote> _noted;
 
     private FractalRule _rule = new(Family.Mandelbrot);
+    private bool _allFlee;
     private Colouring? _colouring;
     private PictureSize _size;
     private int? _limit;
@@ -102,11 +112,26 @@ public sealed partial class FractalView : IDisposable
     /// <summary>The size of the picture in pixels of the screen.</summary>
     public PictureSize Size => _size;
 
+    /// <summary>The part of the plane that can be seen now, for whatever lies on the picture.</summary>
+    public Area Area
+    {
+        get
+        {
+            if (_view is null)
+            {
+                return default;
+            }
+
+            (double x, double y, double halfHeight) = (_view.X.High, _view.Y.High, _view.Width / 2 * _size.Height / _size.Width);
+            return new Area(x - _view.Width / 2, y - halfHeight, x + _view.Width / 2, y + halfHeight);
+        }
+    }
+
     /// <summary>How many times larger everything appears than at the beginning.</summary>
     public double Zoom => _view is null ? 1 : Home.Width / _view.Width;
 
-    /// <summary>After so many steps a point counts as staying inside.</summary>
-    public int Limit => _limit ?? _view?.StepLimit ?? 0;
+    /// <summary>After so many steps the card gives up. Then the point counts as staying inside, unless the picture is dust.</summary>
+    public int Limit => _limit ?? (_view is null ? 0 : _rule.StepLimit(_view));
 
     /// <summary>The name of the graphics card, if the browser tells it.</summary>
     public string CardName => IsSupported ? GetCardName(_id) : "";
@@ -138,6 +163,7 @@ public sealed partial class FractalView : IDisposable
     {
         bool isSameKind = rule.Family == _rule.Family && rule.JuliaC is null == _rule.JuliaC is null;
         _rule = rule;
+        _allFlee = rule.IsDust;
         if (isSameKind)
         {
             Send();
@@ -209,7 +235,7 @@ public sealed partial class FractalView : IDisposable
         View view = View.Around(_rule.Home.XMin, _rule.Home.YMin, _rule.Home.XMax, _rule.Home.YMax, size);
         Colouring colouring = _colouring ?? new Colouring(Palette.Classic);
         var pixels = new byte[4 * size.Width * size.Height];
-        await Portions.CalculateAsync(0, size.Height, row => StillPicture.DrawRow(pixels, row, _rule, view, size, colouring), (_, _) => { }, stop);
+        await Portions.CalculateAsync(0, size.Height, row => StillPicture.DrawRow(pixels, row, _rule, view, size, colouring, _allFlee), (_, _) => { }, stop);
         ShowStill(_id, _description, pixels, size.Width, size.Height);
     }
 
@@ -303,7 +329,7 @@ public sealed partial class FractalView : IDisposable
         Complex c = _rule.JuliaC ?? 0;
         (double factor, double right, double up) = (_sent ?? _view).Within(_view, _size);
         Show(_id, _rule.Family.Power, (int)_rule.Family.Fold, _rule.JuliaC is not null, _rule.CanGoDeep, _view.X.High, _view.Y.High,
-            _view.PixelStep(_size), Limit, c.Real, c.Imaginary, fromReference.X, fromReference.Y, factor, right, up);
+            _view.PixelStep(_size), Limit, _allFlee, c.Real, c.Imaginary, fromReference.X, fromReference.Y, factor, right, up);
         _sent = _view;
     }
 
@@ -338,7 +364,7 @@ public sealed partial class FractalView : IDisposable
 
     [JSImport("show", "fractal")]
     private static partial void Show(string id, int power, int fold, bool isJulia, bool hasDifferences, double centreX, double centreY,
-        double pixelStep, int limit, double juliaX, double juliaY, double fromX, double fromY, double factor, double right, double up);
+        double pixelStep, int limit, bool allFlee, double juliaX, double juliaY, double fromX, double fromY, double factor, double right, double up);
 
     [JSImport("setOrbit", "fractal")]
     private static partial void SetOrbit(string id, [JSMarshalAs<JSType.MemoryView>] Span<byte> points);

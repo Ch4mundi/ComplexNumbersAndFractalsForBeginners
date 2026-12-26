@@ -1,0 +1,422 @@
+@page "/{LangCode:regex(^(en|de)$)}/julia"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Julia sets", "Julia-Mengen")"
+          Description="@Lang.Pick(
+              "Give every start a colour for the number of steps until its path flees, and a fractal appears. Drag a single number, and the whole picture changes. With three experiments.",
+              "Gib jedem Start eine Farbe für die Zahl der Schritte, bis sein Weg flieht, und ein Fraktal erscheint. Zieh an einer einzigen Zahl, und das ganze Bild ändert sich. Mit drei Experimenten.")" />
+
+<h1>@Lang.Pick("Julia sets", "Julia-Mengen")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Two drops of rain fall side by side on a mountain ridge in the south of Germany. One runs down on the left, into the Rhine, and ends
+            in the North Sea. The other one runs down on the right, into the Danube, and ends in the Black Sea.
+        </p>
+        <p>
+            On a map, you could give every place the colour of its sea. In this chapter you draw such a map for numbers. The places are the
+            starts from <ChapterLink Lang="Lang" Slug="again" />, and the question is: does the path flee from here, and how fast?
+        </p>
+    </En>
+    <De>
+        <p>
+            Zwei Regentropfen fallen im Süden Deutschlands nebeneinander auf einen Bergrücken. Der eine läuft links hinunter, in den Rhein, und
+            landet in der Nordsee. Der andere läuft rechts hinunter, in die Donau, und landet im Schwarzen Meer.
+        </p>
+        <p>
+            Auf einer Landkarte könntest du jeden Ort in der Farbe seines Meeres ausmalen. In diesem Kapitel zeichnest du so eine Karte für
+            Zahlen. Die Orte sind die Starts aus <ChapterLink Lang="Lang" Slug="again" />, und die Frage ist: Flieht der Weg von hier, und wie
+            schnell?
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Colour every start", "Jeder Start bekommt eine Farbe")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            You know the rule: square, add c, and again. A path that gets further away than 2 never comes back. So count the steps until that
+            happens. Each number of steps gets its own colour, and the start is painted with it.
+        </p>
+        <p>
+            If the path stays, the start becomes black.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die Regel kennst du: quadrieren, c addieren, und wieder von vorn. Ein Weg, der sich weiter als 2 entfernt, kommt nie zurück. Zähl
+            also die Schritte, bis das passiert. Jede Zahl von Schritten bekommt ihre eigene Farbe, und mit der wird der Start angemalt.
+        </p>
+        <p>
+            Bleibt der Weg, wird der Start schwarz.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><StartsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag the start through the plane.</strong> Where do the paths take many steps to flee, and where only a few?</li>
+            <li><strong>Press “Colour all starts”, and then “Smaller dots” twice.</strong> What does the black area look like?</li>
+            <li><strong>Choose one of the other two numbers c.</strong> What becomes of the black area?</li>
+        </En>
+        <De>
+            <li><strong>Zieh den Start durch die Ebene.</strong> Wo brauchen die Wege viele Schritte zum Fliehen, und wo nur wenige?</li>
+            <li><strong>Drück auf „Alle Starts färben“ und dann zweimal auf „Kleinere Punkte“.</strong> Wie sieht die schwarze Fläche aus?</li>
+            <li><strong>Wähl eine der beiden anderen Zahlen c.</strong> Was wird aus der schwarzen Fläche?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            For <span class="keep">c = 0,</span> the black area is the unit circle with everything inside. That is what you found in the last
+            chapter. The colours lie around it like rings: the closer a start is to the circle, the longer its path takes to flee.
+        </p>
+        <p>
+            For the other two numbers, the circle turns into a shape with bulges upon bulges, and the smaller the dots, the more of them appear.
+            And still the picture consists only of dots, and each dot only says how many steps one path has taken.
+        </p>
+    </En>
+    <De>
+        <p>
+            Für <span class="keep">c = 0</span> ist die schwarze Fläche der Einheitskreis mit allem, was darin liegt. Das hast du im letzten
+            Kapitel herausgefunden. Die Farben liegen wie Ringe darum: Je näher ein Start am Kreis ist, desto länger braucht sein Weg zum
+            Fliehen.
+        </p>
+        <p>
+            Bei den anderen beiden Zahlen wird aus dem Kreis eine Form mit Beulen über Beulen, und je kleiner die Punkte sind, desto mehr davon
+            tauchen auf. Und doch besteht das Bild nur aus Punkten, und jeder Punkt sagt nur, wie viele Schritte ein Weg gebraucht hat.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Drag c", "Zieh an c")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Now make the dots so small that you no longer see them. The smallest dots of a screen are called <dfn id="pixel">pixels</dfn>, and in
+            the next picture, each pixel is a start.
+        </p>
+        <p>
+            That makes hundreds of thousands of paths for a single picture. The <dfn id="graphics-card">graphics card</dfn>, the part of your
+            device that calculates pictures, follows them so fast that the picture changes while you drag. The white ring is c.
+        </p>
+    </En>
+    <De>
+        <p>
+            Jetzt werden die Punkte so klein, dass du sie nicht mehr siehst. Die kleinsten Punkte eines Bildschirms heißen
+            <dfn id="pixel">Pixel</dfn>, und im nächsten Bild ist jedes Pixel ein Start.
+        </p>
+        <p>
+            Das sind Hunderttausende Wege für ein einziges Bild. Die <dfn id="graphics-card">Grafikkarte</dfn>, also der Teil deines Geräts, der
+            Bilder berechnet, verfolgt sie so schnell, dass sich das Bild ändert, während du ziehst. Der weiße Ring ist c.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><JuliaDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag c slowly away from 0.</strong> What happens to the border of the black area?</li>
+            <li><strong>Press “2 stops”, “3 stops” and “5 stops”.</strong> Look for points where black pieces touch. How many meet there?</li>
+            <li><strong>Zoom into the border.</strong> With a mouse, a double click zooms, and you can drag the picture. On a phone, two fingers do both. What do you find again?</li>
+        </En>
+        <De>
+            <li><strong>Zieh c langsam von der 0 weg.</strong> Was passiert mit der Grenze der schwarzen Fläche?</li>
+            <li><strong>Drück auf „2 Stopps“, „3 Stopps“ und „5 Stopps“.</strong> Such Punkte, an denen sich schwarze Stücke berühren. Wie viele treffen sich dort?</li>
+            <li><strong>Zoom in die Grenze hinein.</strong> Mit der Maus zoomst du per Doppelklick und ziehst das Bild, wohin du willst. Auf dem Handy geht beides mit zwei Fingern. Was findest du wieder?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The border between staying and fleeing is called the <dfn id="julia">Julia set</dfn> of c. A <dfn id="set">set</dfn> is a collection of
+            things, here of all the numbers on the border. Every c has its own Julia set.
+        </p>
+        <p>
+            In the first three examples, the picture tells how many stops the loop has: two, three or five black pieces meet at a point. And if you
+            zoom in, you find the same shapes again, smaller, turned and a little bent. For <span class="keep">c = 0</span> the Julia set is a circle, and for
+            almost every other c it is a fractal.
+        </p>
+        <p>
+            Julia is a surname. The Frenchman Gaston Julia was 25 when he published 199 pages about such sets in 1918. There was no computer that
+            could have drawn them for him.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die Grenze zwischen Bleiben und Fliehen heißt <dfn id="julia">Julia-Menge</dfn> von c. Eine <dfn id="set">Menge</dfn> ist in der
+            Mathematik eine Sammlung von Dingen, hier von allen Zahlen auf der Grenze. Jedes c hat seine eigene Julia-Menge.
+        </p>
+        <p>
+            In den ersten drei Beispielen verrät das Bild, wie viele Stopps die Schleife hat: Zwei, drei oder fünf schwarze Stücke treffen sich in
+            einem Punkt. Und wenn du hineinzoomst, findest du dieselben Formen wieder, kleiner, gedreht und ein wenig verbogen. Für <span class="keep">c = 0</span>
+            ist die Julia-Menge ein Kreis, und für fast jedes andere c ist sie ein Fraktal.
+        </p>
+        <p>
+            Julia ist hier ein Nachname. Der Franzose Gaston Julia war 25, als er 1918 auf 199 Seiten über solche Mengen schrieb. Einen Computer,
+            der sie für ihn hätte zeichnen können, gab es nicht.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("One piece or dust", "Ein Stück oder Staub")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            If you drag c too far, nothing is black any more. The Julia set hasn’t broken into two or three pieces then. It has fallen apart into
+            <dfn id="dust">dust</dfn>: infinitely many single points, and no two of them hang together. Each of them is too small for a pixel, so
+            you only see the colours around them.
+        </p>
+        <p>
+            When does that happen? One single path tells you, the one from 0. The next experiment shows this path and the picture side by side, or
+            one below the other on a small screen.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ziehst du c zu weit, ist nichts mehr schwarz. Die Julia-Menge ist dann nicht in zwei oder drei Stücke zerbrochen. Sie ist zu
+            <dfn id="dust">Staub</dfn> zerfallen: unendlich viele einzelne Punkte, von denen keine zwei zusammenhängen. Jeder davon ist zu klein
+            für ein Pixel, deshalb siehst du nur die Farben ringsherum.
+        </p>
+        <p>
+            Wann passiert das? Das verrät ein einziger Weg, nämlich der ab der 0. Das nächste Experiment zeigt ihn und das Bild nebeneinander,
+            auf einem kleinen Bildschirm untereinander.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><PiecesDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag c outwards until the black area is gone.</strong> What does the path from 0 do at this moment?</li>
+            <li><strong>Put c on 0 and drag it slowly to the right.</strong> Where does the Julia set fall apart?</li>
+            <li><strong>Look for the border in other directions, too.</strong> Every c leaves a dot. Which shape do the yellow ones make?</li>
+        </En>
+        <De>
+            <li><strong>Zieh c nach außen, bis die schwarze Fläche weg ist.</strong> Was macht der Weg ab der 0 in diesem Moment?</li>
+            <li><strong>Setz c auf 0 und zieh es langsam nach rechts.</strong> Wo zerfällt die Julia-Menge?</li>
+            <li><strong>Such die Grenze auch in anderen Richtungen.</strong> Jedes c hinterlässt einen Tupfer. Welche Form ergeben die gelben?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            If the path from 0 stays, the Julia set is in one piece. If it flees, the Julia set is dust. There is nothing in between. To the right,
+            <span class="keep">c = 0.25</span> is still fine, and at <span class="keep">0.26</span> everything is dust.
+        </p>
+        <p>
+            “In one piece” doesn’t mean that there is something black. For <span class="keep">c = i,</span> the “Lightning”, the Julia set is a line
+            with infinitely many branches, and it has no inside.
+        </p>
+        <p>
+            So you don’t have to draw a Julia set to know whether it is in one piece. Following one path is enough. If you do that for every c, you
+            get a map of all Julia sets. Your yellow dots are its beginning, and you see all of it in <ChapterLink Lang="Lang" Slug="mandelbrot" />.
+        </p>
+    </En>
+    <De>
+        <p>
+            Bleibt der Weg ab der 0, ist die Julia-Menge ein Stück. Flieht er, ist sie Staub. Dazwischen gibt es nichts. Nach rechts geht
+            <span class="keep">c = 0,25</span> gerade noch gut, und bei <span class="keep">0,26</span> ist alles Staub.
+        </p>
+        <p>
+            „Ein Stück“ heißt nicht, dass etwas schwarz ist. Für <span class="keep">c = i,</span> den „Blitz“, ist die Julia-Menge eine Linie mit
+            unendlich vielen Zweigen, und die hat kein Inneres.
+        </p>
+        <p>
+            Du musst eine Julia-Menge also nicht zeichnen, um zu wissen, ob sie ein Stück ist. Es reicht, einem Weg zu folgen. Machst du das für
+            jedes c, bekommst du eine Landkarte aller Julia-Mengen. Deine gelben Tupfer sind ihr Anfang, und die ganze siehst du in
+            <ChapterLink Lang="Lang" Slug="mandelbrot" />.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Turn any of these pictures by half a turn, and it looks the same as before. Why?</En>
+                <De>Dreh irgendeines dieser Bilder um eine halbe Drehung, und es sieht aus wie vorher. Warum?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        After half a turn, every start z lies at −z. Both have the same square, because minus times minus is plus. So after the first
+                        step both paths are at the same place, and they stay together forever. That is why both starts have the same colour.
+                    </En>
+                    <De>
+                        Nach einer halben Drehung liegt jeder Start z bei −z. Beide haben dasselbe Quadrat, denn minus mal minus ist plus. Nach dem
+                        ersten Schritt sind also beide Wege am selben Ort, und sie bleiben für immer zusammen. Deshalb haben beide Starts dieselbe
+                        Farbe.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Is the Julia set for <span class="keep">c = 1</span> in one piece or dust? You can find out without a picture.</En>
+                <De>Ist die Julia-Menge für <span class="keep">c = 1</span> ein Stück oder Staub? Das findest du ohne Bild heraus.</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        Dust. The path from 0 goes to 1, then to 2 and then to 5. That is further away than 2, so it flees.
+                    </En>
+                    <De>
+                        Staub. Der Weg ab der 0 geht zur 1, dann zur 2 und dann zur 5. Das ist weiter weg als 2, also flieht er.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>A path begins at a black place. Can it ever get to a coloured one?</En>
+                <De>Ein Weg beginnt an einem schwarzen Ort. Kann er je an einen farbigen kommen?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        No. Coloured means that a path flees from there. Then this path would flee as well, and its start would not be black. You can
+                        check it in the first experiment: colour all starts, and then drag the ring onto a black place.
+                    </En>
+                    <De>
+                        Nein. Farbig heißt, dass ein Weg von dort aus flieht. Dann würde auch dieser Weg fliehen, und sein Start wäre nicht schwarz.
+                        Du kannst es im ersten Experiment nachprüfen: Färbe alle Starts und zieh dann den Ring auf einen schwarzen Ort.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<p>
+    <L Lang="Lang">
+        <En>The first section tells how a computer finds the colour, the second one why 0 of all numbers decides. Both can stay closed.</En>
+        <De>Der erste Abschnitt erzählt, wie ein Computer die Farbe findet, der zweite, warum ausgerechnet die 0 entscheidet. Beide dürfen zubleiben.</De>
+    </L>
+</p>
+<Fold Title="@Lang.Pick("From steps to colours", "Von Schritten zu Farben")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                The start is called z₀, the first stop z₁, the next one z₂ and so on. For each stop, the same rule leads to the next one:
+            </En>
+            <De>
+                Der Start heißt z₀, der erste Stopp z₁, der nächste z₂ und so weiter. Von jedem Stopp führt dieselbe Regel zum nächsten:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msub><mi>z</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msubsup><mi>z</mi><mi>n</mi><mn>2</mn></msubsup><mo>+</mo><mi>c</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The colour stands for the first n at which z with this number is longer than 2. If there is no such n, the start is black.
+            </En>
+            <De>
+                Die Farbe steht für das erste n, bei dem das z mit dieser Nummer länger als 2 ist. Gibt es kein solches n, ist der Start schwarz.
+            </De>
+        </L>
+    </p>
+    <p>
+        <L Lang="Lang">
+            <En>
+                But no computer can take infinitely many steps to be sure. In the large pictures, it gives up after 1,000 and takes the start for one
+                that stays. Very close to the border, that is wrong now and then. The deeper you zoom, the more steps it takes. Only if the Julia set is
+                dust does it know better: then no start that you could see stays, and nothing becomes black.
+            </En>
+            <De>
+                Aber kein Computer kann unendlich viele Schritte machen, um sicher zu sein. In den großen Bildern gibt er nach 1000 auf und hält den
+                Start für einen, der bleibt. Ganz nah an der Grenze ist das ab und zu falsch. Je tiefer du zoomst, desto mehr Schritte macht er. Nur wenn die
+                Julia-Menge Staub ist, weiß er es besser: Dann bleibt kein Start, den du sehen könntest, und nichts wird schwarz.
+            </De>
+        </L>
+    </p>
+</Fold>
+<Fold Title="@Lang.Pick("Why the path from 0 decides", "Warum der Weg ab der 0 entscheidet")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                Take a large disc of numbers, so large that every path outside of it flees. Now go backwards: from which starts does one step lead
+                into the disc? For each place there are two of them, z and −z. Only c has a single one: 0, because
+                <span class="keep">0² + c = c.</span>
+            </En>
+            <De>
+                Nimm eine große Scheibe voller Zahlen, so groß, dass jeder Weg außerhalb flieht. Jetzt geh rückwärts: Von welchen Starts führt ein
+                Schritt in die Scheibe? Zu jedem Ort gibt es zwei davon, z und −z. Nur c hat einen einzigen: die 0, denn
+                <span class="keep">0² + c = c.</span>
+            </De>
+        </L>
+    </p>
+    <p>
+        <L Lang="Lang">
+            <En>
+                So the starts form two halves, opposite each other. If c lies in the disc, the halves hang together at 0, and you get one smaller
+                area. Go backwards again and again, and the areas shrink towards the black one. As long as c lies in each of them, they all stay in
+                one piece. And that means: the path from c never flees, and so the path from 0 doesn’t either.
+            </En>
+            <De>
+                Die Starts bilden also zwei Hälften, die sich gegenüberliegen. Liegt c in der Scheibe, hängen die Hälften an der 0 zusammen, und du
+                bekommst eine kleinere Fläche. Geh immer wieder rückwärts, und die Flächen schrumpfen auf die schwarze zu. Solange c in jeder von
+                ihnen liegt, bleiben alle ein Stück. Und das heißt: Der Weg ab c flieht nie, und damit auch der ab der 0 nicht.
+            </De>
+        </L>
+    </p>
+    <p>
+        <L Lang="Lang">
+            <En>
+                But if c lies outside at some step, nothing holds the halves together. There are two pieces, one step further back four, then eight,
+                and in the end only dust.
+            </En>
+            <De>
+                Liegt c aber bei irgendeinem Schritt außerhalb, hält nichts die Hälften zusammen. Es sind zwei Stücke, einen Schritt weiter zurück
+                vier, dann acht, und am Ende bleibt nur Staub.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>Every start gets a colour for the number of steps until its path is further away than 2. If the path stays, the start is black.</li>
+            <li>The border between the two is the Julia set of c. Another c gives another picture, and most of them are fractals.</li>
+            <li>If the path from 0 stays, the Julia set is in one piece. If it flees, the Julia set is dust.</li>
+            <li>
+                What does the map look like that shows for every c which of the two it is? It is the most famous fractal of all, and it waits in
+                <ChapterLink Lang="Lang" Slug="mandelbrot" />.
+            </li>
+        </En>
+        <De>
+            <li>Jeder Start bekommt eine Farbe für die Zahl der Schritte, bis sein Weg weiter weg ist als 2. Bleibt der Weg, ist der Start schwarz.</li>
+            <li>Die Grenze zwischen beidem ist die Julia-Menge von c. Ein anderes c gibt ein anderes Bild, und die meisten davon sind Fraktale.</li>
+            <li>Bleibt der Weg ab der 0, ist die Julia-Menge ein Stück. Flieht er, ist sie Staub.</li>
+            <li>
+                Wie sieht die Karte aus, die für jedes c zeigt, was von beidem zutrifft? Sie ist das berühmteste Fraktal von allen und wartet in
+                <ChapterLink Lang="Lang" Slug="mandelbrot" />.
+            </li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="julia" />

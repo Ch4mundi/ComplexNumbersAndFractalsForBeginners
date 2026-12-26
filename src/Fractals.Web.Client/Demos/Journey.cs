@@ -27,6 +27,9 @@ public sealed class Journey
     /// <summary>What passes this distance from 0 flees, as long as c is not longer than that itself.</summary>
     public const double Limit = Escape.Radius;
 
+    /// <summary>Up to here, the number of steps until a path flees is exact. After about 280 steps, rounding can change it.</summary>
+    public const int ExactlyCounted = 200;
+
     private const double FarAway = 100;
     private const double NoLongerVisible = 0.005;
 
@@ -35,7 +38,7 @@ public sealed class Journey
 
     private readonly Complex[] _way;
 
-    private Journey(Complex c, Fate fate, Complex[] way, Complex[] loop) => (C, Fate, _way, Loop) = (c, fate, way, loop);
+    private Journey(Complex c, Fate fate, Complex[] way, Complex[] loop, int fleesAfter = 0) => (C, Fate, _way, Loop, FleesAfter) = (c, fate, way, loop, fleesAfter);
 
     /// <summary>The number that is added in each step.</summary>
     public Complex C { get; }
@@ -52,7 +55,7 @@ public sealed class Journey
     public Span<Complex> Way(int steps) => _way.AsSpan(0, Math.Min(steps, End) + 1);
 
     /// <summary>How many steps it takes until the path is further away than 2. Only for one that flees.</summary>
-    public int FleesAfter => Array.FindIndex(_way, 1, stop => stop.Magnitude > Limit);
+    public int FleesAfter { get; }
 
     /// <summary>Follows a path until it is known what becomes of it.</summary>
     /// <param name="start">The first place, with at most two decimals and not further away than 2.</param>
@@ -76,10 +79,17 @@ public sealed class Journey
             return new Journey(c, circle.Length == 1 ? Fate.Rests : Fate.Loops, stops[..(Arrival(stops, circle) + 1)], circle);
         }
 
-        // A path that is still there after 10,000 steps wanders. One that flees is shown until it has left the picture.
+        // One that flees is shown until it has left the picture. Very few take more than 10,000 steps for that, and it would be wrong to
+        // say that they stay.
         Complex[] points = Orbit.Points(Family.Mandelbrot, start, c, 10_000);
         int away = Array.FindIndex(points, stop => stop.Magnitude > FarAway);
-        return away < 0 ? new Journey(c, Fate.Wanders, points[..(most + 1)], []) : new Journey(c, Fate.Flees, points[..(away + 1)], []);
+        if (away >= 0)
+        {
+            return new Journey(c, Fate.Flees, points[..(away + 1)], [], Array.FindIndex(points, 1, stop => stop.Magnitude > Limit));
+        }
+
+        int steps = Escape.Count(Family.Mandelbrot, start, c, JuliaSet.Patience);
+        return new Journey(c, steps < JuliaSet.Patience ? Fate.Flees : Fate.Wanders, points[..(most + 1)], [], steps);
     }
 
     /// <summary>What the last step has done, in the two halves that the drawing shows: "Step 1: z² is −0.49, and z² + c is −0.89 − 0.4i."</summary>
@@ -100,6 +110,8 @@ public sealed class Journey
         Fate.Loops => lang.Pick($"The path ends in a loop of {Loop.Length} stops.", $"Der Weg endet in einer Schleife mit {Loop.Length} Stopps."),
         Fate.Flees => FleesAfter == 1
             ? lang.Pick("The path flees: after one step it is further away than 2.", "Der Weg flieht: Nach einem Schritt ist er weiter weg als 2.")
+            : FleesAfter > ExactlyCounted
+            ? lang.Pick($"The path flees, but only after more than {ExactlyCounted} steps.", $"Der Weg flieht, aber erst nach mehr als {ExactlyCounted} Schritten.")
             : lang.Pick($"The path flees: after {lang.Count(FleesAfter)} steps it is further away than 2.", $"Der Weg flieht: Nach {lang.Count(FleesAfter)} Schritten ist er weiter weg als 2."),
         _ => lang.Pick("The path does not flee, but even after 10,000 steps no loop can be seen.", "Der Weg flieht nicht, aber auch nach 10.000 Schritten ist keine Schleife zu erkennen."),
     };

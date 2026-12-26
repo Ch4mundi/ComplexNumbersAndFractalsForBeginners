@@ -97,7 +97,16 @@ public sealed partial class Plane : IDisposable
     /// <param name="size">The width of a dot in pixels.</param>
     /// <param name="colours">The colours.</param>
     public void DrawDots(string name, Span<Complex> points, Span<byte> kinds, double size, params IReadOnlyList<Colour> colours) =>
-        UpdateDots(_id, name, AsDoubles(points), kinds, [.. colours.Select(colour => colour.CssVariable())], size);
+        UpdateDots(_id, name, AsDoubles(points), kinds, [.. colours.Select(colour => colour.CssVariable())], size, isInPlane: false);
+
+    /// <summary>Draws a picture made of square dots, for example one for every start of a path.</summary>
+    /// <param name="name">For replacing or removing it later.</param>
+    /// <param name="points">The middles of all dots. They may lie outside of the visible part.</param>
+    /// <param name="kinds">For each dot the number of its colour in <paramref name="colours"/>.</param>
+    /// <param name="side">How wide a dot is in the plane. If it is as wide as the distance of the dots, there are no gaps.</param>
+    /// <param name="colours">The colours as in CSS, "#ffc043".</param>
+    public void DrawMosaic(string name, Span<Complex> points, Span<byte> kinds, double side, string[] colours) =>
+        UpdateDots(_id, name, AsDoubles(points), kinds, colours, side, isInPlane: true);
 
     /// <summary>Draws a shape with a pale filling.</summary>
     /// <param name="name">For replacing or removing it later.</param>
@@ -197,7 +206,7 @@ public sealed partial class Plane : IDisposable
 
     [JSImport("updateDots", "plane")]
     private static partial void UpdateDots(string id, string name, [JSMarshalAs<JSType.MemoryView>] Span<double> points,
-        [JSMarshalAs<JSType.MemoryView>] Span<byte> kinds, string[] colours, double size);
+        [JSMarshalAs<JSType.MemoryView>] Span<byte> kinds, string[] colours, double size, bool isInPlane);
 
     [JSImport("updateShape", "plane")]
     private static partial void UpdateShape(string id, string name, [JSMarshalAs<JSType.MemoryView>] Span<double> corners, string colour);

@@ -57,9 +57,9 @@ export function updatePath(id, name, points, colour, hasLine, hasDots, thickness
     planes.get(id)?.set(name, { kind: 'path', points: points.slice(), colour, hasLine, hasDots, thickness });
 }
 
-/** "points" as above, for each point the number of its colour, and the width of a dot in pixels. */
-export function updateDots(id, name, points, kinds, colours, size) {
-    planes.get(id)?.set(name, { kind: 'dots', points: points.slice(), kinds: kinds.slice(), colours, colour: colours[0], size });
+/** "points" as above, for each point the number of its colour, and the width of a dot, in pixels or in the plane. */
+export function updateDots(id, name, points, kinds, colours, size, isInPlane) {
+    planes.get(id)?.set(name, { kind: 'dots', points: points.slice(), kinds: kinds.slice(), colours, colour: colours[0], size, isInPlane });
 }
 
 export function updateShape(id, name, corners, colour) {
@@ -351,7 +351,11 @@ class Plane {
         }
     }
 
+    /** The value of a CSS variable. A colour such as "#ffc043" is its own value. */
     #css(variable) {
+        if (variable.startsWith('#')) {
+            return variable;
+        }
         let value = this.#colours.get(variable);
         if (value === undefined) {
             value = getComputedStyle(this.#element).getPropertyValue(variable).trim();
@@ -526,7 +530,10 @@ class Plane {
     }
 
     /** Sets the pixels one by one. For tens of thousands of dots, circles on the canvas would be far too slow. */
-    #drawDots({ points, kinds, colours, size }) {
+    #drawDots({ points, kinds, colours, size, isInPlane }) {
+        if (kinds.length === 0) {
+            return;
+        }
         const { width: columns, height: rows } = this.#canvas;
         const { scale, left, top } = this.#layout();
         if (this.#dots?.width !== columns || this.#dots?.height !== rows) {
@@ -535,7 +542,7 @@ class Plane {
         const pixels = new Uint32Array(this.#dots.data.buffer);
         pixels.fill(0);
         const inks = colours.map(colour => new Uint32Array(new Uint8ClampedArray([...this.#channels(colour), 255]).buffer)[0]);
-        const side = Math.max(1, Math.round(size * devicePixelRatio));
+        const side = isInPlane ? Math.ceil(size * scale * devicePixelRatio) : Math.max(1, Math.round(size * devicePixelRatio)); // no gaps in a mosaic
         for (let i = 0; i < kinds.length; i++) {
             const x = Math.round((left + points[2 * i] * scale) * devicePixelRatio - side / 2);
             const y = Math.round((top - points[2 * i + 1] * scale) * devicePixelRatio - side / 2);
