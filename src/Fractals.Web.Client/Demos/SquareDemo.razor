@@ -1,0 +1,128 @@
+@* "Square it": the length is squared, the direction doubled. Inside the circle the path leads to 0, outside it flees. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="squares" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: square it", "Experiment: Quadrieren")">
+    <div id="@PlaneId" class="plane" style="--shape: 1"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--arrow-1)"><dt>Start</dt><dd>@PlaneNumber.WriteTurned(Lang, _start)</dd></div>
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Steps", "Schritte")</dt><dd>@Shown</dd></div>
+    </dl>
+
+    <div class="presets">
+        <button type="button" disabled="@(Shown >= _end)" @onclick="() => GoOn(Shown + 1)">@Lang.Pick("Square", "Quadrieren")</button>
+        <button type="button" disabled="@(Shown >= _end)" @onclick="() => GoOn(int.MaxValue)">@Lang.Pick("Keep going", "Immer weiter")</button>
+        <button type="button" class="quiet" @onclick="GoBack">@Lang.Pick("Back to the start", "Zurück zum Start")</button>
+    </div>
+
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 4">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@Squares.Sentence(Lang, _start, Shown)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "squares-plane";
+
+    private static readonly Complex Beginning = Polar.At(40, 0.9);
+
+    private Complex _start = Beginning;
+    private int _wanted; // how many steps the visitor has asked for; dragging the start keeps it, although not every start allows as many
+    private int _end = Squares.End(Beginning);
+    private bool _isReady;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private int Shown => Math.Min(_wanted, _end);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-1.7, -1.7, 1.7, 1.7), Lang.Pick(
+            "The plane of numbers with the unit circle. A path leads from the start to its square, from there to the square of that, and so on.",
+            "Die Ebene der Zahlen mit dem Einheitskreis. Ein Weg führt vom Start zu seinem Quadrat, von dort zu dessen Quadrat und so weiter.")));
+        _plane.ShowUnitCircle(true);
+        Draw(0);
+        _plane.AddHandle("Start", _start, Colour.Arrow1, Squares.TrackOfTheStart, place =>
+        {
+            _motion?.Stop();
+            (_start, _end) = (place, Squares.End(place));
+            Draw(Shown);
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void GoBack()
+    {
+        _motion?.Stop();
+        _wanted = 0;
+        Draw(0);
+    }
+
+    private void GoOn(int wanted)
+    {
+        _motion?.Finish();
+        int before = Shown;
+        _wanted = wanted;
+        int steps = Shown - before;
+        _motion?.Run(0.7 + 0.4 * (steps - 1), share => Draw(before + share * steps));
+    }
+
+    // The picture after so many steps, or somewhere on the way to the next one.
+    private void Draw(double steps)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        int whole = (int)steps;
+        List<Complex> way = [.. Squares.Way(_start, whole)];
+        if (steps > whole)
+        {
+            // Turned by a part of its own direction, the short way round, and as much longer or shorter.
+            double share = steps - whole;
+            Complex last = way[^1];
+            way.Add(last * Polar.At(share * double.RadiansToDegrees(last.Phase), Math.Pow(last.Magnitude, share)));
+        }
+
+        _plane.DrawPath("way", [.. way], Colour.Arrow1, PathStyle.LineAndDots, thickness: 1.5);
+        Complex[] loop = steps >= _end ? Squares.Loop(_start) : [];
+        if (loop.Length > 0)
+        {
+            _plane.DrawPath("loop", [.. loop, loop[0]], Colour.Arrow3, PathStyle.LineAndDots, thickness: 2.5);
+        }
+        else
+        {
+            _plane.Remove("loop");
+        }
+
+        _plane.DrawArrow("start", 0, _start, Colour.Arrow1, "Start", isFaint: steps > 0);
+        if (steps > 0)
+        {
+            _plane.DrawArrow("now", 0, way[^1], Colour.Arrow1);
+        }
+        else
+        {
+            _plane.Remove("now");
+        }
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

@@ -1,0 +1,123 @@
+@* "Look for loops": the start is always 0, and only c is dragged. Every c with a loop leaves a dot in the colour of its number of stops. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="loops" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: look for loops", "Experiment: Schleifen suchen")">
+    <div id="@PlaneId" class="plane" style="--shape: 1.2"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--chalk)"><dt>c</dt><dd>@PlaneNumber.Write(Lang, _c)</dd></div>
+        <div style="--station: @ColourOf(_journey.Loop.Length)"><dt>@Lang.Pick("Stops", "Stopps")</dt><dd>@(_journey.Loop.Length > 0 ? _journey.Loop.Length : "–")</dd></div>
+    </dl>
+
+    <fieldset class="choice finds">
+        <legend>@Lang.Pick("Loops found, by number of stops", "Gefundene Schleifen, nach Stopps")</legend>
+        @for (int i = 1; i <= Finds.Most; i++)
+        {
+            int stops = i;
+            Complex? place = _finds.FirstWith(stops);
+            <button type="button" class="quiet" disabled="@(place is null)" style="--found: @ColourOf(stops)" @onclick="() => GoTo(place!.Value)"
+                    aria-label="@(place is { } c ? Lang.Pick($"{stops}, found at c = {PlaneNumber.Write(Lang, c)}", $"{stops}, gefunden bei c = {PlaneNumber.Write(Lang, c)}") : Lang.Pick($"{stops}, not found yet", $"{stops}, noch nicht gefunden"))">@stops</button>
+        }
+        <button type="button" disabled="@(_finds.Missing is null)" @onclick="ShowOne">@Lang.Pick("Show me one", "Zeig mir eine")</button>
+    </fieldset>
+
+    <p class="reading" role="status" style="--lines-narrow: 3">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@_journey.Sentence(Lang)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "loops-plane";
+    private const int Most = 300;
+
+    private readonly Finds _finds = new();
+    private Complex _c = new(-0.2, 0.55);
+    private Journey _journey;
+    private bool _isReady;
+    private Plane? _plane;
+    private Handle? _handle;
+
+    public LoopsDemo()
+    {
+        _journey = Journey.Of(0, _c, Most);
+        _finds.Add(_journey);
+    }
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-2.05, -1.25, 0.95, 1.25), Lang.Pick(
+            "The plane of numbers with the path that begins at 0. The loop in which it ends is thicker. Every c that has been tried and whose path rests or loops has left a dot.",
+            "Die Ebene der Zahlen mit dem Weg, der bei 0 beginnt. Die Schleife, in der er endet, ist dicker. Jedes ausprobierte c, dessen Weg zur Ruhe kommt oder in einer Schleife endet, hat einen Tupfer hinterlassen.")));
+        Draw();
+        _handle = _plane.AddHandle("c", _c, Colour.Chalk, Track.Disc(Journey.Limit, 0.01), place =>
+        {
+            Take(place);
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private static string ColourOf(int stops) => stops switch
+    {
+        1 => "var(--arrow-1)",
+        2 => "var(--arrow-2)",
+        3 => "var(--arrow-3)",
+        _ => "var(--chalk)",
+    };
+
+    private void ShowOne()
+    {
+        if (_finds.Missing is { } stops)
+        {
+            GoTo(Finds.Examples[stops - 1]);
+        }
+    }
+
+    private void GoTo(Complex c)
+    {
+        Take(c);
+        _handle?.MoveTo(c);
+    }
+
+    private void Take(Complex c)
+    {
+        (_c, _journey) = (c, Journey.Of(0, c, Most));
+        _finds.Add(_journey);
+        Draw();
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawDots("tried", _finds.Places, _finds.Kinds, 4, Finds.Colours);
+        _plane.DrawPath("way", _journey.Way(Most), Colour.ChalkSoft, PathStyle.Line, thickness: 1);
+        Complex[] loop = _journey.Loop;
+        if (loop.Length > 0)
+        {
+            _plane.DrawPath("loop", [.. loop, loop[0]], Finds.Colours[Finds.KindOf(loop.Length)], PathStyle.LineAndDots, thickness: 2.5);
+        }
+        else
+        {
+            _plane.Remove("loop");
+        }
+
+        _plane.DrawLabel("c", _c, "c", Colour.Chalk);
+    }
+
+    public void Dispose() => _plane?.Dispose();
+}

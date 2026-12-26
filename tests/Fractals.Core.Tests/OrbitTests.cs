@@ -104,6 +104,75 @@ public class OrbitTests
         Assert.That(Orbit.CircleLength(Family.Mandelbrot, 0, new Complex(x, y)), Is.Null);
     }
 
+    // The stops themselves, in the order in which the orbit visits them.
+    [Test]
+    public void Circle_consists_of_the_points_that_come_again()
+    {
+        Complex c = new(-0.12, 0.74);
+        Complex[] circle = Orbit.Circle(Family.Mandelbrot, 0, c)!;
+
+        Assert.That(circle, Has.Length.EqualTo(3));
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.That(Complex.Abs(Family.Mandelbrot.Next(circle[i], c) - circle[(i + 1) % 3]), Is.LessThan(1e-9));
+        }
+
+        Assert.That(Orbit.Circle(Family.Mandelbrot, 0, I), Is.EquivalentTo(new[] { -1 + I, -I }));
+        Assert.That(Orbit.Circle(Family.Mandelbrot, 0, 1), Is.Null);
+    }
+
+    // Here an orbit approaches its circle so slowly that after 10,000 steps it still jumps around each stop. The number of jumps is not
+    // the number of stops.
+    [TestCase(-0.75, 0, 1)]
+    [TestCase(-0.52, 0.5, 1)]
+    [TestCase(0.08, 0.61, 1)]
+    [TestCase(-1.25, 0, 2)]
+    [TestCase(-1.34, 0.05, 4)]
+    [TestCase(-1.75, 0, 3)]
+    public void Circle_that_is_approached_slowly(double x, double y, int expected)
+    {
+        Assert.That(Orbit.CircleLength(Family.Mandelbrot, 0, new Complex(x, y)), Is.EqualTo(expected));
+    }
+
+    // Long circles whose stops lie in pairs close together. They must not be taken for shorter ones.
+    [TestCase(-1.4, 0, 32)]
+    [TestCase(-1.48, 0, 12)]
+    [TestCase(-0.31, 0.65, 28)]
+    [TestCase(-0.22, 0.81, 18)]
+    public void Circle_with_neighbouring_points(double x, double y, int expected)
+    {
+        Assert.That(Orbit.CircleLength(Family.Mandelbrot, 0, new Complex(x, y)), Is.EqualTo(expected));
+    }
+
+    // For one and two stops there are formulas: the orbit comes to rest if c lies in the heart, and has two stops in the circle around -1
+    // with the radius 1/4. At the edges themselves anything can happen, so they are left out.
+    [Test]
+    public void Circles_of_one_and_two_agree_with_the_formulas()
+    {
+        int one = 0, two = 0;
+        for (int i = -200; i <= 50; i++)
+        {
+            for (int j = 0; j <= 120; j++)
+            {
+                Complex c = new(i / 100.0, j / 100.0);
+                double heart = (1 - Complex.Sqrt(1 - 4 * c)).Magnitude;
+                double circle = 4 * (c + 1).Magnitude;
+                if (Math.Abs(heart - 1) < 1e-3 || Math.Abs(circle - 1) < 1e-3 || c == I || c == -2)
+                {
+                    continue;
+                }
+
+                int? length = Orbit.CircleLength(Family.Mandelbrot, 0, c);
+                Assert.That(length == 1, Is.EqualTo(heart < 1), $"{c}: {length}");
+                Assert.That(length == 2, Is.EqualTo(circle < 1), $"{c}: {length}");
+                one += length == 1 ? 1 : 0;
+                two += length == 2 ? 1 : 0;
+            }
+        }
+
+        Assert.That((one, two), Is.GreaterThan((5000, 900)));
+    }
+
     [Test]
     public void Circles_exist_for_every_member_of_the_family()
     {

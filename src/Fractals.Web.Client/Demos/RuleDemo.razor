@@ -1,0 +1,197 @@
+@* "Square, then add c": one step in two halves, and what becomes of the path. The start and c can be dragged at any time. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="rule" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: square, then add c", "Experiment: Quadrieren, dann plus c")">
+    <div id="@PlaneId" class="plane" style="--shape: 1"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--arrow-1)"><dt>Start</dt><dd>@PlaneNumber.Write(Lang, _start)</dd></div>
+        <div style="--station: var(--arrow-2)"><dt>c</dt><dd>@PlaneNumber.Write(Lang, _c)</dd></div>
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Steps", "Schritte")</dt><dd>@Shown</dd></div>
+    </dl>
+
+    <div class="presets">
+        <button type="button" disabled="@(Shown >= _journey.End)" @onclick="StepOnce">@Lang.Pick("One step", "Ein Schritt")</button>
+        <button type="button" disabled="@(Shown >= _journey.End)" @onclick="KeepGoing">@Lang.Pick("Keep going", "Immer weiter")</button>
+        <button type="button" class="quiet" @onclick="GoBack">@Lang.Pick("Back to the start", "Zurück zum Start")</button>
+    </div>
+
+    <p class="reading" role="status" style="--lines-narrow: 3">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @if (Shown == 0)
+            {
+                <L Lang="Lang"><En>The path waits at its start.</En><De>Der Weg wartet an seinem Start.</De></L>
+            }
+            else
+            {
+                @if (_isSingle)
+                {
+                    @(_journey.LastStep(Lang, Shown) + " ")
+                }
+                @if (Shown == _journey.End)
+                {
+                    @_journey.Sentence(Lang)
+                }
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "rule-plane";
+    private const int Most = 150;
+
+    // The first half of a step takes longer, because the arrow turns and stretches at the same time.
+    private const double HalfTime = 0.6;
+
+    // In twentieths, so that a finger can hit 0, -1 and i.
+    private static readonly Track Steps = Track.Disc(Journey.Limit, 0.05, keySteps: 2);
+
+    private Complex _start = new(0, 0.7);
+    private Complex _c = new(-0.4, -0.4);
+    private Journey _journey;
+    private int _wanted; // how many steps the visitor has asked for; not every path has as many
+    private bool _isSingle; // whether the last step is shown in two halves
+    private bool _isReady;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    public RuleDemo() => _journey = Journey.Of(_start, _c, Most);
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private int Shown => Math.Min(_wanted, _journey.End);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-2.2, -2.2, 2.2, 2.2), Lang.Pick(
+            "The plane of numbers with a circle of radius 2. A path leads from the start from stop to stop. Each time, the number is squared, and c is added.",
+            "Die Ebene der Zahlen mit einem Kreis vom Radius 2. Ein Weg führt vom Start von Stopp zu Stopp. Jedes Mal wird die Zahl quadriert, und c kommt dazu.")));
+        _plane.DrawPath("limit", [.. Enumerable.Range(0, 181).Select(i => Polar.At(2 * i, Journey.Limit))], Colour.ChalkSoft, thickness: 1.5);
+        Draw();
+        _plane.AddHandle("Start", _start, Colour.Arrow1, Steps, place => Take(() => _start = place));
+        _plane.AddHandle("c", _c, Colour.Arrow2, Steps, place => Take(() => _c = place));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Take(Action change)
+    {
+        _motion?.Stop();
+        change();
+        _journey = Journey.Of(_start, _c, Most);
+        Draw();
+        StateHasChanged();
+    }
+
+    private void GoBack()
+    {
+        _motion?.Stop();
+        (_wanted, _isSingle) = (0, false);
+        Draw();
+    }
+
+    private void StepOnce()
+    {
+        _motion?.Finish();
+        (_wanted, _isSingle) = (Shown + 1, true);
+        _motion?.Run(1.4, share => Draw(Shown - 1, share));
+    }
+
+    private void KeepGoing()
+    {
+        _motion?.Finish();
+        int before = Shown;
+        (_wanted, _isSingle) = (int.MaxValue, false);
+        int steps = Shown - before;
+        _motion?.Run(Math.Min(0.6 + 0.15 * steps, 5), share => Draw(before + (int)(share * steps), share == 1 ? 0 : share * steps % 1));
+    }
+
+    private void Draw() => Draw(Shown, 0);
+
+    // The path after so many steps, and how far the next one has come.
+    private void Draw(int steps, double share)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        if (share == 1)
+        {
+            (steps, share) = (steps + 1, 0);
+        }
+
+        Span<Complex> way = _journey.Way(steps);
+        bool isAtTheEnd = steps == _journey.End && share == 0;
+        _plane.DrawPath("way", way, Colour.Arrow1, PathStyle.LineAndDots, thickness: 1.5);
+        DrawLoop(isAtTheEnd ? _journey.Loop : []);
+
+        _plane.DrawArrow("c", 0, _c, Colour.Arrow2, "c");
+        _plane.DrawLabel("start", _start, "Start", Colour.Arrow1);
+
+        // The last step in two halves: from the stop to its square, and from there along c.
+        if (_isSingle && steps + share > 0)
+        {
+            Complex from = _journey.Way(_journey.End)[share > 0 ? steps : steps - 1];
+            double first = share == 0 ? 1 : Math.Min(share / HalfTime, 1);
+            double second = share == 0 ? 1 : Math.Max((share - HalfTime) / (1 - HalfTime), 0);
+            Complex square = from * Polar.At(first * double.RadiansToDegrees(from.Phase), Math.Pow(from.Magnitude, first));
+            _plane.DrawArrow("square", 0, square, Colour.Arrow1, first == 1 ? "z²" : "", isFaint: second > 0);
+            _plane.DrawArrow("plus", square, square + second * _c, Colour.Arrow2, second == 1 ? "+ c" : "");
+            DrawNow(second == 1 ? way[^1] : null);
+        }
+        else
+        {
+            _plane.Remove("square");
+            _plane.Remove("plus");
+            DrawNow(steps + share == 0 ? _start : null);
+            if (share > 0)
+            {
+                Complex next = _journey.Way(steps + 1)[^1];
+                _plane.DrawPath("way", [.. way, way[^1] + share * (next - way[^1])], Colour.Arrow1, PathStyle.LineAndDots, thickness: 1.5);
+            }
+        }
+    }
+
+    // The arrow that is squared next.
+    private void DrawNow(Complex? stop)
+    {
+        if (stop is { } place)
+        {
+            _plane?.DrawArrow("now", 0, place, Colour.Arrow1);
+        }
+        else
+        {
+            _plane?.Remove("now");
+        }
+    }
+
+    private void DrawLoop(Complex[] loop)
+    {
+        if (loop.Length > 0)
+        {
+            _plane?.DrawPath("loop", [.. loop, loop[0]], Colour.Arrow3, PathStyle.LineAndDots, thickness: 2.5);
+        }
+        else
+        {
+            _plane?.Remove("loop");
+        }
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

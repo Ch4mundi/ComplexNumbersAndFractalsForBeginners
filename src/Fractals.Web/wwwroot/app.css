@@ -338,6 +338,12 @@ button:disabled {
     text-align: left;
 }
 
+/* With words or lists of numbers in it, there are no digits to line up. */
+.page > table.words :is(th, td) {
+    text-align: left;
+    vertical-align: baseline;
+}
+
 .page > table thead th {
     border-bottom: 3px solid var(--accent);
     font-weight: 600;
@@ -389,7 +395,9 @@ button:disabled {
     gap: var(--space-m) var(--space-xl);
 }
 
+/* Room for the longest sentence, so that nothing below it jumps. An experiment with long sentences sets --lines and --lines-narrow. */
 .reading {
+    min-height: calc(var(--lines, 1) * 1.5em);
     font-size: var(--text-l);
     line-height: 1.5;
     font-variant-numeric: tabular-nums;
@@ -397,7 +405,7 @@ button:disabled {
 
 @media (max-width: 45rem) {
     .reading {
-        min-height: 3em; /* most sentences need two lines here */
+        min-height: calc(var(--lines-narrow, 2) * 1.5em); /* most sentences need two lines here */
     }
 }
 
@@ -451,6 +459,25 @@ button:disabled {
     .choice input {
         appearance: auto; /* the visitor's own colours would hide the drawn one */
     }
+}
+
+/* Small buttons for numbers that a visitor collects. One that has been found gets the colour of its dots. */
+.finds {
+    gap: var(--space-xs);
+}
+
+.finds legend {
+    margin-bottom: var(--space-xs);
+}
+
+.board .finds .quiet {
+    min-width: 2.75rem;
+    padding: 0;
+}
+
+.board .finds .quiet:enabled {
+    box-shadow: inset 0 0 0 2px var(--found);
+    color: var(--found);
 }
 
 /* What the arrows of a drawing stand for and which numbers they have now. Names beside the arrows would lie on top of each other

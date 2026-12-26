@@ -1,0 +1,430 @@
+@page "/{LangCode:regex(^(en|de)$)}/again"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Again and again", "Immer wieder")"
+          Description="@Lang.Pick(
+              "What happens when you square a number, add another one, and never stop? Some paths come to rest, some end in a loop, and some flee. With three experiments.",
+              "Was passiert, wenn man eine Zahl quadriert, eine andere addiert und nie damit aufhört? Manche Wege kommen zur Ruhe, manche enden in einer Schleife, und manche fliehen. Mit drei Experimenten.")" />
+
+<h1>@Lang.Pick("Again and again", "Immer wieder")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Take a calculator and type in 0.9. Multiply the number by itself, then the result by itself, and so on. After seven times, almost
+            nothing is left. If you begin with 1.1, you are at almost 200,000 by then. And if you begin with 1, it stays 1 forever.
+        </p>
+        <p>
+            So a small difference at the start decides everything. In this chapter you do the same with complex numbers. They can not only grow
+            and shrink on the way, but also turn.
+        </p>
+    </En>
+    <De>
+        <p>
+            Nimm einen Taschenrechner und tipp 0,9 ein. Multiplizier die Zahl mit sich selbst, dann das Ergebnis mit sich selbst und so weiter.
+            Nach sieben Malen ist fast nichts mehr übrig. Fängst du mit 1,1 an, bist du dann schon bei fast 200.000. Und fängst du mit 1 an,
+            bleibt es für immer bei 1.
+        </p>
+        <p>
+            Ein kleiner Unterschied am Anfang entscheidet also alles. In diesem Kapitel machst du dasselbe mit komplexen Zahlen. Die können
+            unterwegs nicht nur wachsen und schrumpfen, sondern sich auch drehen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Square it", "Quadrieren")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            To multiply a number by itself is called <dfn id="square">squaring</dfn>. Until now, you have multiplied by the same w again and
+            again. This time you always square the latest result, so with each step you multiply by a different number.
+        </p>
+        <p>
+            You know from <ChapterLink Lang="Lang" Slug="multiplying" /> what happens to the arrow: the lengths are multiplied and the
+            directions are added. Here both arrows are the same one. So its length is squared, and its direction is doubled.
+        </p>
+    </En>
+    <De>
+        <p>
+            Eine Zahl mit sich selbst zu multiplizieren heißt <dfn id="square">quadrieren</dfn>. Bisher hast du immer wieder mit demselben w
+            multipliziert. Diesmal quadrierst du jedes Mal das letzte Ergebnis, also multiplizierst du bei jedem Schritt mit einer anderen
+            Zahl.
+        </p>
+        <p>
+            Was dabei mit dem Pfeil passiert, weißt du aus <ChapterLink Lang="Lang" Slug="multiplying" />: Die Längen werden multipliziert und
+            die Richtungen addiert. Hier sind beide Pfeile derselbe. Also wird seine Länge quadriert und seine Richtung verdoppelt.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><SquareDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Square” three times.</strong> The start points to 40°. Where does the arrow point now?</li>
+            <li><strong>Press “Keep going”, and then drag the ring slowly outwards, across the circle.</strong> What changes there?</li>
+            <li><strong>Drag the ring exactly onto the circle, to 120°.</strong> Which places does the path visit?</li>
+        </En>
+        <De>
+            <li><strong>Drück dreimal auf „Quadrieren“.</strong> Der Start zeigt nach 40°. Wohin zeigt der Pfeil jetzt?</li>
+            <li><strong>Drück auf „Immer weiter“ und zieh dann den Ring langsam nach außen, über den Kreis hinweg.</strong> Was ändert sich dort?</li>
+            <li><strong>Zieh den Ring genau auf den Kreis, nach 120°.</strong> Welche Orte besucht der Weg?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            Inside the unit circle, the arrow gets shorter with each step, and the path leads to 0. Outside, the arrow gets longer, and the path
+            flees. The circle is the border between the two, and one tiny step across it changes everything.
+        </p>
+        <p>
+            On the circle itself, the length stays 1 and only the direction changes. From 120° the path goes to 240°, and from there to 480°,
+            which is 120° again. It has ended in a loop with two stops.
+        </p>
+        <p>
+            Now take two starts on the circle that are 1° apart. After one step they are 2° apart, then 4°, and after seven steps already 128°.
+            This is called <dfn id="chaos">chaos</dfn>: the rule is strict, and still nobody can say for long where the path will be, because
+            every small error in the start grows and grows.
+        </p>
+    </En>
+    <De>
+        <p>
+            Innerhalb des Einheitskreises wird der Pfeil mit jedem Schritt kürzer, und der Weg führt zur 0. Außerhalb wird er länger, und der
+            Weg flieht. Der Kreis ist die Grenze zwischen beidem, und ein winziger Schritt darüber hinweg ändert alles.
+        </p>
+        <p>
+            Auf dem Kreis selbst bleibt die Länge 1, und nur die Richtung ändert sich. Von 120° geht es nach 240° und von dort nach 480°, also
+            wieder nach 120°. Der Weg ist in einer Schleife mit zwei Stopps gelandet.
+        </p>
+        <p>
+            Nimm jetzt zwei Starts auf dem Kreis, die 1° auseinanderliegen. Nach einem Schritt sind es 2°, dann 4° und nach sieben Schritten
+            schon 128°. Das nennt man <dfn id="chaos">Chaos</dfn>: Die Regel ist streng, und trotzdem kann niemand lange vorhersagen, wo der
+            Weg sein wird, denn jeder kleine Fehler beim Start wächst immer weiter.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("And now add c", "Und jetzt kommt c dazu")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Now one more thing happens in each step. After squaring, you add a number c, the same one every time: square, plus c, square, plus c.
+            This is written <span class="keep">z² + c,</span> and z is the place where the path is at the moment.
+        </p>
+        <p>
+            Adding moves, as you know from <ChapterLink Lang="Lang" Slug="plane" />. So one step first turns and stretches the arrow, and then
+            goes along the arrow c. This short rule is behind the most famous fractals.
+        </p>
+    </En>
+    <De>
+        <p>
+            Jetzt passiert in jedem Schritt noch etwas. Nach dem Quadrieren addierst du eine Zahl c, jedes Mal dieselbe: quadrieren, plus c,
+            quadrieren, plus c. Man schreibt dafür <span class="keep">z² + c,</span> und z ist der Ort, an dem der Weg gerade ist.
+        </p>
+        <p>
+            Addieren verschiebt, das weißt du aus <ChapterLink Lang="Lang" Slug="plane" />. Ein Schritt dreht und streckt den Pfeil also zuerst
+            und geht dann den Pfeil c entlang. Diese kurze Regel steckt hinter den berühmtesten Fraktalen.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><RuleDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “One step” a few times.</strong> Can you see both halves of the step, the squaring and the way along c?</li>
+            <li><strong>Press “Keep going”, and then drag c.</strong> Find a path that comes to rest, one that flees, and one that ends in a loop. For the loop, look near −1.</li>
+            <li><strong>Leave c where it is, and drag the start.</strong> From which places does the path flee?</li>
+            <li><strong>Put the start on 0 and c on −1.</strong> Can you calculate along?</li>
+        </En>
+        <De>
+            <li><strong>Drück ein paarmal auf „Ein Schritt“.</strong> Siehst du beide Hälften des Schritts, das Quadrieren und den Weg an c entlang?</li>
+            <li><strong>Drück auf „Immer weiter“ und zieh dann an c.</strong> Finde einen Weg, der zur Ruhe kommt, einen, der flieht, und einen, der in einer Schleife endet. Such die Schleife in der Nähe der −1.</li>
+            <li><strong>Lass c, wo es ist, und zieh am Start.</strong> Von welchen Orten aus flieht der Weg?</li>
+            <li><strong>Setz den Start auf 0 und c auf −1.</strong> Kannst du mitrechnen?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            With <span class="keep">c = −1</span> it goes like this: 0 squared is 0, minus 1 makes −1. Then −1 squared is 1, minus 1 makes 0. The
+            path is back at its start, and it jumps to and fro forever. Here are three more numbers c for calculating along:
+        </p>
+    </En>
+    <De>
+        <p>
+            Mit <span class="keep">c = −1</span> geht das so: 0 quadriert ist 0, minus 1 ergibt −1. Dann ist −1 quadriert 1, minus 1 ergibt 0.
+            Der Weg ist wieder an seinem Start und springt für immer hin und her. Hier sind noch drei Zahlen c zum Mitrechnen:
+        </p>
+    </De>
+</L>
+<table class="words">
+    <thead>
+        <tr>
+            <th scope="col">c</th>
+            <th scope="col">@Lang.Pick("The path from 0", "Der Weg ab der 0")</th>
+            <th scope="col">@Lang.Pick("What becomes of it", "Was daraus wird")</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><th scope="row">−1</th><td>0, −1, 0, −1&nbsp;…</td><td>@Lang.Pick("a loop", "eine Schleife")</td></tr>
+        <tr><th scope="row">i</th><td>0, i, −1&nbsp;+&nbsp;i, −i, −1&nbsp;+&nbsp;i, −i&nbsp;…</td><td>@Lang.Pick("a loop, after a run-up", "eine Schleife, nach einem Anlauf")</td></tr>
+        <tr><th scope="row">@Lang.Pick("−0.5", "−0,5")</th><td>@Lang.Pick("0, −0.5, −0.25, −0.44, −0.31\u00A0…", "0; −0,5; −0,25; −0,44; −0,31\u00A0…")</td><td>@Lang.Pick("comes to rest at −0.37", "kommt bei −0,37 zur Ruhe")</td></tr>
+        <tr><th scope="row">1</th><td>0, 1, 2, 5, 26, 677&nbsp;…</td><td>@Lang.Pick("flees", "flieht")</td></tr>
+    </tbody>
+</table>
+<L Lang="Lang">
+    <En>
+        <p>
+            How do you know that a path flees and is not only making a long detour? The grey circle with the radius 2 tells you. As long as c
+            itself is not longer than 2, no path that gets beyond this circle ever comes back.
+        </p>
+    </En>
+    <De>
+        <p>
+            Woher weißt du, dass ein Weg flieht und nicht nur einen großen Umweg macht? Das verrät der graue Kreis mit dem Radius 2. Solange c
+            selbst nicht länger als 2 ist, kommt kein Weg zurück, der über diesen Kreis hinausgeht.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("A loop with three stops", "Eine Schleife mit drei Stopps")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            From now on, the path always starts at 0, and only c decides. For <span class="keep">c = −1</span> the loop has two stops. Is there
+            also a c for three?
+        </p>
+        <p>
+            Every c that you try leaves a dot if its path comes to rest or ends in a loop. The dot is yellow for a rest, blue for a loop with
+            two stops, pink for three, and white for more.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ab jetzt startet der Weg immer bei der 0, und nur c entscheidet. Bei <span class="keep">c = −1</span> hat die Schleife zwei Stopps.
+            Gibt es auch ein c für drei?
+        </p>
+        <p>
+            Jedes c, das du ausprobierst, hinterlässt einen Tupfer, wenn sein Weg zur Ruhe kommt oder in einer Schleife endet. Der Tupfer ist
+            gelb, wenn der Weg zur Ruhe kommt, blau bei einer Schleife mit zwei Stopps, rosa bei dreien und weiß bei mehr.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><LoopsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag c from 0 slowly to the left, to −1.</strong> Where does one stop become two?</li>
+            <li><strong>Look for a loop with three stops.</strong> The c for it is above 0, but not as high up as i.</li>
+            <li><strong>Collect as many numbers as you can.</strong> If you get stuck, press “Show me one”.</li>
+        </En>
+        <De>
+            <li><strong>Zieh c von der 0 langsam nach links, bis zur −1.</strong> Wo werden aus einem Stopp zwei?</li>
+            <li><strong>Such eine Schleife mit drei Stopps.</strong> Das c dafür liegt über der 0, aber nicht so weit oben wie i.</li>
+            <li><strong>Sammle so viele Zahlen, wie du kannst.</strong> Wenn du nicht weiterkommst, drück auf „Zeig mir eine“.</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The number of stops in the loop is called the <dfn id="period">period</dfn>. A path that comes to rest has the period 1.
+        </p>
+        <p>
+            If you move c a little, the loop bends, but its period usually stays the same. So the dots of one colour form regions. Between them
+            there are borders, and at a border the period jumps. On the way to −1 this happens at −0.75.
+        </p>
+        <p>
+            Not every c whose path stays has a loop. With <span class="keep">c = −1.9</span> the path does not flee, but even after 10,000 steps no
+            loop can be seen.
+        </p>
+        <p>
+            Do your dots look like the beginning of a map? That is what they are. You will see the whole map in
+            <ChapterLink Lang="Lang" Slug="mandelbrot" />.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die Zahl der Stopps in der Schleife heißt <dfn id="period">Periode</dfn>. Ein Weg, der zur Ruhe kommt, hat die Periode 1.
+        </p>
+        <p>
+            Wenn du c ein wenig bewegst, verbiegt sich die Schleife, aber ihre Periode bleibt meistens gleich. Deshalb bilden die Tupfer einer
+            Farbe Gebiete. Dazwischen liegen Grenzen, und an einer Grenze springt die Periode. Auf dem Weg zur −1 passiert das bei −0,75.
+        </p>
+        <p>
+            Nicht zu jedem c, dessen Weg bleibt, gehört eine Schleife. Mit <span class="keep">c = −1,9</span> flieht der Weg nicht, aber auch
+            nach 10.000 Schritten ist keine Schleife zu erkennen.
+        </p>
+        <p>
+            Sehen deine Tupfer aus wie der Anfang einer Landkarte? Genau das sind sie. Die ganze Karte siehst du in
+            <ChapterLink Lang="Lang" Slug="mandelbrot" />.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>In the first experiment, you put the start on the circle at 60°. In which loop does the path end?</En>
+                <De>Du setzt den Start im ersten Experiment auf den Kreis, nach 60°. In welcher Schleife endet der Weg?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        In the one with 120° and 240° that you already know. From 60° it goes to 120°, then to 240°, and then to 480°, which is 120°
+                        again. The path never comes back to its start at 60°.
+                    </En>
+                    <De>
+                        In der mit 120° und 240°, die du schon kennst. Von 60° geht es nach 120°, dann nach 240° und dann nach 480°, also wieder nach
+                        120°. Zu seinem Start bei 60° kommt der Weg nie zurück.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>A path is at a stop 2.1 away from 0, and c is 2 long. Why can it not come back any more?</En>
+                <De>Ein Weg ist an einem Stopp, der 2,1 von der 0 entfernt ist, und c ist 2 lang. Warum kann er nicht mehr zurückkommen?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        Squaring makes 4.41 out of 2.1. Then c can bring the path closer to 0 by 2 at most, so at least 2.41 is left. That is more than
+                        before. After the next step it is at least 3.8, and after the one after that at least 12.5.
+                    </En>
+                    <De>
+                        Das Quadrieren macht aus 2,1 schon 4,41. Dann kann c den Weg höchstens um 2 näher an die 0 bringen, also bleiben mindestens
+                        2,41. Das ist mehr als vorher. Nach dem nächsten Schritt sind es mindestens 3,8 und nach dem übernächsten mindestens 12,5.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>For <span class="keep">c = 1</span> the path from 0 flees. The number −2 is twice as long. Does the path flee for <span class="keep">c = −2,</span> too?</En>
+                <De>Bei <span class="keep">c = 1</span> flieht der Weg ab der 0. Die Zahl −2 ist doppelt so lang. Flieht der Weg auch bei <span class="keep">c = −2?</span></De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        No. From 0 it goes to −2. Squared, that is 4, minus 2 makes 2. And 2 squared is 4 again, minus 2 makes 2. So the path comes to
+                        rest at 2, exactly on the grey circle. The length of c does not decide alone, its direction counts as well.
+                    </En>
+                    <De>
+                        Nein. Von der 0 geht es zur −2. Quadriert ist das 4, minus 2 ergibt 2. Und 2 quadriert ist wieder 4, minus 2 ergibt 2. Der Weg
+                        kommt also bei der 2 zur Ruhe, genau auf dem grauen Kreis. Die Länge von c entscheidet nicht allein, auch die Richtung zählt.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<p>
+    <L Lang="Lang">
+        <En>The first section is about the rule itself, the second one shows why 2 is the limit. If you don’t like formulas, leave both closed.</En>
+        <De>Im ersten Abschnitt geht es um die Regel selbst, der zweite zeigt, warum 2 die Grenze ist. Wenn du Formeln nicht magst, lass beide zu.</De>
+    </L>
+</p>
+<Fold Title="@Lang.Pick("Square and add", "Quadrieren und addieren")">
+    <math display="block">
+        <mi>z</mi><mo>→</mo><msup><mi>z</mi><mn>2</mn></msup><mo>+</mo><mi>c</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                If z has the two parts x and y, and c has the parts a and b, one step looks like this:
+            </En>
+            <De>
+                Hat z die beiden Teile x und y und c die Teile a und b, dann sieht ein Schritt so aus:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mtable>
+            <mtr><mtd><mi>x</mi><mo>→</mo><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><msup><mi>y</mi><mn>2</mn></msup><mo>+</mo><mi>a</mi></mtd></mtr>
+            <mtr><mtd><mi>y</mi><mo>→</mo><mn>2</mn><mi>x</mi><mi>y</mi><mo>+</mo><mi>b</mi></mtd></mtr>
+        </mtable>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Both lines use the old x and the old y. The minus sign comes from <span class="keep">i · i = −1,</span> as in chapter 3. An
+                example: for <span class="keep">z = 1 + i</span> and <span class="keep">c = −1,</span> the new x is
+                <span class="keep">1 − 1 − 1 = −1,</span> and the new y is <span class="keep">2 + 0 = 2.</span>
+            </En>
+            <De>
+                Beide Zeilen benutzen das alte x und das alte y. Das Minuszeichen kommt von <span class="keep">i · i = −1,</span> wie in Kapitel
+                3. Ein Beispiel: Bei <span class="keep">z = 1 + i</span> und <span class="keep">c = −1</span> ist das neue x gleich
+                <span class="keep">1 − 1 − 1 = −1</span> und das neue y gleich <span class="keep">2 + 0 = 2.</span>
+            </De>
+        </L>
+    </p>
+</Fold>
+<Fold Title="@Lang.Pick("Why 2 is the limit", "Warum 2 die Grenze ist")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                Suppose a stop is further away than 2, by a small bit d. Squaring makes <span class="keep">(2 + d)²</span> out of
+                <span class="keep">2 + d.</span> If c is at most 2 long, it can take away at most 2 of that. So the new distance is at least:
+            </En>
+            <De>
+                Angenommen, ein Stopp ist weiter weg als 2, und zwar um ein kleines Stück d. Das Quadrieren macht aus
+                <span class="keep">2 + d</span> dann <span class="keep">(2 + d)².</span> Ist c höchstens 2 lang, kann es davon höchstens 2
+                wegnehmen. Der neue Abstand ist also mindestens:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msup><mrow><mo stretchy="false">(</mo><mn>2</mn><mo>+</mo><mi>d</mi><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mo>−</mo><mn>2</mn>
+        <mo>=</mo><mn>2</mn><mo>+</mo><mn>4</mn><mi>d</mi><mo>+</mo><msup><mi>d</mi><mn>2</mn></msup>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>The small bit beyond 2 has become more than four times as large. This happens again in every step, and so the path flees.</En>
+            <De>Aus dem kleinen Stück über die 2 hinaus ist mehr als das Vierfache geworden. Das passiert in jedem Schritt wieder, und so flieht der Weg.</De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>If you square again and again, a start inside the unit circle leads to 0, one outside flees, and one on the circle stays on it.</li>
+            <li>If you add c in every step, the path can come to rest, end in a loop, flee, or do none of the three.</li>
+            <li>A path that gets further away than 2 never comes back, as long as c is not longer than 2.</li>
+            <li>
+                Without c, the border between staying and fleeing is a circle. What does it look like with c? For that you colour every start,
+                in <ChapterLink Lang="Lang" Slug="julia" />.
+            </li>
+        </En>
+        <De>
+            <li>Quadrierst du immer wieder, führt ein Start im Einheitskreis zur 0, einer außerhalb flieht, und einer auf dem Kreis bleibt darauf.</li>
+            <li>Kommt in jedem Schritt c dazu, kann der Weg zur Ruhe kommen, in einer Schleife enden, fliehen oder nichts davon tun.</li>
+            <li>Ein Weg, der sich weiter als 2 entfernt, kommt nie zurück, solange c nicht länger als 2 ist.</li>
+            <li>
+                Ohne c ist die Grenze zwischen Bleiben und Fliehen ein Kreis. Wie sieht sie mit c aus? Dafür färbst du jeden Start ein, in
+                <ChapterLink Lang="Lang" Slug="julia" />.
+            </li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="again" />

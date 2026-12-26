@@ -128,6 +128,21 @@ public static class Glossary
             WordDe: "Fraktal",
             TextEn: "A shape that shows new detail however closely you look. Many fractals arise when the same step is repeated again and again.",
             TextDe: "Eine Form, die immer neue Einzelheiten zeigt, egal wie genau du hinsiehst. Viele Fraktale entstehen, wenn derselbe Schritt immer wieder gemacht wird."),
+        new("again", "square",
+            WordEn: "squaring",
+            WordDe: "quadrieren",
+            TextEn: "Multiplying a number by itself: 3 squared is 9, written 3². For a complex number, the length is squared and the direction doubled.",
+            TextDe: "Eine Zahl mit sich selbst multiplizieren: 3 quadriert ist 9, geschrieben 3². Bei einer komplexen Zahl wird die Länge quadriert und die Richtung verdoppelt."),
+        new("again", "chaos",
+            WordEn: "chaos",
+            WordDe: "Chaos",
+            TextEn: "When a strict rule makes every small difference grow. Then nobody can say for long what will happen, although chance plays no part.",
+            TextDe: "Wenn eine strenge Regel jeden kleinen Unterschied wachsen lässt. Dann kann niemand lange vorhersagen, was passiert, obwohl kein Zufall im Spiel ist."),
+        new("again", "period",
+            WordEn: "period",
+            WordDe: "Periode",
+            TextEn: "The number of stops in a loop. If a path jumps to and fro between two places, its period is 2. If it comes to rest, it is 1.",
+            TextDe: "Die Zahl der Stopps in einer Schleife. Springt ein Weg zwischen zwei Orten hin und her, ist seine Periode 2. Kommt er zur Ruhe, ist sie 1."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

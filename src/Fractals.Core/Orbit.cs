@@ -8,6 +8,13 @@ public static class Orbit
     // So many steps an orbit gets to come close to its circle. Enough for c = 0.25, where it creeps towards 0.5.
     private const int StepsToSettle = 10_000;
 
+    // The square of a distance from 0. For every rule and every c that the pictures use, an orbit out there flees.
+    private const double FarOutside = 1e6;
+
+    // An orbit that has reached its circle repeats up to rounding errors. One that still moves by more is on its way.
+    private const double Settled = 1e-12;
+    private const double NearlyTheSame = 0.05;
+
     /// <summary>The first points of an orbit.</summary>
     /// <param name="family">The rule.</param>
     /// <param name="start">The first point.</param>
@@ -29,40 +36,60 @@ public static class Orbit
 
     /// <summary>
     /// How many points the circle has in which an orbit ends: 1 if it comes to rest, 2 if it jumps back and forth, and so on.
-    /// Null if it flees or never repeats.
+    /// Null if it flees or never repeats. The parameters are those of <see cref="Circle"/>.
+    /// </summary>
+    public static int? CircleLength(Family family, Complex start, Complex c, int longest = 64, double tolerance = 1e-6) =>
+        Circle(family, start, c, longest, tolerance)?.Length;
+
+    /// <summary>
+    /// The points of the circle in which an orbit ends, in the order in which it visits them: one if it comes to rest, two if it
+    /// jumps back and forth, and so on. Null if it flees, or if no circle can be seen after 10,000 steps.
     /// </summary>
     /// <param name="family">The rule.</param>
     /// <param name="start">The first point.</param>
     /// <param name="c">The number that is added in every step.</param>
     /// <param name="longest">Longer circles are not found.</param>
-    /// <param name="tolerance">
-    /// Two points closer than this count as the same. Exactly where one circle turns into another, for example at c = -0.75, an
-    /// orbit needs so long to settle that the answer can be either of the two.
-    /// </param>
-    public static int? CircleLength(Family family, Complex start, Complex c, int longest = 64, double tolerance = 1e-6)
+    /// <param name="tolerance">Two points closer than this count as the same.</param>
+    public static Complex[]? Circle(Family family, Complex start, Complex c, int longest = 64, double tolerance = 1e-6)
     {
-        Complex settled = start;
+        (double x, double y) = (start.Real, start.Imaginary);
         for (int i = 0; i < StepsToSettle; i++)
         {
-            settled = family.Next(settled, c);
-        }
+            (x, y) = family.Next(x, y, c.Real, c.Imaginary);
 
-        // An orbit that flees has overflowed by now.
-        if (!Complex.IsFinite(settled))
-        {
-            return null;
-        }
-
-        Complex z = settled;
-        for (int length = 1; length <= longest; length++)
-        {
-            z = family.Next(z, c);
-            if (Complex.Abs(z - settled) < tolerance)
+            // Far outside, nothing comes back.
+            if (!(x * x + y * y < FarOutside))
             {
-                return length;
+                return null;
             }
         }
 
-        return null;
+        List<Complex> stops = [new(x, y)];
+        while (true)
+        {
+            Complex next = family.Next(stops[^1], c);
+            double difference = (next - stops[0]).Magnitude;
+            if (difference < tolerance)
+            {
+                return difference < Settled ? [.. stops] : Shorten(stops);
+            }
+
+            if (stops.Count == longest)
+            {
+                return null;
+            }
+
+            stops.Add(next);
+        }
+    }
+
+    // Where one circle turns into another, an orbit approaches its end so slowly that 10,000 steps are not enough: at c = -0.75 it
+    // still jumps back and forth around the point where it will come to rest. Its stops nearly coincide. So the shortest circle
+    // counts that fits at every stop.
+    private static Complex[] Shorten(List<Complex> stops)
+    {
+        int length = Enumerable.Range(1, stops.Count).First(length => stops.Count % length == 0
+            && stops.Select((stop, i) => (stops[(i + length) % stops.Count] - stop).Magnitude).All(distance => distance < NearlyTheSame));
+        return [.. stops.Take(length)];
     }
 }
