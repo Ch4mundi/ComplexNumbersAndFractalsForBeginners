@@ -49,6 +49,13 @@ public static class LangExtensions
     public static string Count(this Lang lang, long value) => lang.Format(value, Math.Abs(value) < 10_000 ? "0" : "N0");
 
     /// <summary>
+    /// Writes how often something is done or fits: "10.7 times", in German "10,7-mal". It always stays on one line: a browser would
+    /// tear it apart after the hyphen, and an invisible character prevents that.
+    /// </summary>
+    public static string Times(this Lang lang, double value) =>
+        lang.Pick($"{lang.Format(value, "0.##")}\u00A0times", $"{lang.Format(value, "0.##")}-\u2060mal");
+
+    /// <summary>
     /// Writes a measured or estimated number with two digits: 0.071, 1.7, 15, 640. More would only look precise.
     /// </summary>
     public static string Rough(this Lang lang, double value)

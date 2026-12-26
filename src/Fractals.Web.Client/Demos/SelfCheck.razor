@@ -235,8 +235,9 @@
     private async Task<(bool, string)> CheckPlane()
     {
         _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-4, -3, 4, 3), Lang.Pick(
-            "A plane with a grid. Two arrows of the same length begin at 0, with a quarter turn between them.",
-            "Eine Ebene mit einem Gitter. Zwei gleich lange Pfeile beginnen bei 0, dazwischen liegt eine Vierteldrehung.")));
+            "A plane with a grid. Two arrows of the same length begin at 0, with a quarter turn between them. At the lower right, there is a triangle of dots.",
+            "Eine Ebene mit einem Gitter. Zwei gleich lange Pfeile beginnen bei 0, dazwischen liegt eine Vierteldrehung. Rechts unten steht ein Dreieck aus Tupfern.")));
+        DrawTriangle(_plane);
         Draw();
         _plane.AddHandle("z", _z, Colour.Arrow1, Track.Free(snap: 0.01), z =>
         {
@@ -245,7 +246,17 @@
             StateHasChanged();
         });
 
-        return (_plane.IsDrawn(), Lang.Pick("Two arrows, at the end of the page.", "Zwei Pfeile, am Ende der Seite."));
+        return (_plane.IsDrawn(), Lang.Pick("Two arrows and 5000 dots, at the end of the page.", "Zwei Pfeile und 5000 Tupfer, am Ende der Seite."));
+    }
+
+    private static void DrawTriangle(Plane plane)
+    {
+        const int Dots = 5000;
+        Complex corner = new(2.5, -2.7);
+        Jumps jumps = Corners.DrawLots();
+        var places = new Complex[Dots];
+        jumps.Follow(Corners.Copies, Corners.All[0], places);
+        plane.DrawDots("triangle", places.Select(place => place / 2 + corner).ToArray(), jumps.FirstLots(Dots), 1.25, Growth.Colours);
     }
 
     private void Draw()

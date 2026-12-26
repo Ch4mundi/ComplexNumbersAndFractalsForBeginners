@@ -1,0 +1,494 @@
+@page "/{LangCode:regex(^(en|de)$)}/copies"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Copies of copies", "Kopien von Kopien")"
+          Description="@Lang.Pick(
+              "How do a snowflake, a dragon and a fern grow out of a few smaller copies of themselves? And how long is a coast? With four experiments.",
+              "Wie wachsen eine Schneeflocke, ein Drache und ein Farn aus ein paar kleineren Kopien ihrer selbst? Und wie lang ist eine Küste? Mit vier Experimenten.")" />
+
+<h1>@Lang.Pick("Copies of copies", "Kopien von Kopien")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Look closely at the leaf of a fern. Smaller leaves grow on both sides of its stem, and each of them looks almost like the whole
+            leaf, only turned and shrunk. On these there are smaller ones again.
+        </p>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="multiplying" /> you turned and shrank a single arrow. Now you do it with whole pictures, again
+            and again. All it takes is a few numbers.
+        </p>
+    </En>
+    <De>
+        <p>
+            Schau dir das Blatt eines Farns genau an. Links und rechts an seinem Stängel wachsen kleinere Blätter, und jedes davon sieht fast
+            aus wie das ganze Blatt, nur gedreht und verkleinert. An diesen sitzen wieder kleinere.
+        </p>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="multiplying" /> hast du einen einzelnen Pfeil gedreht und verkleinert. Jetzt machst du das mit
+            ganzen Bildern, immer wieder. Dafür reichen ein paar Zahlen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Line by line", "Strich für Strich")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            You need a line and a rule. The rule here is: put four shorter lines in the place of the line, so that a tooth stands in the
+            middle. Then do the same with each of the four, and so on.
+        </p>
+    </En>
+    <De>
+        <p>
+            Du brauchst einen Strich und eine Regel. Hier heißt sie: Setz an die Stelle des Strichs vier kürzere, sodass in der Mitte eine
+            Zacke steht. Dann machst du mit jedem der vier dasselbe, und so weiter.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><LinesDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Next step” three times.</strong> How many lines are there now? How many will there be after the fourth step?</li>
+            <li><strong>Press “Keep going”, and then drag the white ring at the tip.</strong> Which teeth change?</li>
+            <li><strong>Choose “Two lines” and press “Keep going”.</strong> What do you see in the picture?</li>
+        </En>
+        <De>
+            <li><strong>Drück dreimal auf „Nächster Schritt“.</strong> Wie viele Striche sind es jetzt? Wie viele werden es nach dem vierten Schritt sein?</li>
+            <li><strong>Drück auf „Immer weiter“ und zieh dann den weißen Ring an der Spitze.</strong> Welche Zacken ändern sich?</li>
+            <li><strong>Wähl „Zwei Striche“ und drück auf „Immer weiter“.</strong> Was siehst du in dem Bild?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The mathematician Helge von Koch described the line with the teeth in 1904. Three of them around a triangle make the
+            <strong>Koch snowflake</strong>. The picture made of two lines is called the <strong>dragon curve</strong>.
+        </p>
+        <p>
+            Look at the colours: each one is a smaller copy of the whole picture. The first step makes a few lines out of one, and from then
+            on the same happens to each of them as to the first. Something that consists of smaller copies of itself is called
+            <dfn id="self-similar">self-similar</dfn>.
+        </p>
+        <p>
+            You already know how to calculate such a copy. With two lines, the tip is the number <span class="keep">0.5 + 0.5i.</span> Its arrow
+            points to 45° and is about 0.71 long. So the yellow half is the whole dragon times <span class="keep">0.5 + 0.5i:</span> turned by
+            45° and shrunk. The blue half is the dragon times another number, and it is also moved. To move means to add.
+        </p>
+    </En>
+    <De>
+        <p>
+            Der Mathematiker Helge von Koch hat den Strich mit den Zacken 1904 beschrieben. Drei davon rund um ein Dreieck ergeben die
+            <strong>Koch-Schneeflocke</strong>. Das Bild aus zwei Strichen heißt <strong>Drachenkurve</strong>.
+        </p>
+        <p>
+            Achte auf die Farben: Jede ist eine kleinere Kopie des ganzen Bilds. Der erste Schritt macht aus einem Strich ein paar neue, und
+            von da an passiert mit jedem davon dasselbe wie mit dem ersten. Was aus kleineren Kopien seiner selbst besteht, heißt
+            <dfn id="self-similar">selbstähnlich</dfn>.
+        </p>
+        <p>
+            Wie man so eine Kopie ausrechnet, weißt du schon. Bei zwei Strichen ist die Spitze die Zahl <span class="keep">0,5 + 0,5i.</span> Ihr
+            Pfeil zeigt nach 45° und ist ungefähr 0,71 lang. Also ist die gelbe Hälfte der ganze Drache mal
+            <span class="keep">0,5 + 0,5i:</span> um 45° gedreht und verkleinert. Die blaue Hälfte ist der Drache mal einer anderen Zahl und
+            außerdem verschoben. Verschieben heißt Addieren.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("A point that jumps", "Ein Punkt, der springt")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Such pictures can also be made by chance. There are three corners, A, B and C, and a point that starts somewhere between them.
+            One of the corners is drawn by lot, and the point jumps halfway to it. Where it lands, it leaves a dot. Then the next lot is
+            drawn.
+        </p>
+    </En>
+    <De>
+        <p>
+            Solche Bilder können auch durch Zufall entstehen. Es gibt drei Ecken, A, B und C, und einen Punkt, der irgendwo dazwischen
+            startet. Eine der Ecken wird gelost, und der Punkt springt den halben Weg dorthin. Wo er landet, hinterlässt er einen Tupfer.
+            Dann wird wieder gelost.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><TriangleDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “One jump” a few times.</strong> What do you think 20,000 dots will look like?</li>
+            <li><strong>Press “Keep going”.</strong> Were you right?</li>
+            <li><strong>Now drag the start to another place.</strong> What changes, and what stays?</li>
+        </En>
+        <De>
+            <li><strong>Drück ein paarmal auf „Ein Sprung“.</strong> Was glaubst du, wie 20.000 Tupfer aussehen werden?</li>
+            <li><strong>Drück auf „Immer weiter“.</strong> Hattest du recht?</li>
+            <li><strong>Zieh jetzt den Start an einen anderen Ort.</strong> Was ändert sich, und was bleibt?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            This is the <strong>Sierpinski triangle</strong>. Chance only decides which corner comes next. The rest is a strict rule: going
+            halfway to A shrinks the whole triangle to half its size, into the corner A. So the picture consists of three copies, one for
+            each corner.
+        </p>
+        <p>
+            The start is soon forgotten. Two points that follow the same lots halve their distance with each jump. After ten jumps, less
+            than a thousandth of it is left. The rule decides what the picture looks like, and not the start.
+        </p>
+    </En>
+    <De>
+        <p>
+            Das ist das <strong>Sierpinski-Dreieck</strong>. Der Zufall entscheidet nur, welche Ecke als nächste drankommt. Der Rest ist eine
+            strenge Regel: Der halbe Weg zu A verkleinert das ganze Dreieck auf die Hälfte, hinein in die Ecke A. Also besteht das Bild aus
+            drei Kopien, einer für jede Ecke.
+        </p>
+        <p>
+            Der Start ist bald vergessen. Zwei Punkte, die denselben Losen folgen, halbieren mit jedem Sprung ihren Abstand. Nach zehn
+            Sprüngen ist weniger als ein Tausendstel davon übrig. Wie das Bild aussieht, entscheidet die Regel und nicht der Start.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("A fern out of four copies", "Ein Farn aus vier Kopien")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            With four other copies, the same game draws a fern. Blue and pink are its two lowest leaves. White is the whole fern, squashed so
+            flat that only a piece of stem is left. And yellow is all the rest: the whole fern again, a little smaller and turned a little.
+        </p>
+        <p>
+            The yellow copy is made by a complex number w. The white ring at the second piece of the stem changes it.
+        </p>
+    </En>
+    <De>
+        <p>
+            Mit vier anderen Kopien zeichnet dasselbe Spiel einen Farn. Blau und Rosa sind seine zwei untersten Blätter. Weiß ist der ganze
+            Farn, so flach zusammengedrückt, dass nur ein Stück Stängel übrig bleibt. Und Gelb ist der ganze Rest: noch einmal der ganze
+            Farn, ein wenig kleiner und ein wenig gedreht.
+        </p>
+        <p>
+            Die gelbe Kopie macht eine komplexe Zahl w. Der weiße Ring am zweiten Stück des Stängels verändert sie.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><FernDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Let it grow”.</strong> After how many dots do you recognise the fern?</li>
+            <li><strong>Drag the ring a little to the left, and then a little to the right.</strong> How far up does the fern notice it?</li>
+            <li><strong>Drag it further and further around to one side.</strong> Where have you seen the shape of this stem before?</li>
+        </En>
+        <De>
+            <li><strong>Drück auf „Wachsen lassen“.</strong> Nach wie vielen Tupfern erkennst du den Farn?</li>
+            <li><strong>Zieh den Ring ein wenig nach links und dann ein wenig nach rechts.</strong> Bis wie weit oben merkt der Farn etwas davon?</li>
+            <li><strong>Zieh ihn immer weiter zu einer Seite herum.</strong> Wo hast du die Form dieses Stängels schon einmal gesehen?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            It is a spiral, as in chapter 3. Each piece of the stem is the one before it times w. In chapter 3, all the arrows began at 0.
+            Here they stand one after the other, as in <ChapterLink Lang="Lang" Slug="plane" />, where you added arrows.
+        </p>
+        <p>
+            The four copies come from the mathematician Michael Barnsley. They need two dozen numbers, and that is the whole building plan
+            of this fern.
+        </p>
+    </En>
+    <De>
+        <p>
+            Er ist eine Spirale wie in Kapitel 3. Jedes Stück des Stängels ist das davor mal w. In Kapitel 3 begannen alle Pfeile bei der 0.
+            Hier stehen sie hintereinander, wie in <ChapterLink Lang="Lang" Slug="plane" />, wo du Pfeile addiert hast.
+        </p>
+        <p>
+            Die vier Kopien stammen vom Mathematiker Michael Barnsley. Sie brauchen zwei Dutzend Zahlen, und das ist der ganze Bauplan
+            dieses Farns.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("How long is a coast?", "Wie lang ist eine Küste?")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Imagine an island in the shape of the snowflake, 81 km from corner to corner. You measure its coast with a ruler that you put
+            down from point to point along the shore. Then you do it again with a shorter one.
+        </p>
+    </En>
+    <De>
+        <p>
+            Stell dir eine Insel in Form der Schneeflocke vor, 81 km von Ecke zu Ecke. Du misst ihre Küste mit einem Lineal, das du am Ufer
+            entlang von Punkt zu Punkt anlegst. Danach misst du noch einmal, mit einem kürzeren.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><CoastDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Make the ruler shorter, step by step.</strong> What happens to the length of the coast?</li>
+            <li><strong>Choose the round island and do the same.</strong> What is different now?</li>
+        </En>
+        <De>
+            <li><strong>Mach das Lineal Schritt für Schritt kürzer.</strong> Was passiert mit der Länge der Küste?</li>
+            <li><strong>Wähl die runde Insel und mach dasselbe.</strong> Was ist jetzt anders?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The length of the round coast settles at 293.8 km. That of the snowflake never settles. A shorter ruler also follows the smaller
+            bays, and there are always smaller ones. So this coast grows beyond every limit, and “how long?” has no answer.
+        </p>
+        <p>
+            Another question has one: how much more often does a ruler fit if it is only a third as long? For comparison, the table also shows
+            an area that is covered with tiles, once with large ones and once with tiles a third as wide.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die Länge der runden Küste pendelt sich bei 293,8 km ein. Die der Schneeflocke nie. Ein kürzeres Lineal folgt auch den kleineren
+            Buchten, und es gibt immer noch kleinere. Also wächst diese Küste über jede Grenze, und „wie lang?“ hat keine Antwort.
+        </p>
+        <p>
+            Auf eine andere Frage gibt es eine: Wie viel öfter passt ein Lineal, wenn es nur ein Drittel so lang ist? Zum Vergleich steht in
+            der Tabelle auch eine Fläche, die mit Kacheln belegt wird, einmal mit großen und einmal mit solchen, die ein Drittel so breit sind.
+        </p>
+    </De>
+</L>
+<table>
+    <thead>
+        <tr>
+            <th scope="col">@Lang.Pick("What is measured", "Was gemessen wird")</th>
+            <th scope="col">@Lang.Pick("Fits more often", "Passt öfter")</th>
+            <th scope="col">Dimension</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><th scope="row">@Lang.Pick("A line", "Eine Linie")</th><td>@Lang.Pick("3 times", "3-mal")</td><td>1</td></tr>
+        <tr><th scope="row">@Lang.Pick("The snowflake coast", "Die Schneeflockenküste")</th><td>@Lang.Pick("4 times", "4-mal")</td><td>@Lang.Pick("1.26", "1,26")</td></tr>
+        <tr><th scope="row">@Lang.Pick("An area", "Eine Fläche")</th><td>@Lang.Pick("9 times", "9-mal")</td><td>2</td></tr>
+    </tbody>
+</table>
+<L Lang="Lang">
+    <En>
+        <p>
+            The last column comes from powers of 3, as in chapter 3: <span class="keep">3 = 3¹</span> and <span class="keep">9 = 3².</span> The small
+            number is called the <dfn id="dimension">dimension</dfn>. For 4 it lies in between, at about 1.26. So this coast is more than a
+            line and less than an area.
+        </p>
+        <p>
+            Shapes that show new detail however closely you look are called <dfn id="fractal">fractals</dfn>. Benoît Mandelbrot chose the word
+            in 1975, after the Latin word for “broken”. In 1967 he had asked how long the coast of Britain is. For its west coast he gave the
+            dimension 1.25, nearly the same as for the snowflake.
+        </p>
+    </En>
+    <De>
+        <p>
+            Hinter der letzten Spalte stecken Potenzen von 3, wie in Kapitel 3: <span class="keep">3 = 3¹</span> und
+            <span class="keep">9 = 3².</span> Die kleine Zahl heißt <dfn id="dimension">Dimension</dfn>. Bei der 4 liegt sie dazwischen, bei
+            ungefähr 1,26. Diese Küste ist also mehr als eine Linie und weniger als eine Fläche.
+        </p>
+        <p>
+            Formen, die immer neue Einzelheiten zeigen, egal wie genau du hinsiehst, heißen <dfn id="fractal">Fraktale</dfn>. Benoît
+            Mandelbrot hat das Wort 1975 gewählt, nach dem lateinischen Wort für „gebrochen“. Schon 1967 hatte er gefragt, wie lang die Küste
+            Großbritanniens ist. Für die Westküste nannte er die Dimension 1,25, fast dieselbe wie bei der Schneeflocke.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>In the triangle there is a large hole in the middle. Why does no jump ever lead into it, wherever in the triangle the point is?</En>
+                <De>Im Dreieck ist in der Mitte ein großes Loch. Warum führt kein Sprung hinein, egal wo im Dreieck der Punkt gerade ist?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        Halfway to A always leads into the lower left triangle, halfway to B into the upper one, and halfway to C into the lower
+                        right one. Each of them is half as large as the whole, and the hole lies between them. A dot can only be there if the
+                        start itself lies in the hole.
+                    </En>
+                    <De>
+                        Der halbe Weg zu A führt immer in das Dreieck links unten, der zu B in das obere und der zu C in das rechts unten. Jedes
+                        davon ist halb so groß wie das ganze, und das Loch liegt dazwischen. Dort kann nur der Start selbst liegen.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>The Sierpinski triangle consists of three copies, each half as large. Is its dimension more or less than that of the snowflake coast?</En>
+                <De>Das Sierpinski-Dreieck besteht aus drei Kopien, jede halb so groß. Ist seine Dimension größer oder kleiner als die der Schneeflockenküste?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <L Lang="Lang">
+                <En>
+                    <p>
+                        Larger, about 1.58. This time everything is half as large, so powers of 2 count. A line needs two copies of half its
+                        length, and <span class="keep">2 = 2¹.</span> A square needs four, and <span class="keep">4 = 2².</span>
+                    </p>
+                    <p>
+                        The triangle needs three, so its dimension also lies between 1 and 2. The formula below gives the exact number.
+                    </p>
+                </En>
+                <De>
+                    <p>
+                        Größer, ungefähr 1,58. Diesmal ist alles halb so groß, also zählen Potenzen von 2. Eine Linie braucht zwei Kopien von
+                        halber Länge, und <span class="keep">2 = 2¹.</span> Ein Quadrat braucht vier, und <span class="keep">4 = 2².</span>
+                    </p>
+                    <p>
+                        Das Dreieck braucht drei, also liegt auch seine Dimension zwischen 1 und 2. Die Formel weiter unten liefert die genaue
+                        Zahl.
+                    </p>
+                </De>
+            </L>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>The coast of the snowflake island grows beyond every limit. Does the area of the island do so, too?</En>
+                <De>Die Küste der Schneeflockeninsel wächst über jede Grenze. Gilt das auch für die Fläche der Insel?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        No. However many teeth it gets, the island always fits into the round one, because both go through the same corners. So a
+                        limited area can have a coast without a limit.
+                    </En>
+                    <De>
+                        Nein. Egal wie viele Zacken sie bekommt, die Insel passt immer in die runde hinein, denn beide gehen durch dieselben Ecken.
+                        Eine begrenzte Fläche kann also eine grenzenlos lange Küste haben.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<p>
+    <L Lang="Lang">
+        <En>One formula makes the copies, the other one measures them. If you don’t like formulas, leave both sections closed.</En>
+        <De>Eine Formel macht die Kopien, die andere misst sie. Wenn du Formeln nicht magst, lass beide Abschnitte zu.</De>
+    </L>
+</p>
+<Fold Title="@Lang.Pick("A copy", "Eine Kopie")">
+    <p>
+        <L Lang="Lang">
+            <En>Each place z of the picture moves to another place:</En>
+            <De>Jeder Ort z des Bilds wandert an einen anderen:</De>
+        </L>
+    </p>
+    <math display="block">
+        <mi>z</mi><mo>→</mo><mi>w</mi><mo>·</mo><mi>z</mi><mo>+</mo><mi>b</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The number w turns and shrinks, and b moves. If w is shorter than 1, the copy is smaller than the picture. For halfway to A, w
+                is 0.5 and b is half of A. For the yellow copy of the fern, w is <span class="keep">0.85 − 0.04i</span> and b is 1.6i.
+            </En>
+            <De>
+                Die Zahl w dreht und verkleinert, und b verschiebt. Ist w kürzer als 1, dann ist die Kopie kleiner als das Bild. Beim halben Weg
+                zu A ist w gleich 0,5 und b die Hälfte von A. Bei der gelben Kopie des Farns ist w gleich
+                <span class="keep">0,85 − 0,04i</span> und b gleich 1,6i.
+            </De>
+        </L>
+    </p>
+    <p>
+        <L Lang="Lang">
+            <En>
+                A multiplication cannot squash anything or turn it over like a page. The two leaves and the stem need both, so their rules have
+                one more part.
+            </En>
+            <De>
+                Eine Multiplikation kann nichts zusammendrücken und nichts umklappen wie eine Buchseite. Für die beiden Blätter und den Stängel
+                braucht es das, deshalb haben ihre Regeln einen Teil mehr.
+            </De>
+        </L>
+    </p>
+</Fold>
+<Fold Title="@Lang.Pick("The dimension", "Die Dimension")">
+    <p>
+        <L Lang="Lang">
+            <En>If a shape consists of N copies, each of them s times smaller than the whole, then its dimension D is the number for which:</En>
+            <De>Besteht eine Form aus N Kopien, von denen jede s-mal kleiner ist als das Ganze, dann ist ihre Dimension D die Zahl, für die gilt:</De>
+        </L>
+    </p>
+    <math display="block">
+        <msup><mi>s</mi><mi>D</mi></msup><mo>=</mo><mi>N</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>A calculator finds it with logarithms:</En>
+            <De>Ein Taschenrechner findet sie mit Logarithmen:</De>
+        </L>
+    </p>
+    <math display="block">
+        <mi>D</mi><mo>=</mo><mfrac>
+            <mrow><mi>log</mi><mspace width="0.17em" /><mi>N</mi></mrow>
+            <mrow><mi>log</mi><mspace width="0.17em" /><mi>s</mi></mrow>
+        </mfrac>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                For the snowflake coast that is <span class="keep">log 4 / log 3,</span> about 1.262, and for the triangle
+                <span class="keep">log 3 / log 2,</span> about 1.585.
+            </En>
+            <De>
+                Bei der Schneeflockenküste ist das <span class="keep">log 4 / log 3,</span> ungefähr 1,262, und beim Dreieck
+                <span class="keep">log 3 / log 2,</span> ungefähr 1,585.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>To turn, shrink and move a whole picture takes one multiplication and one addition.</li>
+            <li>A few such copies, repeated again and again, make a fractal. The rule decides what it looks like, and not the start.</li>
+            <li>The coast of a fractal island has no length, but a dimension, and that can lie between 1 and 2.</li>
+            <li>
+                So far, each copy has turned and shrunk everything in the same way. What if each number is multiplied by itself instead, again
+                and again? You will see that in <ChapterLink Lang="Lang" Slug="again" />.
+            </li>
+        </En>
+        <De>
+            <li>Ein ganzes Bild drehen, verkleinern und verschieben: Dafür reichen eine Multiplikation und eine Addition.</li>
+            <li>Ein paar solche Kopien, immer wieder gemacht, ergeben ein Fraktal. Wie es aussieht, entscheidet die Regel und nicht der Start.</li>
+            <li>Die Küste einer fraktalen Insel hat keine Länge, aber eine Dimension, und die kann zwischen 1 und 2 liegen.</li>
+            <li>
+                Bis jetzt hat jede Kopie alles auf dieselbe Art gedreht und verkleinert. Was ist, wenn stattdessen jede Zahl mit sich selbst
+                multipliziert wird, immer wieder? Das siehst du in <ChapterLink Lang="Lang" Slug="again" />.
+            </li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="copies" />

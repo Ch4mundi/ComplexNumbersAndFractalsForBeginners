@@ -1,0 +1,142 @@
+@* "A point that jumps": halfway to a corner that is drawn by lot. The start can be dragged afterwards: it is soon forgotten. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="triangle" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: a point that jumps", "Experiment: Ein Punkt, der springt")">
+    <div id="@PlaneId" class="plane" style="--shape: 1.2"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Jumps", "Sprünge")</dt><dd>@Lang.Count(_isLast ? _count : _shown)</dd></div>
+        <div style="--station: var(--chalk)"><dt>Start</dt><dd>@PlaneNumber.Write(Lang, _start)</dd></div>
+    </dl>
+
+    <div class="presets">
+        <button type="button" disabled="@(_count >= Corners.Most)" @onclick="JumpOnce">@Lang.Pick("One jump", "Ein Sprung")</button>
+        <button type="button" disabled="@(_count >= Corners.Most)" @onclick="KeepGoing">@Lang.Pick("Keep going", "Immer weiter")</button>
+        <button type="button" class="quiet" @onclick="StartAgain">@Lang.Pick("Start again", "Von vorn")</button>
+    </div>
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@Corners.Sentence(Lang, _count, _count == 0 ? 0 : _jumps.Lots[_count - 1], _isLast)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "triangle-plane";
+    private const int Remembered = 6; // so many jumps from the start stay visible as a path
+
+    private readonly Complex[] _places = new Complex[Corners.Most];
+    private Jumps _jumps = Corners.DrawLots();
+    private Complex _start = Corners.Start;
+    private int _count;  // how many jumps the point has done
+    private int _shown;  // how many of them can be seen, fewer while it is jumping
+    private bool _isLast; // whether the last jump is shown as an arrow
+    private bool _isReady;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-1.25, -0.2, 1.25, 1.95), Lang.Pick(
+            "Three corners, A on the left, B at the top and C on the right. A point jumps between them and leaves a dot wherever it lands. Many dots make a triangle of smaller triangles with holes between them.",
+            "Drei Ecken, A links, B oben und C rechts. Ein Punkt springt zwischen ihnen umher und lässt überall, wo er landet, einen Tupfer zurück. Viele Tupfer ergeben ein Dreieck aus kleineren Dreiecken mit Löchern dazwischen."),
+            Grid.None));
+        Follow();
+        Draw(0);
+        _plane.AddHandle("Start", _start, Colour.Chalk, Corners.TrackOfTheStart, place =>
+        {
+            _motion?.Finish();
+            _start = place;
+            Follow();
+            Draw(_count);
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Follow() => _jumps.Follow(Corners.Copies, _start, _places);
+
+    private void StartAgain()
+    {
+        _motion?.Stop();
+        _jumps = Corners.DrawLots();
+        (_count, _isLast) = (0, false);
+        Follow();
+        Draw(0);
+    }
+
+    private void JumpOnce()
+    {
+        _motion?.Finish();
+        _count++;
+        _isLast = true;
+        _motion?.Run(0.5, share => Draw(_count - 1, share));
+    }
+
+    private void KeepGoing()
+    {
+        _motion?.Finish();
+        int before = _count;
+        (_count, _isLast) = (Corners.Most, false);
+        // The first jumps one by one, and then more and more at once.
+        _motion?.Run(9, share =>
+        {
+            Draw(before + (int)((_count - before) * Math.Pow(share, 4)));
+            StateHasChanged();
+        });
+    }
+
+    // The dots after so many jumps, and if there is a share, how far the next jump has come.
+    private void Draw(int jumps, double share = 0)
+    {
+        if (share == 1)
+        {
+            jumps++;
+        }
+
+        _shown = jumps;
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawDots("dots", _places.AsSpan(0, jumps), _jumps.FirstLots(jumps), 1.25, Growth.Colours);
+        _plane.DrawPath("first jumps", new[] { _start }.Concat(_places.Take(Math.Min(jumps, Remembered))).ToArray(), Colour.ChalkSoft, PathStyle.LineAndDots, thickness: 1.5);
+        for (int corner = 0; corner < Corners.All.Count; corner++)
+        {
+            _plane.DrawLabel($"corner {corner}", Corners.All[corner], Corners.Name(corner), Growth.Colours[corner]);
+        }
+
+        _plane.Remove("jump");
+        _plane.Remove("other half");
+        if (_isLast)
+        {
+            int last = _count - 1;
+            Complex from = last == 0 ? _start : _places[last - 1];
+            Complex to = _places[last];
+            byte lot = _jumps.Lots[last];
+            _plane.DrawArrow("other half", to, Corners.All[lot], Growth.Colours[lot], isFaint: true);
+            _plane.DrawArrow("jump", from, from + (jumps == _count ? 1 : share) * (to - from), Growth.Colours[lot]);
+        }
+
+        _plane.DrawLabel("start", _start, "Start", Colour.Chalk);
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

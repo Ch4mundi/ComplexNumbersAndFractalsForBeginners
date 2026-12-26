@@ -40,11 +40,11 @@ const FARTHEST = 1e6; // pixels. The canvas cannot draw lines to places that are
 const planes = new Map(); // element id -> Plane
 
 /** The part from xMin to xMax and from yMin to yMax is always visible, and usually there is more to see on two sides. */
-export function create(id, description, locale, xMin, yMin, xMax, yMax, isLine) {
+export function create(id, description, locale, xMin, yMin, xMax, yMax, grid) {
     dispose(id);
     const element = document.getElementById(id);
     if (element) { // it is gone if the visitor left the page while this file was loading
-        planes.set(id, new Plane(element, { description, locale, xMin, yMin, xMax, yMax, isLine }));
+        planes.set(id, new Plane(element, { description, locale, xMin, yMin, xMax, yMax, grid }));
     }
 }
 
@@ -55,6 +55,11 @@ export function updateArrow(id, name, fromX, fromY, toX, toY, colour, label, isF
 /** "points" are x, y, x, y, ... */
 export function updatePath(id, name, points, colour, hasLine, hasDots, thickness) {
     planes.get(id)?.set(name, { kind: 'path', points: points.slice(), colour, hasLine, hasDots, thickness });
+}
+
+/** "points" as above, for each point the number of its colour, and the width of a dot in pixels. */
+export function updateDots(id, name, points, kinds, colours, size) {
+    planes.get(id)?.set(name, { kind: 'dots', points: points.slice(), kinds: kinds.slice(), colours, colour: colours[0], size });
 }
 
 export function updateShape(id, name, corners, colour) {
@@ -78,9 +83,14 @@ export function remove(id, name) {
     planes.get(id)?.remove(name);
 }
 
-/** Only the number line, or the grid with both axes. */
-export function showOnlyLine(id, isLine) {
-    planes.get(id)?.showOnlyLine(isLine);
+/** Another part that is always visible. */
+export function show(id, xMin, yMin, xMax, yMax) {
+    planes.get(id)?.show({ xMin, yMin, xMax, yMax });
+}
+
+/** "plane" for the grid with both axes, "line" for the number line alone, or "none". */
+export function showGrid(id, grid) {
+    planes.get(id)?.showGrid(grid);
 }
 
 export function showUnitCircle(id, isShown) {
@@ -123,6 +133,8 @@ class Plane {
     #hasUnitCircle = false;
     #canvas = document.createElement('canvas');
     #context = this.#canvas.getContext('2d');
+    #layer = document.createElement('canvas'); // for many dots
+    #dots = null; // its pixels
     #colours = new Map(); // CSS variable -> value. Reading it from the page is slow
     #frame = 0; // the number of the next frame if one has been requested, and BUSY while it is made
     #resizeObserver;
@@ -164,8 +176,13 @@ class Plane {
         this.#request();
     }
 
-    showOnlyLine(isLine) {
-        this.#options.isLine = isLine;
+    show(area) {
+        Object.assign(this.#options, area);
+        this.#request();
+    }
+
+    showGrid(grid) {
+        this.#options.grid = grid;
         this.#request();
     }
 
@@ -235,8 +252,7 @@ class Plane {
                 && colour.every((value, channel) => Math.abs(pixels[first + channel] - value) < 12);
         };
         return [...this.#items.values()].every(item => {
-            this.#context.fillStyle = this.#css(item.colour);
-            const colour = [1, 3, 5].map(i => parseInt(this.#context.fillStyle.slice(i, i + 2), 16)); // from "#ffc043"
+            const colour = this.#channels(item.colour);
             const places = placesOn(item, scale);
             return places.length === 0 || places.some(place => hasColourAt(place, colour)); // others may lie above some of them
         });
@@ -344,6 +360,12 @@ class Plane {
         return value;
     }
 
+    /** Red, green and blue of a CSS variable. */
+    #channels(variable) {
+        this.#context.fillStyle = this.#css(variable);
+        return [1, 3, 5].map(i => parseInt(this.#context.fillStyle.slice(i, i + 2), 16)); // from "#ffc043"
+    }
+
     /** One step to the right is as long as one step up. "left" and "top" are the place of the number 0. */
     #layout() {
         const { clientWidth: width, clientHeight: height } = this.#canvas;
@@ -394,7 +416,11 @@ class Plane {
         const step = scale >= NARROW_GRID && scale <= WIDE_GRID ? 1 : roundStep(NARROW_GRID * 1.4 / scale);
         const numberStep = step * [1, 2, 5, 10].find(factor => factor * step * scale >= NUMBER_ROOM);
         const columns = multiples(step, -left / scale, (width - left) / scale);
-        const { isLine, locale } = this.#options;
+        const { grid, locale } = this.#options;
+        if (grid === 'none') {
+            return;
+        }
+        const isLine = grid === 'line';
         const rows = isLine ? [] : multiples(step, (top - height) / scale, top / scale);
         const sharp = position => Math.floor(position) + 0.5; // the middle of a pixel, not its edge
         const upright = x => this.#line([sharp(left + x * scale), 0], [sharp(left + x * scale), height]);
@@ -449,6 +475,7 @@ class Plane {
         switch (item.kind) {
             case 'arrow': this.#drawArrow(item, place); break;
             case 'path': this.#drawPath(item, place); break;
+            case 'dots': this.#drawDots(item); break;
             case 'shape': this.#drawShape(item, place); break;
             case 'angle': this.#drawAngle(item, place); break;
             case 'goal': this.#drawGoal(item, place); break;
@@ -477,28 +504,62 @@ class Plane {
     }
 
     #drawPath({ points, colour, hasLine, hasDots, thickness }, place) {
-        const at = [];
-        for (let i = 0; i < points.length; i += 2) {
-            at.push(place([points[i], points[i + 1]]));
-        }
         if (hasLine) {
             this.#pen(colour, thickness);
-            this.#context.beginPath();
-            at.forEach(point => this.#context.lineTo(...point)); // the first one only sets the start
+            this.#trace(points, place);
             this.#context.stroke();
         }
         if (hasDots) {
-            at.forEach(point => this.#dot(point, thickness * 1.5, colour));
+            for (let i = 0; i < points.length; i += 2) {
+                this.#dot(place([points[i], points[i + 1]]), thickness * 1.5, colour);
+            }
         }
+    }
+
+    /** Leads the pen through all points. The first one only sets the start. */
+    #trace(points, place) {
+        this.#context.beginPath();
+        for (let i = 0; i < points.length; i += 2) {
+            const [x, y] = place([points[i], points[i + 1]]);
+            this.#context.lineTo(x, y);
+        }
+    }
+
+    /** Sets the pixels one by one. For tens of thousands of dots, circles on the canvas would be far too slow. */
+    #drawDots({ points, kinds, colours, size }) {
+        const { width: columns, height: rows } = this.#canvas;
+        const { scale, left, top } = this.#layout();
+        if (this.#dots?.width !== columns || this.#dots?.height !== rows) {
+            this.#dots = this.#context.createImageData(columns, rows);
+        }
+        const pixels = new Uint32Array(this.#dots.data.buffer);
+        pixels.fill(0);
+        const inks = colours.map(colour => new Uint32Array(new Uint8ClampedArray([...this.#channels(colour), 255]).buffer)[0]);
+        const side = Math.max(1, Math.round(size * devicePixelRatio));
+        for (let i = 0; i < kinds.length; i++) {
+            const x = Math.round((left + points[2 * i] * scale) * devicePixelRatio - side / 2);
+            const y = Math.round((top - points[2 * i + 1] * scale) * devicePixelRatio - side / 2);
+            if (x >= 0 && y >= 0 && x + side <= columns && y + side <= rows) {
+                const ink = inks[kinds[i]];
+                for (let row = y * columns; row < (y + side) * columns; row += columns) {
+                    pixels.fill(ink, row + x, row + x + side);
+                }
+            }
+        }
+        // Pixels can only replace what is on a canvas. A second one can be laid over the first.
+        this.#layer.width = columns; // also clears it
+        this.#layer.height = rows;
+        this.#layer.getContext('2d').putImageData(this.#dots, 0, 0);
+        this.#context.save();
+        this.#context.setTransform(1, 0, 0, 1, 0, 0);
+        this.#context.drawImage(this.#layer, 0, 0);
+        this.#context.restore();
     }
 
     #drawShape({ points, colour }, place) {
         const context = this.#context;
         this.#pen(colour, ANGLE_LINE);
-        context.beginPath();
-        for (let i = 0; i < points.length; i += 2) {
-            context.lineTo(...place([points[i], points[i + 1]]));
-        }
+        this.#trace(points, place);
         context.closePath();
         context.fillStyle = this.#css(colour);
         context.globalAlpha = 0.22;
@@ -570,13 +631,14 @@ class Plane {
         } else {
             point = place(at);
             [right, down] = hasDot ? [0.7, -0.7] : [0, 0];
-            distance = DOT_NAME_DISTANCE;
+            const hasRing = [...this.#handles.values()].some(handle => handle.at[0] === at[0] && handle.at[1] === at[1]);
+            distance = hasRing ? NAME_DISTANCE : DOT_NAME_DISTANCE;
         }
 
         // The box around the name touches a circle around the point.
         const push = distance + Math.abs(right) * halfWidth + Math.abs(down) * halfHeight;
         // The numbers of the upright axis are on its left. The steeper an arrow is, the more its name gives way to them.
-        const aside = kind === 'arrow' && !this.#options.isLine ? Math.max(0, 1 - Math.abs(right) / STEEP) * (halfWidth + EDGE + NAME_BORDER / 2) : 0;
+        const aside = kind === 'arrow' && this.#options.grid === 'plane' ? Math.max(0, 1 - Math.abs(right) / STEEP) * (halfWidth + EDGE + NAME_BORDER / 2) : 0;
         const keep = (value, half, size) => Math.min(Math.max(value, half + EDGE), size - half - EDGE);
         const isFar = point[0] < 0 || point[0] > width || point[1] < 0 || point[1] > height;
         if (!isFar || kind !== 'arrow') {
@@ -631,11 +693,12 @@ class Plane {
 }
 
 /** Some places in the plane that have the colour of the item, unless something else lies above them. */
-function placesOn({ kind, from, to, points, at, radius, hasDot }, scale) {
+function placesOn({ kind, from, to, points, kinds, at, radius, hasDot }, scale) {
     const between = ([x1, y1], [x2, y2]) => [0.2, 0.35, 0.5, 0.65, 0.8].map(share => [x1 + share * (x2 - x1), y1 + share * (y2 - y1)]);
     switch (kind) {
         case 'arrow': return between(from, to);
         case 'path': return Array.from({ length: points.length / 2 }, (_, i) => [points[2 * i], points[2 * i + 1]]);
+        case 'dots': return Array.from(kinds, (kind, i) => kind === 0 ? [points[2 * i], points[2 * i + 1]] : null).filter(Boolean);
         case 'shape': return between(points.slice(0, 2), points.slice(2, 4));
         case 'angle': return [0.2, 0.4, 0.5, 0.6].map(share => from + share * (to - from))
             .map(angle => [at[0] + radius / scale * Math.cos(angle), at[1] + radius / scale * Math.sin(angle)]);

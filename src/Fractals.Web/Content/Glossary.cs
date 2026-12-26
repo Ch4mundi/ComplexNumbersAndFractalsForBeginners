@@ -113,6 +113,21 @@ public static class Glossary
             WordDe: "Einheitswurzel",
             TextEn: "A number with a power that is exactly 1. One of them is i, because i · i · i · i is 1. All of them lie on the unit circle.",
             TextDe: "Eine Zahl, von der eine Potenz genau 1 ist. Eine davon ist i, denn i · i · i · i ist 1. Sie liegen alle auf dem Einheitskreis."),
+        new("copies", "self-similar",
+            WordEn: "self-similar",
+            WordDe: "selbstähnlich",
+            TextEn: "Consisting of smaller copies of itself. In a self-similar picture, a part looks like the whole, only smaller and perhaps turned.",
+            TextDe: "Aus kleineren Kopien seiner selbst gemacht. In einem selbstähnlichen Bild sieht ein Teil aus wie das Ganze, nur kleiner und vielleicht gedreht."),
+        new("copies", "dimension",
+            WordEn: "dimension",
+            WordDe: "Dimension",
+            TextEn: "Says how much a shape fills: a line has the dimension 1 and an area 2. For fractals it is often a number in between, such as 1.26.",
+            TextDe: "Sagt, wie sehr eine Form etwas ausfüllt: Eine Linie hat die Dimension 1 und eine Fläche 2. Bei Fraktalen liegt sie oft dazwischen, zum Beispiel bei 1,26."),
+        new("copies", "fractal",
+            WordEn: "fractal",
+            WordDe: "Fraktal",
+            TextEn: "A shape that shows new detail however closely you look. Many fractals arise when the same step is repeated again and again.",
+            TextDe: "Eine Form, die immer neue Einzelheiten zeigt, egal wie genau du hinsiehst. Viele Fraktale entstehen, wenn derselbe Schritt immer wieder gemacht wird."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

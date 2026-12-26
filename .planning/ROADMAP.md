@@ -59,7 +59,7 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 03-01: Chapter 4, Copies of copies: turning and shrinking, line by line and point by point; how many dimensions a coastline has. Builds the second drawing technique, lines and copies
+- [x] 03-01: Chapter 4, Copies of copies: turning and shrinking, line by line and point by point; how many dimensions a coastline has. Builds the second drawing technique, lines and copies
 - [ ] 03-02: Chapter 5, Again and again: z², then z² + c, as a path in the plane that the visitor starts and drags; circles of 2, 3 and more stops
 - [ ] 03-03: Chapter 6, Julia sets: every start coloured by how fast it flees, c dragged live, connected or dust
 - [ ] 03-04: Chapter 7, The Mandelbrot set: c on the map and its Julia set side by side, the periods of the bulbs, colours, deep zoom, and π at the tip of the heart (30, 312, 3140 steps)
@@ -113,7 +113,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Foundation | 5/5 | Complete | 2026-12-25 |
 | 2. Complex Numbers | 3/3 | Complete | 2026-12-26 |
-| 3. Repetition | 0/4 | Not started | - |
+| 3. Repetition | 1/4 | In progress | - |
 | 4. More Fractals | 0/3 | Not started | - |
 | 5. Fractal Generator | 0/4 | Not started | - |
 | 6. Polish and Ship | 0/4 | Not started | - |

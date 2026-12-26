@@ -35,7 +35,7 @@ public class ShellTests
 
     // Texts that need no translation: "Start", "220 px" and formulas such as "z 2 + c" or "2 + 3i". They contain single letters, but no
     // other words.
-    private static readonly Regex Untranslatable = new(@"^(\b(px|ms|sin|cos|Start)\b|(?<!\p{L})\p{L}(?!\p{L})|\P{L})*$");
+    private static readonly Regex Untranslatable = new(@"^(\b(px|ms|km|sin|cos|Start)\b|(?<!\p{L})\p{L}(?!\p{L})|\P{L})*$");
 
     private WebApplicationFactory<Program> _app = null!;
     private HttpClient _client = null!;

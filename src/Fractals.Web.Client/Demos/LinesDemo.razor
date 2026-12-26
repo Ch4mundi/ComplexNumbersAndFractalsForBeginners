@@ -1,0 +1,139 @@
+@* "Line by line": a few smaller lines for each one, again and again. Snowflake and dragon, and everything between them. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="lines" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: line by line", "Experiment: Strich für Strich")">
+    <div id="@PlaneId" class="plane" style="--shape: 1.4"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Steps", "Schritte")</dt><dd>@_steps</dd></div>
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Lines", "Striche")</dt><dd>@Lang.Count(Rule.Count(_steps))</dd></div>
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Tip", "Spitze")</dt><dd>@PlaneNumber.Write(Lang, _tip)</dd></div>
+    </dl>
+
+    <fieldset class="choice">
+        <legend>@Lang.Pick("What becomes of a line", "Was aus einem Strich wird")</legend>
+        <label>
+            <input type="radio" name="lines-kind" checked="@(!_isDragon)" @onchange="() => Choose(isDragon: false)" />
+            @Lang.Pick("Four lines", "Vier Striche")
+        </label>
+        <label>
+            <input type="radio" name="lines-kind" checked="@_isDragon" @onchange="() => Choose(isDragon: true)" />
+            @Lang.Pick("Two lines", "Zwei Striche")
+        </label>
+    </fieldset>
+
+    <div class="presets">
+        <button type="button" disabled="@(_steps >= Most)" @onclick="() => GoOn(_steps + 1)">@Lang.Pick("Next step", "Nächster Schritt")</button>
+        <button type="button" disabled="@(_steps >= Most)" @onclick="() => GoOn(Most)">@Lang.Pick("Keep going", "Immer weiter")</button>
+        <button type="button" class="quiet" @onclick="StartAgain">@Lang.Pick("Back to one line", "Zurück zum Strich")</button>
+    </div>
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@Growth.Sentence(Lang, Rule, _steps, Most)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "lines-plane";
+
+    private Complex _tip = LineRule.SnowflakeTip;
+    private bool _isDragon;
+    private int _steps;
+    private bool _isReady;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _handle;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private LineRule Rule => _isDragon ? LineRule.Dragon(_tip) : LineRule.Snowflake(_tip);
+
+    // After that, the lines are hardly longer than a pixel.
+    private int Most => _isDragon ? Growth.MostForDragon : Growth.MostForSnowflake;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Growth.AreaOf(isDragon: false), Lang.Pick(
+            "A line from 0 to 1. With each step, a few smaller lines take the place of every line. The parts that come from the first step have different colours.",
+            "Ein Strich von 0 nach 1. Mit jedem Schritt treten an die Stelle jedes Strichs ein paar kleinere. Die Teile, die aus dem ersten Schritt stammen, haben verschiedene Farben."),
+            Grid.None));
+        Draw(0);
+        _handle = _plane.AddHandle(Lang.Pick("Tip", "Spitze"), _tip, Colour.Chalk, Growth.TrackOfTheTip, place =>
+        {
+            _motion?.Finish();
+            _tip = place;
+            Draw(_steps);
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Choose(bool isDragon)
+    {
+        _motion?.Stop();
+        (_isDragon, _tip, _steps) = (isDragon, isDragon ? LineRule.DragonTip : LineRule.SnowflakeTip, 0);
+        _plane?.Show(Growth.AreaOf(isDragon));
+        _handle?.MoveTo(_tip);
+        Draw(0);
+    }
+
+    private void StartAgain()
+    {
+        _motion?.Stop();
+        _steps = 0;
+        Draw(0);
+    }
+
+    private void GoOn(int wanted)
+    {
+        _motion?.Finish();
+        int before = _steps;
+        _steps = wanted;
+        _motion?.Run(0.4 + 0.4 * (_steps - before), share => Draw(before + share * (_steps - before)));
+    }
+
+    // The picture after so many steps, or while the next one is growing.
+    private void Draw(double steps)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        LineRule rule = Rule;
+        int whole = (int)steps;
+        Complex[] places = rule.Draw(whole, steps - whole);
+        double thickness = Math.Max(1.25, 3 - 0.3 * steps);
+
+        _plane.DrawPath("rule", rule.Corners.ToArray(), Colour.ChalkSoft, thickness: 1);
+        for (int piece = 0; piece < Growth.Colours.Count; piece++)
+        {
+            string name = $"copy {piece}";
+            if (steps == 0 ? piece > 0 : piece >= rule.Pieces)
+            {
+                _plane.Remove(name);
+                continue;
+            }
+
+            int lines = steps == 0 ? 1 : (places.Length - 1) / rule.Pieces;
+            _plane.DrawPath(name, places.AsSpan(piece * lines, lines + 1), steps == 0 ? Colour.Chalk : Growth.Colours[piece], thickness: thickness);
+        }
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

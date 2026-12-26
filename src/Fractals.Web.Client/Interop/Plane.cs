@@ -27,6 +27,9 @@ public enum Grid
     /// Only the number line. Drawings may leave it, but nothing shows that there are numbers beside it, and no "i" appears.
     /// </summary>
     Line,
+
+    /// <summary>Nothing, for a picture in which the numbers do not matter.</summary>
+    None,
 }
 
 /// <summary>How the points of a path are drawn.</summary>
@@ -64,7 +67,7 @@ public sealed partial class Plane : IDisposable
     {
         await JsModules.LoadAsync(navigation, "plane");
         (double xMin, double yMin, double xMax, double yMax) = options.Area;
-        Create(id, options.Description, options.Lang.Culture().Name, xMin, yMin, xMax, yMax, options.Grid == Grid.Line);
+        Create(id, options.Description, options.Lang.Culture().Name, xMin, yMin, xMax, yMax, NameOf(options.Grid));
         return new Plane(id, options.Lang);
     }
 
@@ -86,6 +89,15 @@ public sealed partial class Plane : IDisposable
     /// <param name="thickness">The width of the line in pixels. Dots are three times as wide.</param>
     public void DrawPath(string name, Span<Complex> points, Colour colour, PathStyle style = PathStyle.Line, double thickness = 2) =>
         UpdatePath(_id, name, AsDoubles(points), colour.CssVariable(), style != PathStyle.Dots, style != PathStyle.Line, thickness);
+
+    /// <summary>Draws tens of thousands of small dots. If two lie at the same place, the later one can be seen.</summary>
+    /// <param name="name">For replacing or removing it later.</param>
+    /// <param name="points">All dots. They may lie outside of the visible part.</param>
+    /// <param name="kinds">For each dot the number of its colour in <paramref name="colours"/>.</param>
+    /// <param name="size">The width of a dot in pixels.</param>
+    /// <param name="colours">The colours.</param>
+    public void DrawDots(string name, Span<Complex> points, Span<byte> kinds, double size, params IReadOnlyList<Colour> colours) =>
+        UpdateDots(_id, name, AsDoubles(points), kinds, [.. colours.Select(colour => colour.CssVariable())], size);
 
     /// <summary>Draws a shape with a pale filling.</summary>
     /// <param name="name">For replacing or removing it later.</param>
@@ -128,8 +140,11 @@ public sealed partial class Plane : IDisposable
     /// <summary>Removes what has been drawn with this name, if there is something.</summary>
     public void Remove(string name) => Remove(_id, name);
 
+    /// <summary>Shows another part of the plane.</summary>
+    public void Show(Area area) => Show(_id, area.XMin, area.YMin, area.XMax, area.YMax);
+
     /// <summary>Changes what lies below the drawings, for example when a chapter leaves the number line.</summary>
-    public void ShowGrid(Grid grid) => ShowOnlyLine(_id, grid == Grid.Line);
+    public void ShowGrid(Grid grid) => ShowGrid(_id, NameOf(grid));
 
     /// <summary>Shows or hides the circle with the radius 1 around 0.</summary>
     public void ShowUnitCircle(bool isShown) => ShowUnitCircle(_id, isShown);
@@ -159,12 +174,19 @@ public sealed partial class Plane : IDisposable
 
     internal void MoveHandle(string name, Complex place, string text) => MoveHandle(_id, name, place.Real, place.Imaginary, text);
 
+    private static string NameOf(Grid grid) => grid switch
+    {
+        Grid.Plane => "plane",
+        Grid.Line => "line",
+        _ => "none",
+    };
+
     // A complex number is nothing but two doubles, so nothing has to be copied.
     private static Span<double> AsDoubles(Span<Complex> points) => MemoryMarshal.Cast<Complex, double>(points);
 
     [JSImport("create", "plane")]
     private static partial void Create(string id, string description, string locale, double xMin, double yMin, double xMax, double yMax,
-        bool isLine);
+        string grid);
 
     [JSImport("updateArrow", "plane")]
     private static partial void UpdateArrow(string id, string name, double fromX, double fromY, double toX, double toY, string colour, string label, bool isFaint);
@@ -172,6 +194,10 @@ public sealed partial class Plane : IDisposable
     [JSImport("updatePath", "plane")]
     private static partial void UpdatePath(string id, string name, [JSMarshalAs<JSType.MemoryView>] Span<double> points, string colour,
         bool hasLine, bool hasDots, double thickness);
+
+    [JSImport("updateDots", "plane")]
+    private static partial void UpdateDots(string id, string name, [JSMarshalAs<JSType.MemoryView>] Span<double> points,
+        [JSMarshalAs<JSType.MemoryView>] Span<byte> kinds, string[] colours, double size);
 
     [JSImport("updateShape", "plane")]
     private static partial void UpdateShape(string id, string name, [JSMarshalAs<JSType.MemoryView>] Span<double> corners, string colour);
@@ -188,8 +214,11 @@ public sealed partial class Plane : IDisposable
     [JSImport("remove", "plane")]
     private static partial void Remove(string id, string name);
 
-    [JSImport("showOnlyLine", "plane")]
-    private static partial void ShowOnlyLine(string id, bool isLine);
+    [JSImport("show", "plane")]
+    private static partial void Show(string id, double xMin, double yMin, double xMax, double yMax);
+
+    [JSImport("showGrid", "plane")]
+    private static partial void ShowGrid(string id, string grid);
 
     [JSImport("showUnitCircle", "plane")]
     private static partial void ShowUnitCircle(string id, bool isShown);

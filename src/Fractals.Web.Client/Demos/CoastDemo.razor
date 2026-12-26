@@ -1,0 +1,85 @@
+@* "How long is a coast?": the shorter the ruler, the longer the coast of the snowflake island. That of a round one settles. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="coast" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: how long is a coast?", "Experiment: Wie lang ist eine Küste?")">
+    <div id="@PlaneId" class="plane" style="--shape: 1.1"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--arrow-2)"><dt>@Lang.Pick("Ruler", "Lineal")</dt><dd>@Coast.Kilometres(Lang, Measured.Ruler)</dd></div>
+        <div style="--station: var(--arrow-1)"><dt>@Lang.Pick("Fits", "Passt")</dt><dd>@Lang.Times(Math.Round(Measured.Steps, 1))</dd></div>
+        <div style="--station: var(--arrow-3)"><dt>@Lang.Pick("Length of the coast", "Länge der Küste")</dt><dd>@Coast.Kilometres(Lang, Measured.Length)</dd></div>
+    </dl>
+
+    <Slider Lang="Lang" Label="@Lang.Pick("Shorter ruler", "Kürzeres Lineal")" Min="0" Max="@(Coast.Rulers.Count - 1)"
+            Text="@Coast.Kilometres(Lang, Measured.Ruler)" Colour="Colour.Arrow2" Value="_ruler" ValueChanged="Take" />
+
+    <fieldset class="choice">
+        <legend>@Lang.Pick("Island", "Insel")</legend>
+        <label>
+            <input type="radio" name="coast-kind" checked="@(!_isRound)" @onchange="() => Choose(isRound: false)" />
+            @Lang.Pick("Snowflake", "Schneeflocke")
+        </label>
+        <label>
+            <input type="radio" name="coast-kind" checked="@_isRound" @onchange="() => Choose(isRound: true)" />
+            @Lang.Pick("Round", "Rund")
+        </label>
+    </fieldset>
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@Coast.Sentence(Lang, Measured)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "coast-plane";
+    private const int WithDots = 9; // km. The ends of shorter rulers would lie too close to each other
+
+    private int _ruler;
+    private bool _isRound;
+    private bool _isReady;
+    private Plane? _plane;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private CoastLength Measured => Coast.Measure(_isRound, Coast.Rulers[_ruler]);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-52, -52, 52, 52), Lang.Pick(
+            "An island. A ruler goes around it from point to point along the coast.",
+            "Eine Insel. Ein Lineal wandert an der Küste entlang von Punkt zu Punkt um sie herum."), Grid.None));
+        Draw();
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Take(double ruler)
+    {
+        _ruler = (int)ruler;
+        Draw();
+    }
+
+    private void Choose(bool isRound)
+    {
+        _isRound = isRound;
+        Draw();
+    }
+
+    private void Draw()
+    {
+        CoastLength measured = Measured;
+        _plane?.DrawShape("island", Coast.Outline(_isRound), Colour.ChalkSoft);
+        _plane?.DrawPath("steps", measured.Places, Colour.Arrow1, measured.Ruler >= WithDots ? PathStyle.LineAndDots : PathStyle.Line, thickness: 2);
+        _plane?.DrawPath("ruler", measured.Places.AsSpan(0, 2), Colour.Arrow2, thickness: 5);
+    }
+
+    public void Dispose() => _plane?.Dispose();
+}

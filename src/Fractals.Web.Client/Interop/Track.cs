@@ -29,10 +29,15 @@ public abstract record Track
     /// <param name="within">Only this part of it, for example so that the sum of two numbers can be seen, too.</param>
     public static Track Free(double snap = 0, Area? within = null) => new FreeTrack(snap, within);
 
-    /// <summary>Everywhere inside a circle around 0, and on it.</summary>
+    /// <summary>Everywhere inside a circle, and on it.</summary>
     /// <param name="radius">Its radius.</param>
     /// <param name="snap">Only multiples of this. It must not be 0.</param>
-    public static Track Disc(double radius, double snap) => new DiscTrack(radius, snap);
+    /// <param name="centre">Its middle, a multiple of the same.</param>
+    /// <param name="keySteps">How many steps an arrow key leads further.</param>
+    /// <param name="magnet">A place that no step hits exactly. Whoever comes closer to it than one step lands there.</param>
+    /// <param name="within">Only this part of it. The middle has to belong to it.</param>
+    public static Track Disc(double radius, double snap, Complex centre = default, int keySteps = 1, Complex? magnet = null, Area? within = null) =>
+        new DiscTrack(radius, snap, centre, keySteps, magnet, within);
 
     /// <summary>
     /// Between two circles around 0, in steps of length and direction. So a visitor can check what happens to both when two numbers are
@@ -93,8 +98,7 @@ public abstract record Track
     }
 
     private sealed record FreeTrack(double SnapStep, Area? Within) : Track
-    {
-        public override bool IsFlat => true;
+    {        public override bool IsFlat => true;
 
         public override Complex Nearest(Complex pointer, Area visible)
         {
@@ -118,26 +122,33 @@ public abstract record Track
             Math.Min(visible.XMax, area.XMax), Math.Min(visible.YMax, area.YMax));
     }
 
-    private sealed record DiscTrack(double Radius, double SnapStep) : Track
+    private sealed record DiscTrack(double Radius, double SnapStep, Complex Centre, int KeySteps, Complex? Magnet, Area? Within) : Track
     {
         public override bool IsFlat => true;
 
         public override Complex Nearest(Complex pointer, Area visible)
         {
-            if (pointer.Magnitude > Radius)
+            double distance = (pointer - Centre).Magnitude;
+            if (distance > Radius)
             {
-                pointer *= Radius / pointer.Magnitude;
+                pointer = Centre + Radius / distance * (pointer - Centre);
             }
 
-            // Of the four places around the pointer, the nearest one that is not outside. The one that is nearest to 0 never is.
-            return Around(pointer.Real)
+            if (Within is { } area)
+            {
+                pointer = new Complex(Math.Clamp(pointer.Real, area.XMin, area.XMax), Math.Clamp(pointer.Imaginary, area.YMin, area.YMax));
+            }
+
+            // Of the four places around the pointer, the nearest one that is not outside. The one that is nearest to the middle never is.
+            Complex place = Around(pointer.Real)
                 .SelectMany(x => Around(pointer.Imaginary).Select(y => new Complex(x, y)))
-                .Where(place => place.Magnitude <= Radius + 1e-9)
+                .Where(place => (place - Centre).Magnitude <= Radius + 1e-9)
                 .MinBy(place => (place - pointer).Magnitude);
+            return Magnet is { } magnet && (magnet - place).Magnitude < SnapStep ? magnet : place;
         }
 
         public override Complex Step(Complex place, int right, int up, Area visible) =>
-            Nearest(place + SnapStep * new Complex(right, up), visible);
+            Nearest(place + KeySteps * SnapStep * new Complex(right, up), visible);
 
         // The multiples of the step before and after the value, without a trace of rounding: 0.3 and not 0.30000000000000004.
         private double[] Around(double value) =>

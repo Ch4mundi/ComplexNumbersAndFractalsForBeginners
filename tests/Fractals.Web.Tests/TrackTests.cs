@@ -216,4 +216,16 @@ public class TrackTests
         Assert.That(track.Step(place, 6, 1, Visible), Is.EqualTo(new Complex(0, 1.5)));
         Assert.That(track.Describe(Lang.De, new Complex(0, 1.5)).Replace('\u00A0', ' '), Is.EqualTo("1,5 bei 90°"));
     }
+
+    [Test]
+    public void ADiscCanLieElsewhereAndBeCutOff()
+    {
+        Track track = Track.Disc(radius: 0.5, snap: 0.1, centre: new Complex(1, 0), keySteps: 2, within: new Area(0, 0, 2, 1));
+        Area visible = new(-5, -5, 5, 5);
+
+        Assert.That(track.Nearest(new Complex(9, 0), visible), Is.EqualTo(new Complex(1.5, 0)));
+        Assert.That(track.Nearest(new Complex(1, 9), visible), Is.EqualTo(new Complex(1, 0.5)));
+        Assert.That(track.Nearest(new Complex(1, -9), visible), Is.EqualTo(new Complex(1, 0)));
+        Assert.That(track.Step(new Complex(1, 0), 1, 0, visible), Is.EqualTo(new Complex(1.2, 0)));
+    }
 }
