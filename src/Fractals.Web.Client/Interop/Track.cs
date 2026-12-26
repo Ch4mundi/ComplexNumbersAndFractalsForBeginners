@@ -1,4 +1,5 @@
 using System.Numerics;
+using Fractals.Core;
 using Fractals.Web.Client.Controls;
 using Fractals.Web.Client.Localization;
 
@@ -25,7 +26,13 @@ public abstract record Track
     /// Only multiples of this, for example 1 for whole numbers. With 0.01, nobody notices the steps, and the numbers in the text are
     /// exact, so that a visitor can check a sum.
     /// </param>
-    public static Track Free(double snap = 0) => new FreeTrack(snap);
+    /// <param name="within">Only this part of it, for example so that the sum of two numbers can be seen, too.</param>
+    public static Track Free(double snap = 0, Area? within = null) => new FreeTrack(snap, within);
+
+    /// <summary>Everywhere inside a circle around 0, and on it.</summary>
+    /// <param name="radius">Its radius.</param>
+    /// <param name="snap">Only multiples of this. It must not be 0.</param>
+    public static Track Disc(double radius, double snap) => new DiscTrack(radius, snap);
 
     /// <summary>Along a circle.</summary>
     /// <param name="centre">Its middle.</param>
@@ -74,21 +81,56 @@ public abstract record Track
         return count > 0 ? Math.Max(value, moved) : count < 0 ? Math.Min(value, moved) : value;
     }
 
-    private sealed record FreeTrack(double SnapStep) : Track
+    private sealed record FreeTrack(double SnapStep, Area? Within) : Track
     {
         public override bool IsFlat => true;
 
-        public override Complex Nearest(Complex pointer, Area visible) => new(
-            Snap(pointer.Real, visible.XMin, visible.XMax, SnapStep),
-            Snap(pointer.Imaginary, visible.YMin, visible.YMax, SnapStep));
+        public override Complex Nearest(Complex pointer, Area visible)
+        {
+            visible = Limit(visible);
+            return new Complex(
+                Snap(pointer.Real, visible.XMin, visible.XMax, SnapStep),
+                Snap(pointer.Imaginary, visible.YMin, visible.YMax, SnapStep));
+        }
 
         public override Complex Step(Complex place, int right, int up, Area visible)
         {
+            visible = Limit(visible);
             double step = Math.Max(SnapStep, KeyStep);
             return Nearest(new Complex(
                 Move(place.Real, right, visible.XMin, visible.XMax, step),
                 Move(place.Imaginary, up, visible.YMin, visible.YMax, step)), visible);
         }
+
+        private Area Limit(Area visible) => Within is not { } area ? visible : new Area(
+            Math.Max(visible.XMin, area.XMin), Math.Max(visible.YMin, area.YMin),
+            Math.Min(visible.XMax, area.XMax), Math.Min(visible.YMax, area.YMax));
+    }
+
+    private sealed record DiscTrack(double Radius, double SnapStep) : Track
+    {
+        public override bool IsFlat => true;
+
+        public override Complex Nearest(Complex pointer, Area visible)
+        {
+            if (pointer.Magnitude > Radius)
+            {
+                pointer *= Radius / pointer.Magnitude;
+            }
+
+            // Of the four places around the pointer, the nearest one that is not outside. The one that is nearest to 0 never is.
+            return Around(pointer.Real)
+                .SelectMany(x => Around(pointer.Imaginary).Select(y => new Complex(x, y)))
+                .Where(place => place.Magnitude <= Radius + 1e-9)
+                .MinBy(place => (place - pointer).Magnitude);
+        }
+
+        public override Complex Step(Complex place, int right, int up, Area visible) =>
+            Nearest(place + SnapStep * new Complex(right, up), visible);
+
+        // The multiples of the step before and after the value, without a trace of rounding: 0.3 and not 0.30000000000000004.
+        private double[] Around(double value) =>
+            [Math.Round(Math.Floor(value / SnapStep + 1e-9) * SnapStep, 12), Math.Round(Math.Ceiling(value / SnapStep - 1e-9) * SnapStep, 12)];
     }
 
     private sealed record CircleTrack(Complex Centre, double Radius, double SnapInDegrees) : Track
@@ -107,12 +149,7 @@ public abstract record Track
 
         private double Direction(Complex place) => double.RadiansToDegrees((place - Centre).Phase);
 
-        // Sine and cosine of a quarter turn are only almost 1 and 0. The number i should be exactly i.
-        private Complex At(double degrees)
-        {
-            (double sin, double cos) = Math.SinCos(double.DegreesToRadians(degrees));
-            return Centre + Radius * (degrees % 90 == 0 ? new Complex(Math.Round(cos), Math.Round(sin)) : new Complex(cos, sin));
-        }
+        private Complex At(double degrees) => Centre + Polar.At(degrees, Radius);
     }
 
     private sealed record LineTrack(Complex From, Complex To, double SnapStep) : Track

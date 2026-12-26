@@ -27,6 +27,20 @@ public static class PlaneNumber
         return real == 0 ? sign + size : $"{Part(lang, real)}{Space}{(imaginary < 0 ? sign : "+")}{Space}{size}";
     }
 
+    /// <summary>Writes a number as a part of a calculation, with brackets if it needs some: (2 + i) + (−1 + 2i), but 2 + i.</summary>
+    /// <param name="lang">The language of the page.</param>
+    /// <param name="number">The number.</param>
+    /// <param name="isFirst">At the beginning, a minus sign needs no brackets: −2 + i.</param>
+    /// <param name="decimals">How many decimals at most.</param>
+    public static string WriteInside(Lang lang, Complex number, bool isFirst = false, int decimals = 2)
+    {
+        double real = Round(number.Real, decimals);
+        double imaginary = Round(number.Imaginary, decimals);
+        bool isSum = real != 0 && imaginary != 0;
+        string text = Write(lang, number, decimals);
+        return isSum || (!isFirst && (real < 0 || imaginary < 0)) ? $"({text})" : text;
+    }
+
     /// <summary>Writes a number as length and direction: 3.61 at 56°. The number 0 has no direction.</summary>
     /// <param name="lang">The language of the page.</param>
     /// <param name="number">The number.</param>

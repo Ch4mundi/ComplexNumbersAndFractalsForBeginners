@@ -1,0 +1,430 @@
+@page "/{LangCode:regex(^(en|de)$)}/plane"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("The plane of numbers", "Die Ebene der Zahlen")"
+          Description="@Lang.Pick(
+              "What does 3 + 2i mean? Drag numbers around as arrows, measure their length and direction, and add them by walking, with three experiments.",
+              "Was bedeutet 3 + 2i? Zieh Zahlen als Pfeile umher, miss ihre Länge und Richtung und addiere sie durch Laufen, mit drei Experimenten.")" />
+
+<h1>@Lang.Pick("The plane of numbers", "Die Ebene der Zahlen")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Somebody asks you the way to the fountain. You can say: “Go 300 steps to the east, and then 200 steps to the north.” Or
+            you point there and say: “About 360 steps in this direction.” Both descriptions lead to the same fountain.
+        </p>
+        <p>
+            Numbers beside the number line can be found in the same two ways. In this chapter you use both of them, and then you walk
+            from one number to the next.
+        </p>
+    </En>
+    <De>
+        <p>
+            Jemand fragt dich nach dem Weg zum Brunnen. Du kannst sagen: „Geh 300 Schritte nach Osten und dann 200 Schritte nach
+            Norden.“ Oder du zeigst hin und sagst: „Ungefähr 360 Schritte in diese Richtung.“ Beides führt zum selben Brunnen.
+        </p>
+        <p>
+            Zahlen neben der Zahlengeraden findest du auf dieselben zwei Arten. In diesem Kapitel benutzt du beide, und dann läufst du
+            von einer Zahl zur nächsten.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Every place has a name", "Jeder Ort hat einen Namen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="turning-numbers" /> you found numbers that are not on the number line: i, 2i and 3i above
+            0, and −i, −2i and −3i below it. All the other places are numbers as well. You reach each of them in two steps: first
+            along the number line, then straight up or down.
+        </p>
+        <p>
+            Go 3 to the right and then 2 up, and you are at the number <span class="keep">3 + 2i</span>. Go 2 to the left and then 1
+            down, and you are at <span class="keep">−2 − i</span>. Such numbers are called
+            <dfn id="complex-number">complex numbers</dfn>, and the area in which they lie is the
+            <dfn id="complex-plane">complex plane</dfn>.
+        </p>
+        <p>
+            In the experiment, you look for numbers. The dashed arrows show the two steps that lead to your ring.
+        </p>
+    </En>
+    <De>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="turning-numbers" /> hast du Zahlen gefunden, die nicht auf der Zahlengeraden liegen: i, 2i
+            und 3i über der 0 und −i, −2i und −3i darunter. Auch all die anderen Orte sind Zahlen. Du erreichst jeden davon in zwei
+            Schritten: erst auf der Zahlengeraden entlang, dann senkrecht nach oben oder unten.
+        </p>
+        <p>
+            Geh 3 nach rechts und dann 2 nach oben, und du bist bei der Zahl <span class="keep">3 + 2i</span>. Geh 2 nach links und
+            dann 1 nach unten, und du bist bei <span class="keep">−2 − i</span>. Solche Zahlen heißen
+            <dfn id="complex-number">komplexe Zahlen</dfn>, und die Fläche, in der sie liegen, ist die
+            <dfn id="complex-plane">komplexe Ebene</dfn>.
+        </p>
+        <p>
+            Im Experiment suchst du Zahlen. Die gestrichelten Pfeile zeigen die zwei Schritte, die zu deinem Ring führen.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><PlaceDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag the ring to the number you are asked for, then press “Next number”.</strong> After a few of them, decide where to go before you drag.</li>
+            <li><strong>Drag the ring onto the number line.</strong> Which part of the name disappears?</li>
+            <li><strong>Drag it straight above or below 0.</strong> And now?</li>
+        </En>
+        <De>
+            <li><strong>Zieh den Ring zur gesuchten Zahl und drück dann auf „Nächste Zahl“.</strong> Überleg dir nach ein paar Zahlen schon vor dem Ziehen, wohin es geht.</li>
+            <li><strong>Zieh den Ring auf die Zahlengerade.</strong> Welcher Teil des Namens verschwindet?</li>
+            <li><strong>Zieh ihn senkrecht über oder unter die 0.</strong> Und jetzt?</li>
+        </De>
+    </L>
+</ul>
+
+<h2>@Lang.Pick("Two parts", "Zwei Teile")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Each part of the name says how far you go. In <span class="keep">3 + 2i</span>, the 3 is the
+            <dfn id="real-part">real part</dfn>: 3 to the right. The 2 is the <dfn id="imaginary-part">imaginary part</dfn>: 2 up.
+            The imaginary part is only the 2, without the i. If a part is negative, you go to the left or down.
+        </p>
+        <p>
+            The numbers on the number line belong to the plane as well. Their imaginary part is 0, and they are called
+            <dfn id="real-number">real numbers</dfn>. So 3 is short for <span class="keep">3 + 0i</span>. Everything you know about these
+            numbers is still true. They have only got neighbours on all sides.
+        </p>
+        <p>
+            By the way, “complex” does not mean complicated here. It means put together, out of two parts.
+        </p>
+    </En>
+    <De>
+        <p>
+            Jeder Teil des Namens sagt, wie weit du gehst. In <span class="keep">3 + 2i</span> ist die 3 der
+            <dfn id="real-part">Realteil</dfn>: 3 nach rechts. Die 2 ist der <dfn id="imaginary-part">Imaginärteil</dfn>: 2 nach oben.
+            Der Imaginärteil ist nur die 2, ohne das i. Ist ein Teil negativ, gehst du nach links oder nach unten.
+        </p>
+        <p>
+            Auch die Zahlen auf der Zahlengeraden gehören zur Ebene. Ihr Imaginärteil ist 0, und sie heißen
+            <dfn id="real-number">reelle Zahlen</dfn>. Die 3 ist also kurz für <span class="keep">3 + 0i</span>. Alles, was du über diese
+            Zahlen weißt, stimmt weiterhin. Sie haben nur auf allen Seiten Nachbarn bekommen.
+        </p>
+        <p>
+            Übrigens heißt „komplex“ hier nicht kompliziert, sondern zusammengesetzt, nämlich aus zwei Teilen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Length and direction", "Länge und Richtung")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Now to the second description: you point at the place. For that you need two things, the length of the arrow from 0 to the
+            number, and its direction. The direction is counted in degrees, beginning at the right side of the number line and turning
+            to the left, as in chapter 1. So 0° is to the right, 90° is up, 180° is to the left, and 270° is down.
+        </p>
+        <p>
+            Here you can set length and direction with two sliders. Or you drag the ring and see what becomes of both. Numbers with
+            many decimals are rounded.
+        </p>
+    </En>
+    <De>
+        <p>
+            Nun zur zweiten Beschreibung: Du zeigst auf den Ort. Dafür brauchst du zweierlei, die Länge des Pfeils von der 0 zur Zahl
+            und seine Richtung. Die Richtung misst man in Grad, und zwar von der rechten Seite der Zahlengeraden aus nach links
+            herum, wie in Kapitel 1. Also ist 0° rechts, 90° oben, 180° links und 270° unten.
+        </p>
+        <p>
+            Hier stellst du Länge und Richtung mit zwei Reglern ein. Oder du ziehst am Ring und siehst, was aus beiden wird. Zahlen
+            mit vielen Nachkommastellen sind gerundet.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><LengthDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Set the length to 3, and move the direction from one end to the other.</strong> Which numbers from chapter 1 do you pass?</li>
+            <li><strong>Drag the ring to 4 + 3i.</strong> How long is the arrow?</li>
+            <li><strong>Now move only the length.</strong> The arrow keeps pointing in the same direction, and its point moves along a straight line that begins at 0.</li>
+        </En>
+        <De>
+            <li><strong>Stell die Länge auf 3 und schieb die Richtung von einem Ende zum anderen.</strong> An welchen Zahlen aus Kapitel 1 kommst du vorbei?</li>
+            <li><strong>Zieh den Ring zu 4 + 3i.</strong> Wie lang ist der Pfeil?</li>
+            <li><strong>Beweg jetzt nur die Länge.</strong> Der Pfeil zeigt weiter in dieselbe Richtung, und seine Spitze wandert auf einer geraden Linie, die bei 0 beginnt.</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The arrow of <span class="keep">4 + 3i</span> is exactly 5 long, and that is no coincidence. The two steps and the arrow form a
+            triangle with a right angle. You may remember Pythagoras’ theorem from school, which holds for such triangles:
+            <span class="keep">4 · 4 + 3 · 3 = 25,</span> and that is <span class="keep">5 · 5.</span>
+        </p>
+        <p>
+            The length of the arrow is also called the <dfn id="absolute-value">absolute value</dfn> of the number. It is never negative:
+            the arrows of 3, −3 and 3i all have the length 3. It becomes important later on. For many fractals, the question is
+            this: which numbers stay near 0, and which ones run away?
+        </p>
+    </En>
+    <De>
+        <p>
+            Der Pfeil von <span class="keep">4 + 3i</span> ist genau 5 lang, und das ist kein Zufall. Die zwei Schritte und der Pfeil bilden
+            ein Dreieck mit einem rechten Winkel. Vielleicht erinnerst du dich aus der Schule an den Satz des Pythagoras, der für
+            solche Dreiecke gilt: <span class="keep">4 · 4 + 3 · 3 = 25,</span> und das ist <span class="keep">5 · 5.</span>
+        </p>
+        <p>
+            Die Länge des Pfeils heißt auch <dfn id="absolute-value">Betrag</dfn> der Zahl. Sie ist nie negativ: Die Pfeile von 3, −3 und
+            3i haben alle die Länge 3. Später wird sie wichtig. Bei vielen Fraktalen lautet die Frage nämlich: Welche Zahlen bleiben in
+            der Nähe der 0, und welche laufen davon?
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("One arrow after the other", "Ein Pfeil nach dem anderen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            How do you add two complex numbers? Like two walks. You go along the first arrow, and from there along the second one. The
+            place where you arrive is the sum.
+        </p>
+        <p>
+            In the experiment you can change both numbers. To talk about them anyway, we give them letters: the yellow one is called z,
+            and the blue one w. The dashed arrow is a copy of the second arrow that begins where the first one ends. The pink arrow leads
+            from 0 straight to the sum.
+        </p>
+    </En>
+    <De>
+        <p>
+            Wie addierst du zwei komplexe Zahlen? Wie zwei Spaziergänge. Du gehst den ersten Pfeil entlang und von dort aus den zweiten.
+            Der Ort, an dem du ankommst, ist die Summe.
+        </p>
+        <p>
+            Im Experiment kannst du beide Zahlen verändern. Damit wir trotzdem über sie reden können, bekommen sie Buchstaben: Die gelbe
+            heißt z, die blaue w. Der gestrichelte Pfeil ist eine Kopie des zweiten Pfeils, die dort beginnt, wo der erste endet. Der
+            rosa Pfeil führt von der 0 geradewegs zur Summe.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><AddDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Walk”.</strong> The white point goes along one arrow and then along the other.</li>
+            <li><strong>Change the order, and walk again.</strong> What is different, and what stays the same?</li>
+            <li><strong>Drag the blue ring until the sum is 0.</strong> How do the two arrows lie now?</li>
+        </En>
+        <De>
+            <li><strong>Drück auf „Loslaufen“.</strong> Der weiße Punkt geht erst den einen Pfeil entlang und dann den anderen.</li>
+            <li><strong>Ändere die Reihenfolge und lauf noch einmal.</strong> Was ist anders, und was bleibt gleich?</li>
+            <li><strong>Zieh den blauen Ring, bis die Summe 0 ist.</strong> Wie liegen die beiden Pfeile jetzt?</li>
+        </De>
+    </L>
+</ul>
+
+<h2>@Lang.Pick("Adding means walking", "Addieren heißt laufen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            On such a walk, the steps to the right and the steps up do not get in each other’s way. So you may add the real parts and the
+            imaginary parts separately: <span class="keep">(2 + i) + (−1 + 2i)</span> <span class="keep">= 1 + 3i,</span> because
+            <span class="keep">2 − 1</span> is 1, and <span class="keep">1 + 2</span> is 3.
+        </p>
+        <p>
+            The order makes no difference: <span class="keep">z + w</span> and <span class="keep">w + z</span> end at the same place, even if you get there by another way. And the sum is 0 when both arrows
+            are equally long and point in opposite directions. Then w is the number −z, which you know from chapter 1: z after a half
+            turn.
+        </p>
+        <p>
+            Now you can also see what the plus sign in <span class="keep">3 + 2i</span> means. It is the same plus sign: first along the
+            arrow 3, then along the arrow 2i.
+        </p>
+    </En>
+    <De>
+        <p>
+            Auf so einem Spaziergang kommen sich die Schritte nach rechts und die Schritte nach oben nicht in die Quere. Darum darfst du
+            die Realteile und die Imaginärteile getrennt addieren: <span class="keep">(2 + i) + (−1 + 2i)</span>
+            <span class="keep">= 1 + 3i,</span> denn <span class="keep">2 − 1</span> ist 1, und <span class="keep">1 + 2</span> ist 3.
+        </p>
+        <p>
+            Die Reihenfolge ist egal: <span class="keep">z + w</span> und <span class="keep">w + z</span> enden am selben Ort, auch wenn du auf einem anderen Weg dorthin kommst. Und die Summe ist 0, wenn beide
+            Pfeile gleich lang sind und in entgegengesetzte Richtungen zeigen. Dann ist w die Zahl −z, die du aus Kapitel 1 kennst: z nach
+            einer halben Drehung.
+        </p>
+        <p>
+            Jetzt siehst du auch, was das Pluszeichen in <span class="keep">3 + 2i</span> bedeutet. Es ist dasselbe Pluszeichen: erst den
+            Pfeil 3 entlang, dann den Pfeil 2i.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Starting at 0, you go 2 to the left and 3 down. At which number are you, and what is its imaginary part?</En>
+                <De>Du gehst von der 0 aus 2 nach links und 3 nach unten. Bei welcher Zahl bist du, und wie groß ist ihr Imaginärteil?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>At <span class="keep">−2 − 3i.</span> The imaginary part is −3, a number without the i.</En>
+                    <De>Bei <span class="keep">−2 − 3i.</span> Der Imaginärteil ist −3, eine Zahl ohne das i.</De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>An arrow is 2 long and points straight down. Which number does it belong to, and how many degrees is its direction?</En>
+                <De>Ein Pfeil ist 2 lang und zeigt senkrecht nach unten. Zu welcher Zahl gehört er, und wie viel Grad hat seine Richtung?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>To −2i. Its direction is 270°: a quarter turn leads up, a half turn to the left, and three quarter turns down.</En>
+                    <De>Zu −2i. Seine Richtung ist 270°: Eine Vierteldrehung führt nach oben, eine halbe nach links und drei Vierteldrehungen nach unten.</De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>You are at <span class="keep">1 + 2i</span> and want to go to <span class="keep">−1 + i.</span> Which number do you have to add?</En>
+                <De>Du bist bei <span class="keep">1 + 2i</span> und willst zu <span class="keep">−1 + i.</span> Welche Zahl musst du addieren?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <L Lang="Lang">
+                <En>
+                    <p>
+                        The number <span class="keep">−2 − i.</span> From 1 to −1 you go 2 to the left, and from 2 to 1 you go 1 down.
+                    </p>
+                    <p>
+                        So you have also subtracted: <span class="keep">(−1 + i) − (1 + 2i)</span> <span class="keep">= −2 − i.</span> A
+                        difference is the arrow that leads from the second number to the first.
+                    </p>
+                </En>
+                <De>
+                    <p>
+                        Die Zahl <span class="keep">−2 − i.</span> Von 1 zu −1 gehst du 2 nach links, und von 2 zu 1 gehst du 1 nach unten.
+                    </p>
+                    <p>
+                        Damit hast du auch subtrahiert: <span class="keep">(−1 + i) − (1 + 2i)</span> <span class="keep">= −2 − i.</span> Eine
+                        Differenz ist der Pfeil, der von der zweiten Zahl zur ersten führt.
+                    </p>
+                </De>
+            </L>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<p>
+    <L Lang="Lang">
+        <En>Letters can stand for every number at once. If you don’t like formulas, leave both sections closed.</En>
+        <De>Buchstaben können für alle Zahlen auf einmal stehen. Wenn du Formeln nicht magst, lass beide Abschnitte zu.</De>
+    </L>
+</p>
+<Fold Title="@Lang.Pick("Two parts, length and sum", "Zwei Teile, Länge und Summe")">
+    <math display="block">
+        <mi>z</mi><mo>=</mo><mi>a</mi><mo>+</mo><mi>b</mi><mi>i</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Here a is the real part of z and b the imaginary part. A sign for “times” is left out in front of the i: bi means
+                <span class="keep">b · i.</span> The length is written with two upright lines, and calculated with Pythagoras’ theorem:
+            </En>
+            <De>
+                Dabei ist a der Realteil von z und b der Imaginärteil. Das Malzeichen vor dem i lässt man weg: bi bedeutet <span class="keep">b · i.</span> Die
+                Länge schreibt man mit zwei senkrechten Strichen und berechnet sie mit dem Satz des Pythagoras:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mo stretchy="false">|</mo><mi>z</mi><mo stretchy="false">|</mo></mrow><mo>=</mo>
+        <msqrt><msup><mi>a</mi><mn>2</mn></msup><mo>+</mo><msup><mi>b</mi><mn>2</mn></msup></msqrt>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>For <span class="keep">4 + 3i</span> this is the root of <span class="keep">16 + 9 = 25,</span> and that is 5. A sum adds each part separately:</En>
+            <De>Bei <span class="keep">4 + 3i</span> ist das die Wurzel aus <span class="keep">16 + 9 = 25,</span> also 5. Eine Summe addiert jeden Teil für sich:</De>
+        </L>
+    </p>
+    <math display="block" class="long">
+        <mo stretchy="false">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mi>i</mi><mo stretchy="false">)</mo><mo>+</mo>
+        <mo stretchy="false">(</mo><mi>c</mi><mo>+</mo><mi>d</mi><mi>i</mi><mo stretchy="false">)</mo><mo>=</mo>
+        <mo stretchy="false">(</mo><mi>a</mi><mo>+</mo><mi>c</mi><mo stretchy="false">)</mo><mo>+</mo>
+        <mo stretchy="false">(</mo><mi>b</mi><mo>+</mo><mi>d</mi><mo stretchy="false">)</mo><mi>i</mi>
+    </math>
+</Fold>
+<Fold Title="@Lang.Pick("From length and direction to the two parts", "Von Länge und Richtung zu den zwei Teilen")">
+    <L Lang="Lang">
+        <En>
+            <p>
+                Take an arrow with the length 1 and turn it. How far to the right is its point then, and how far up? These two numbers have
+                names that you will find on a calculator: how far to the right is the <dfn id="cosine">cosine</dfn> of the angle, how far
+                up is the <dfn id="sine">sine</dfn>. If the arrow has the length r, both parts are r times as long:
+            </p>
+        </En>
+        <De>
+            <p>
+                Nimm einen Pfeil mit der Länge 1 und dreh ihn. Wie weit rechts liegt seine Spitze dann, und wie weit oben? Diese beiden
+                Zahlen haben Namen, die du auf einem Taschenrechner findest: Wie weit rechts, das ist der
+                <dfn id="cosine">Kosinus</dfn> des Winkels, und wie weit oben, das ist der <dfn id="sine">Sinus</dfn>. Hat der Pfeil die Länge
+                r, sind beide Teile r-mal so lang:
+            </p>
+        </De>
+    </L>
+    <math display="block">
+        <mi>z</mi><mo>=</mo><mi>r</mi><mo>·</mo><mi>cos</mi><mo>&#x2061;</mo><mspace width="0.17em" /><mi>φ</mi><mo>+</mo><mi>r</mi><mo>·</mo><mi>sin</mi><mo>&#x2061;</mo><mspace width="0.17em" /><mi>φ</mi><mo>·</mo><mi>i</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The Greek letter φ (phi) stands for the direction. With the length 2 and the direction 30°, the cosine is about 0.87 and
+                the sine 0.5. That makes <span class="keep">1.73 + i.</span> You can check it with the two sliders.
+            </En>
+            <De>
+                Der griechische Buchstabe φ (Phi) steht für die Richtung. Bei der Länge 2 und der Richtung 30° ist der Kosinus ungefähr
+                0,87 und der Sinus 0,5. Das ergibt <span class="keep">1,73 + i.</span> Mit den beiden Reglern kannst du es nachprüfen.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>Every place in the plane is a number with two parts. You find <span class="keep">3 + 2i</span> by going 3 to the right and 2 up.</li>
+            <li>The same place also has a length and a direction, measured from 0.</li>
+            <li>To add means to walk along one arrow after the other. The real parts and the imaginary parts add up separately.</li>
+            <li>
+                Times 2 stretches an arrow, and times i turns it. What does times <span class="keep">1 + i</span> do? That is the subject
+                of <ChapterLink Lang="Lang" Slug="multiplying" />.
+            </li>
+        </En>
+        <De>
+            <li>Jeder Ort in der Ebene ist eine Zahl mit zwei Teilen. Du findest <span class="keep">3 + 2i,</span> indem du 3 nach rechts und 2 nach oben gehst.</li>
+            <li>Derselbe Ort hat auch eine Länge und eine Richtung, von der 0 aus gemessen.</li>
+            <li>Addieren heißt, einen Pfeil nach dem anderen entlangzulaufen. Realteile und Imaginärteile addieren sich getrennt.</li>
+            <li>
+                Mal 2 streckt einen Pfeil, und mal i dreht ihn. Was macht mal <span class="keep">1 + i?</span> Darum geht es in
+                <ChapterLink Lang="Lang" Slug="multiplying" />.
+            </li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="plane" />

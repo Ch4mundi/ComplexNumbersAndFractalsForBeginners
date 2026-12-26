@@ -1,0 +1,142 @@
+@* "One arrow after the other": the sum of two numbers is where one arrives after walking along both arrows. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="add" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: one arrow after the other", "Experiment: Ein Pfeil nach dem anderen")">
+    <div id="@PlaneId" class="plane" style="--shape: 1.24"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--arrow-1)"><dt>z</dt><dd>@Write(_z)</dd></div>
+        <div style="--station: var(--arrow-2)"><dt>w</dt><dd>@Write(_w)</dd></div>
+        <div style="--station: var(--arrow-3)"><dt>z + w</dt><dd>@Write(_z + _w)</dd></div>
+    </dl>
+
+    <fieldset class="choice">
+        <legend>@Lang.Pick("Order", "Reihenfolge")</legend>
+        <label>
+            <input type="radio" name="add-order" checked="@(!_isTurnedAround)" @onchange="() => Choose(isTurnedAround: false)" />
+            @Lang.Pick("First z, then w", "Erst z, dann w")
+        </label>
+        <label>
+            <input type="radio" name="add-order" checked="@_isTurnedAround" @onchange="() => Choose(isTurnedAround: true)" />
+            @Lang.Pick("First w, then z", "Erst w, dann z")
+        </label>
+    </fieldset>
+
+    <div class="presets">
+        <button type="button" @onclick="Walk">@Lang.Pick("Walk", "Loslaufen")</button>
+    </div>
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            <span class="keep">@PlaneNumber.WriteInside(Lang, First, isFirst: true) + @PlaneNumber.WriteInside(Lang, Second)</span> <span class="keep">= @Write(First + Second).</span>
+            @if (First + Second == Complex.Zero)
+            {
+                <L Lang="Lang"><En> The second arrow leads exactly back to 0.</En><De> Der zweite Pfeil führt genau zurück zur 0.</De></L>
+            }
+            else
+            {
+                <L Lang="Lang">
+                    <En> To the right: @Places.Sum(Lang, First.Real, Second.Real). Up: @Places.Sum(Lang, First.Imaginary, Second.Imaginary).</En>
+                    <De> Nach rechts: @Places.Sum(Lang, First.Real, Second.Real). Nach oben: @Places.Sum(Lang, First.Imaginary, Second.Imaginary).</De>
+                </L>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "add-plane";
+
+    // Twice as far as the rings can go, and a little more: so every sum can be seen.
+    private static readonly Area Allowed = new(-2.5, -2, 2.5, 2);
+    private static readonly Area Shown = new(-5.3, -4.3, 5.3, 4.3);
+
+    private Complex _z = new(2, 1);
+    private Complex _w = new(-1, 1.5);
+    private bool _isTurnedAround;
+    private bool _isReady;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private Complex First => _isTurnedAround ? _w : _z;
+
+    private Complex Second => _isTurnedAround ? _z : _w;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Shown, Lang.Pick(
+            "The plane of numbers with the arrows of z and w. A copy of the second arrow begins where the first one ends, and leads to the sum.",
+            "Die Ebene der Zahlen mit den Pfeilen von z und w. Eine Kopie des zweiten Pfeils beginnt dort, wo der erste endet, und führt zur Summe.")));
+        Draw();
+        _plane.AddHandle("z", _z, Colour.Arrow1, Track.Free(Places.Snap, Allowed), place => Move(() => _z = place));
+        _plane.AddHandle("w", _w, Colour.Arrow2, Track.Free(Places.Snap, Allowed), place => Move(() => _w = place));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Choose(bool isTurnedAround)
+    {
+        _isTurnedAround = isTurnedAround;
+        Draw();
+    }
+
+    private void Move(Action change)
+    {
+        change();
+        Draw();
+        StateHasChanged();
+    }
+
+    // Half of the time along each arrow, however long they are.
+    private void Walk() => _motion?.Run(2.4, share => _plane?.DrawLabel("walker",
+        share < 0.5 ? 2 * share * First : First + (2 * share - 1) * Second, "", Colour.Chalk));
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // Whoever is on the way now would be beside the new arrows.
+        _motion?.Stop();
+        foreach (string name in (string[])["z", "w", "sum", "copy", "walker"])
+        {
+            _plane.Remove(name);
+        }
+
+        _plane.DrawArrow("copy", First, First + Second, _isTurnedAround ? Colour.Arrow1 : Colour.Arrow2, isFaint: true);
+        (string Name, Complex Place, Colour Colour, string Label)[] arrows =
+            [("z", _z, Colour.Arrow1, "z"), ("w", _w, Colour.Arrow2, "w"), ("sum", _z + _w, Colour.Arrow3, "z + w")];
+
+        // The longest one lies at the bottom, so that a shorter one in the same direction can be seen. Arrows that end at the same place
+        // share one name, such as "z = w". A sum of 0 has none, because it would lie on the other two arrows.
+        foreach (var same in arrows.GroupBy(arrow => arrow.Place).OrderByDescending(same => same.Key.Magnitude))
+        {
+            string label = same.Key == Complex.Zero && _z + _w == Complex.Zero ? "" : string.Join(" = ", same.Select(arrow => arrow.Label));
+            foreach ((string name, Complex place, Colour colour, _) in same)
+            {
+                _plane.DrawArrow(name, 0, place, colour, name == same.Last().Name ? label : "");
+            }
+        }
+    }
+
+    private string Write(Complex number) => PlaneNumber.Write(Lang, number);
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

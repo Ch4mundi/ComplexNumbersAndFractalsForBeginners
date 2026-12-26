@@ -1,0 +1,96 @@
+@* "Find the place": the name of every place in the plane, and the way there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="place" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: find the place", "Experiment: Finde den Ort")">
+    <div id="@PlaneId" class="plane"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Look for", "Gesucht")</dt><dd>@Write(Wanted)</dd></div>
+        <div style="--station: var(--arrow-1)"><dt>@Lang.Pick("You are at", "Du bist bei")</dt><dd>@Write(_place)</dd></div>
+    </dl>
+
+    <div class="presets">
+        <button type="button" @onclick="Next">@Lang.Pick("Next number", "Nächste Zahl")</button>
+    </div>
+
+    <p class="reading" role="status" data-reached="@(IsFound ? "true" : "false")">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @if (IsFound)
+            {
+                <L Lang="Lang"><En>Found it! </En><De>Gefunden! </De></L>
+            }
+            <span class="keep">@Write(_place):</span> @Places.Describe(Lang, _place).
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "place-plane";
+
+    private Complex _place = new(1, 1);
+    private int _task;
+    private bool _isReady;
+    private Plane? _plane;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private Complex Wanted => Places.ToFind[_task];
+
+    private bool IsFound => _place == Wanted;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-4.4, -3.3, 4.4, 3.3), Lang.Pick(
+            "The plane of numbers with an arrow from 0 to a number. Two dashed arrows show the way there: first along the number line, then up or down.",
+            "Die Ebene der Zahlen mit einem Pfeil von 0 zu einer Zahl. Zwei gestrichelte Pfeile zeigen den Weg dorthin: erst auf der Zahlengeraden, dann nach oben oder unten.")));
+        Draw();
+        _plane.AddHandle(Lang.Pick("Your number", "Deine Zahl"), _place, Colour.Arrow1, Track.Free(Places.Snap), place =>
+        {
+            _place = place;
+            Draw();
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Next()
+    {
+        _task = (_task + 1) % Places.ToFind.Count;
+        Draw();
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // Nothing shows the goal before it has been found: looking for it is the task.
+        if (IsFound)
+        {
+            _plane.DrawGoal("goal", Wanted, "", isReached: true);
+        }
+        else
+        {
+            _plane.Remove("goal");
+        }
+
+        _plane.DrawArrow("sideways", 0, _place.Real, Colour.Chalk, isFaint: true);
+        _plane.DrawArrow("upright", _place.Real, _place, Colour.Chalk, isFaint: true);
+        _plane.DrawArrow("place", 0, _place, Colour.Arrow1);
+    }
+
+    private string Write(Complex number) => PlaneNumber.Write(Lang, number);
+
+    public void Dispose() => _plane?.Dispose();
+}

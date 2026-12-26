@@ -28,6 +28,7 @@ const ANGLE_NAME_FARTHEST = 110;
 const EDGE = 4; // so far names and numbers stay away from the edge
 const NAME_BORDER = 9; // wide enough to close the gaps between "z", "+" and "w", where a line would look like a minus sign
 const NUMBER_BORDER = 4;
+const STEEP = 0.4; // an arrow with less than this share of its length to the side is close to the upright axis
 
 // Whole numbers get lines if these are between so many pixels apart. Otherwise other round steps are used.
 const NARROW_GRID = 28;
@@ -574,10 +575,12 @@ class Plane {
 
         // The box around the name touches a circle around the point.
         const push = distance + Math.abs(right) * halfWidth + Math.abs(down) * halfHeight;
+        // The numbers of the upright axis are on its left. The steeper an arrow is, the more its name gives way to them.
+        const aside = kind === 'arrow' && !this.#options.isLine ? Math.max(0, 1 - Math.abs(right) / STEEP) * (halfWidth + EDGE + NAME_BORDER / 2) : 0;
         const keep = (value, half, size) => Math.min(Math.max(value, half + EDGE), size - half - EDGE);
         const isFar = point[0] < 0 || point[0] > width || point[1] < 0 || point[1] > height;
         if (!isFar || kind !== 'arrow') {
-            this.#write(label, keep(point[0] + right * push, halfWidth, width) - halfWidth, keep(point[1] + down * push, halfHeight, height), colour, kind === 'arrow' ? NAME_BORDER : NUMBER_BORDER);
+            this.#write(label, keep(point[0] + right * push + aside, halfWidth, width) - halfWidth, keep(point[1] + down * push, halfHeight, height), colour, kind === 'arrow' ? NAME_BORDER : NUMBER_BORDER);
         }
     }
 

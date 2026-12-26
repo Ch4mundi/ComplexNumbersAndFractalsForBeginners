@@ -1,0 +1,116 @@
+@* "Two ways to say it": the same place as two steps, and as a length with a direction. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="length" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: two ways to say it", "Experiment: Zwei Arten, es zu sagen")">
+    <div id="@PlaneId" class="plane" style="--shape: 1"></div>
+
+    <div class="controls">
+        <Slider Lang="Lang" Label="@Lang.Pick("Length", "Länge")" Min="0" Max="@Longest" Step="0.1" Text="@LengthText" Colour="Colour.Arrow1"
+                @bind-Value="_length" @bind-Value:after="FollowTheSliders" />
+        <Slider Lang="Lang" Label="@Lang.Pick("Direction", "Richtung")" Min="0" Max="359" Step="1" Text="@DirectionText" Colour="Colour.Arrow2"
+                @bind-Value="_degrees" @bind-Value:after="FollowTheSliders" />
+    </div>
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @if (_length == 0)
+            {
+                <L Lang="Lang"><En>This is 0. Its arrow has no length, so it points nowhere.</En><De>Das ist die 0. Ihr Pfeil hat keine Länge, also zeigt er nirgendwohin.</De></L>
+            }
+            else
+            {
+                <L Lang="Lang">
+                    <En>@Places.Way(Lang, _place). Or: @LengthText in the direction @DirectionText. Both lead to <span class="keep">@PlaneNumber.Write(Lang, _place).</span></En>
+                    <De>@Places.Way(Lang, _place). Oder: @LengthText in Richtung @DirectionText. Beides führt zu <span class="keep">@PlaneNumber.Write(Lang, _place).</span></De>
+                </L>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "length-plane";
+    private const double Longest = 5;
+
+    // The place follows from the other two after a slider has moved, and the other way round after the ring has moved. So 0 keeps the
+    // direction that it had before.
+    private Complex _place = new(3, 2);
+    private double _length;
+    private double _degrees;
+    private bool _isReady;
+    private Plane? _plane;
+    private Handle? _ring;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string LengthText => PlaneNumber.Write(Lang, _length);
+
+    private string DirectionText => $"{Lang.Format(Math.Round(_degrees) % 360, "0")}°";
+
+    protected override void OnInitialized() => Measure();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-5.4, -5.4, 5.4, 5.4), Lang.Pick(
+            "The plane of numbers with an arrow from 0 to a number, and the angle between the number line and the arrow.",
+            "Die Ebene der Zahlen mit einem Pfeil von 0 zu einer Zahl und dem Winkel zwischen der Zahlengeraden und dem Pfeil.")));
+        Draw();
+        _ring = _plane.AddHandle(Lang.Pick("Point of the arrow", "Spitze des Pfeils"), _place, Colour.Arrow1, Track.Disc(Longest, Places.Snap), place =>
+        {
+            _place = place;
+            Measure();
+            Draw();
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Measure()
+    {
+        _length = _place.Magnitude;
+        if (_length > 0)
+        {
+            _degrees = double.RadiansToDegrees(PlaneNumber.Direction(_place));
+        }
+    }
+
+    private void FollowTheSliders()
+    {
+        _place = Polar.At(_degrees, _length);
+        _ring?.MoveTo(_place);
+        Draw();
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // The corners of the triangle: 0, the place below or above on the number line, and the point of the arrow.
+        _plane.DrawShape("triangle", [Complex.Zero, _place.Real, _place], Colour.ChalkSoft);
+        if (_length > 0)
+        {
+            _plane.DrawAngle("direction", 0, 0, double.DegreesToRadians(_degrees), Colour.Arrow2, DirectionText, radius: 40);
+        }
+        else
+        {
+            _plane.Remove("direction");
+        }
+
+        _plane.DrawArrow("place", 0, _place, Colour.Arrow1, PlaneNumber.Write(Lang, _place));
+    }
+
+    public void Dispose() => _plane?.Dispose();
+}

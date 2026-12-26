@@ -1,4 +1,5 @@
 using System.Numerics;
+using Fractals.Core;
 
 namespace Fractals.Web.Client.Demos;
 
@@ -66,12 +67,8 @@ public static class StepTwice
         < 0 => StepResult.CrossesTwice,
     };
 
-    /// <summary>The place after turning the arrow 1 to the left. Quarter turns are exact.</summary>
-    public static Complex Turned(int degrees)
-    {
-        (double sin, double cos) = Math.SinCos(double.DegreesToRadians(degrees));
-        return degrees % 90 == 0 ? new Complex(Math.Round(cos), Math.Round(sin)) : new Complex(cos, sin);
-    }
+    /// <summary>The place after turning the arrow 1 to the left.</summary>
+    public static Complex Turned(int degrees) => Polar.At(degrees);
 
     /// <summary>What to say about a turn from 0° to 359°, done twice.</summary>
     public static StepResult OnCircle(int degrees) => degrees switch

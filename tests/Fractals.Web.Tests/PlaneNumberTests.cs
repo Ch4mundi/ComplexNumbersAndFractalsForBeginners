@@ -63,4 +63,16 @@ public class PlaneNumberTests
     [Test]
     public void LengthAndDirectionInGerman() =>
         Assert.That(PlaneNumber.WriteTurned(Lang.De, new Complex(2, 3)).Replace('\u00A0', ' '), Is.EqualTo("3,61 bei 56°"));
+
+    [TestCase(2, 1, true, "(2 + i)")]
+    [TestCase(-1, 2, false, "(−1 + 2i)")]
+    [TestCase(-3, 0, true, "−3")]
+    [TestCase(-3, 0, false, "(−3)")]
+    [TestCase(0, -1, false, "(−i)")]
+    [TestCase(0, 2, false, "2i")]
+    [TestCase(4, 0, false, "4")]
+    [TestCase(0, 0, false, "0")]
+    [TestCase(1, 0.001, false, "1", TestName = "What is rounded away needs no brackets")]
+    public void BracketsOnlyWhereTheyAreNeeded(double real, double imaginary, bool isFirst, string expected) =>
+        Assert.That(PlaneNumber.WriteInside(Lang.En, new Complex(real, imaginary), isFirst).Replace('\u00A0', ' '), Is.EqualTo(expected));
 }

@@ -50,7 +50,7 @@ Plans:
 
 Plans:
 - [x] 02-01: Chapter 1, Numbers that turn: the number line, times -1 as a half turn, half of a half turn, and i. Also sets the pattern for all chapters ("How to write a chapter" in its summary)
-- [ ] 02-02: Chapter 2, The plane of numbers: a + bi, length and direction, adding as walking one arrow after the other
+- [x] 02-02: Chapter 2, The plane of numbers: a + bi, length and direction, adding as walking one arrow after the other
 - [ ] 02-03: Chapter 3, Turning and stretching: multiplying, powers as spirals, numbers that come back after n turns
 
 ### Phase 3: Repetition
@@ -91,7 +91,7 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 06-01: Phone layout, keyboard and screen reader, reduced motion, Firefox and Safari, a computer without a graphics card
+- [ ] 06-01: Phone layout, keyboard and screen reader, reduced motion, Firefox and Safari, a computer without a graphics card. On a real phone, drag the first ring of chapter 2 (open point in 02-02-SUMMARY.md)
 - [ ] 06-02: Start page, glossary, preview of a shared link, all eleven chapters read in a row
 - [ ] 06-03: Release package, deployment by the owner, live check in both languages
 - [ ] 06-04: "Full Stack" menu entry and icon in the `ChamundisPage` repository. Pull first. Pushing and copying to the server are the owner's steps
@@ -112,7 +112,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 5/5 | Complete | 2026-12-25 |
-| 2. Complex Numbers | 1/3 | In progress | - |
+| 2. Complex Numbers | 2/3 | In progress | - |
 | 3. Repetition | 0/4 | Not started | - |
 | 4. More Fractals | 0/3 | Not started | - |
 | 5. Fractal Generator | 0/4 | Not started | - |

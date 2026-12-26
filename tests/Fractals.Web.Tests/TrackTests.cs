@@ -121,4 +121,68 @@ public class TrackTests
 
         Assert.That((place - new Complex(1, 1)).Magnitude, Is.LessThan(1e-12));
     }
+
+    [Test]
+    public void AnAreaKeepsTheHandleInside()
+    {
+        Track track = Track.Free(snap: 0.5, within: new Area(-2.5, -2, 2.5, 2));
+
+        Assert.That(track.Nearest(new Complex(4, -4), Visible), Is.EqualTo(new Complex(2.5, -2)));
+        Assert.That(track.Step(new Complex(2.5, 2), 1, 1, Visible), Is.EqualTo(new Complex(2.5, 2)));
+        Assert.That(track.Step(new Complex(2.5, 2), -1, 0, Visible), Is.EqualTo(new Complex(2, 2)));
+    }
+
+    [Test]
+    public void AnAreaThatIsLargerThanThePictureDoesNotLeadOutOfIt() =>
+        Assert.That(Track.Free(snap: 0.5, within: new Area(-9, -9, 9, 9)).Nearest(new Complex(8, 8), Visible), Is.EqualTo(new Complex(4, 3)));
+
+    [Test]
+    public void ADiscIsNeverLeft()
+    {
+        Track track = Track.Disc(radius: 5, snap: 0.5);
+        for (int degrees = 0; degrees < 360; degrees++)
+        {
+            foreach (double length in (double[])[0, 2.2, 4.9, 5, 5.1, 40])
+            {
+                Complex pointer = Complex.FromPolarCoordinates(length, double.DegreesToRadians(degrees));
+                Complex place = track.Nearest(pointer, Visible);
+
+                Assert.That(place.Magnitude, Is.LessThanOrEqualTo(5 + 1e-9), $"{length} at {degrees}°");
+                Assert.That((place.Real * 2 % 1, place.Imaginary * 2 % 1), Is.EqualTo((0.0, 0.0)), $"{length} at {degrees}°");
+                if (length <= 5)
+                {
+                    Assert.That((place - pointer).Magnitude, Is.LessThan(0.75), $"{length} at {degrees}°");
+                }
+            }
+        }
+    }
+
+    [TestCase(4.1, 2.9, 4, 3)]
+    [TestCase(8, 6, 4, 3, TestName = "Far outside, but in the direction of a place on the edge")]
+    [TestCase(0.2, -0.2, 0, 0)]
+    public void ADiscHasPlacesOnItsEdge(double x, double y, double expectedX, double expectedY) =>
+        Assert.That(Track.Disc(radius: 5, snap: 0.5).Nearest(new Complex(x, y), Visible), Is.EqualTo(new Complex(expectedX, expectedY)));
+
+    [Test]
+    public void KeysReachEveryPlaceOfADiscAndStayInside()
+    {
+        Track track = Track.Disc(radius: 5, snap: 0.5);
+        HashSet<Complex> seen = [Complex.Zero];
+        Queue<Complex> next = new(seen);
+        while (next.TryDequeue(out Complex place))
+        {
+            foreach ((int right, int up) in ((int, int)[])[(1, 0), (-1, 0), (0, 1), (0, -1)])
+            {
+                Complex reached = track.Step(place, right, up, Visible);
+                Assert.That(reached.Magnitude, Is.LessThanOrEqualTo(5 + 1e-9));
+                if (seen.Add(reached))
+                {
+                    next.Enqueue(reached);
+                }
+            }
+        }
+
+        int expected = Enumerable.Range(-10, 21).Sum(x => Enumerable.Range(-10, 21).Count(y => x * x + y * y <= 100));
+        Assert.That(seen, Has.Count.EqualTo(expected));
+    }
 }
