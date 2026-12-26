@@ -185,4 +185,35 @@ public class TrackTests
         int expected = Enumerable.Range(-10, 21).Sum(x => Enumerable.Range(-10, 21).Count(y => x * x + y * y <= 100));
         Assert.That(seen, Has.Count.EqualTo(expected));
     }
+
+    [TestCase(1.9, 46, 2, 45)]
+    [TestCase(9, 181, 2, 180)]
+    [TestCase(0.01, 93, 0.5, 90, TestName = "Never at 0, where there is no direction")]
+    [TestCase(1.2, -8, 1, 345)]
+    [TestCase(1.3, 359, 1.5, 0)]
+    public void ATrackWithStepsOfLengthAndDirection(double length, double degrees, double expectedLength, double expectedDegrees)
+    {
+        Complex place = Track.Polar(0.5, 2, snap: 0.5, snapInDegrees: 15)
+            .Nearest(Complex.FromPolarCoordinates(length, double.DegreesToRadians(degrees)), Visible);
+
+        Assert.That((place - Complex.FromPolarCoordinates(expectedLength, double.DegreesToRadians(expectedDegrees))).Magnitude, Is.LessThan(1e-12));
+    }
+
+    [Test]
+    public void KeysTurnAndStretchOnSuchATrack()
+    {
+        Track track = Track.Polar(0.5, 2, snap: 0.5, snapInDegrees: 15);
+        Complex place = Complex.One;
+        for (int i = 0; i < 24; i++)
+        {
+            place = track.Step(place, 1, 0, Visible);
+            Assert.That(place.Magnitude, Is.EqualTo(1).Within(1e-12));
+        }
+
+        Assert.That(place, Is.EqualTo(Complex.One), "once around");
+        Assert.That(track.Step(place, 0, 5, Visible), Is.EqualTo(new Complex(2, 0)));
+        Assert.That(track.Step(place, 0, -5, Visible), Is.EqualTo(new Complex(0.5, 0)));
+        Assert.That(track.Step(place, 6, 1, Visible), Is.EqualTo(new Complex(0, 1.5)));
+        Assert.That(track.Describe(Lang.De, new Complex(0, 1.5)).Replace('\u00A0', ' '), Is.EqualTo("1,5 bei 90°"));
+    }
 }

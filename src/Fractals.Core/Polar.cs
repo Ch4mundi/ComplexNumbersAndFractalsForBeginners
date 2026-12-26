@@ -13,7 +13,8 @@ public static class Polar
     /// <param name="length">The length of the arrow.</param>
     public static Complex At(double degrees, double length = 1)
     {
+        // "+ 0.0" turns -0 into 0. The direction of a number with the imaginary part -0 would be -0°.
         (double sin, double cos) = Math.SinCos(double.DegreesToRadians(degrees));
-        return length * (degrees % 90 == 0 ? new Complex(Math.Round(cos), Math.Round(sin)) : new Complex(cos, sin));
+        return length * (degrees % 90 == 0 ? new Complex(Math.Round(cos) + 0.0, Math.Round(sin) + 0.0) : new Complex(cos, sin));
     }
 }

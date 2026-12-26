@@ -59,7 +59,7 @@ public static class PlaneNumber
     /// The direction in radians, from 0 to almost 2π, always counted to the left. Complex.Phase goes from -π to π: an arc of -27°
     /// would not match the text "333°".
     /// </summary>
-    public static double Direction(Complex number) => number.Phase < 0 ? number.Phase + Math.Tau : number.Phase;
+    public static double Direction(Complex number) => number.Phase < 0 ? number.Phase + Math.Tau : number.Phase + 0.0;
 
     // "+ 0.0" turns -0 into 0. Halves are rounded away from 0, as people learn it at school.
     private static double Round(double value, int decimals) => Math.Round(value, decimals, MidpointRounding.AwayFromZero) + 0.0;

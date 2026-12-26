@@ -145,6 +145,12 @@ a:hover {
 }
 
 /* A new technical word, where it is explained. */
+/* A raised letter, as in "r to the power of n", must not push its line down. */
+sup {
+    font-size: 0.7em;
+    line-height: 0;
+}
+
 dfn {
     font-style: normal;
     font-weight: 700;
@@ -478,6 +484,13 @@ button:disabled {
     .stations {
         justify-content: space-between;
         column-gap: var(--space-s);
+    }
+
+    /* Three numbers such as "1,5 bei 180°" fit into one line. If the last one went to the next line now and then, everything below
+       would jump while the visitor drags a ring. */
+    .stations:has(> :nth-child(3)) dd {
+        font-size: 1rem;
+        line-height: 1.6;
     }
 }
 

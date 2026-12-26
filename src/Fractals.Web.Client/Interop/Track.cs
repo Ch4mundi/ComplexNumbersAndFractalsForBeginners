@@ -34,6 +34,17 @@ public abstract record Track
     /// <param name="snap">Only multiples of this. It must not be 0.</param>
     public static Track Disc(double radius, double snap) => new DiscTrack(radius, snap);
 
+    /// <summary>
+    /// Between two circles around 0, in steps of length and direction. So a visitor can check what happens to both when two numbers are
+    /// multiplied: nothing is rounded.
+    /// </summary>
+    /// <param name="shortest">The radius of the inner circle. More than 0, because 0 has no direction.</param>
+    /// <param name="longest">The radius of the outer circle.</param>
+    /// <param name="snap">Only lengths that are a multiple of this. It must not be 0.</param>
+    /// <param name="snapInDegrees">Only directions that are a multiple of this. It must not be 0.</param>
+    public static Track Polar(double shortest, double longest, double snap, double snapInDegrees) =>
+        new PolarTrack(shortest, longest, snap, snapInDegrees);
+
     /// <summary>Along a circle.</summary>
     /// <param name="centre">Its middle.</param>
     /// <param name="radius">Its radius.</param>
@@ -54,7 +65,7 @@ public abstract record Track
     /// <summary>The place after an arrow key.</summary>
     /// <param name="place">Where the handle is.</param>
     /// <param name="right">How many steps to the right, negative for the left.</param>
-    /// <param name="up">How many steps up, negative for down. On a circle or a line, up and right are the same: further along.</param>
+    /// <param name="up">How many steps up, negative for down. On a circle or a line, up and right are the same: further along. With steps of length and direction, right is further around and up is longer.</param>
     /// <param name="visible">The part of the plane that can be seen.</param>
     public abstract Complex Step(Complex place, int right, int up, Area visible);
 
@@ -133,6 +144,21 @@ public abstract record Track
             [Math.Round(Math.Floor(value / SnapStep + 1e-9) * SnapStep, 12), Math.Round(Math.Ceiling(value / SnapStep - 1e-9) * SnapStep, 12)];
     }
 
+    private sealed record PolarTrack(double Shortest, double Longest, double SnapStep, double SnapInDegrees) : Track
+    {
+        public override bool IsFlat => true;
+
+        public override Complex Nearest(Complex pointer, Area visible) => At(pointer.Magnitude, double.RadiansToDegrees(pointer.Phase));
+
+        public override Complex Step(Complex place, int right, int up, Area visible) =>
+            At(place.Magnitude + up * SnapStep, double.RadiansToDegrees(place.Phase) + right * SnapInDegrees);
+
+        public override string Describe(Lang lang, Complex place) => PlaneNumber.WriteTurned(lang, place);
+
+        private Complex At(double length, double degrees) => Core.Polar.At(
+            Snap(degrees, double.NegativeInfinity, double.PositiveInfinity, SnapInDegrees), Snap(length, Shortest, Longest, SnapStep));
+    }
+
     private sealed record CircleTrack(Complex Centre, double Radius, double SnapInDegrees) : Track
     {
         public override bool IsFlat => false;
@@ -149,7 +175,7 @@ public abstract record Track
 
         private double Direction(Complex place) => double.RadiansToDegrees((place - Centre).Phase);
 
-        private Complex At(double degrees) => Centre + Polar.At(degrees, Radius);
+        private Complex At(double degrees) => Centre + Core.Polar.At(degrees, Radius);
     }
 
     private sealed record LineTrack(Complex From, Complex To, double SnapStep) : Track

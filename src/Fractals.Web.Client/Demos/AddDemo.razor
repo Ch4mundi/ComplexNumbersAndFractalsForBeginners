@@ -111,25 +111,15 @@
 
         // Whoever is on the way now would be beside the new arrows.
         _motion?.Stop();
-        foreach (string name in (string[])["z", "w", "sum", "copy", "walker"])
+        foreach (string name in (string[])["copy", "walker"])
         {
             _plane.Remove(name);
         }
 
         _plane.DrawArrow("copy", First, First + Second, _isTurnedAround ? Colour.Arrow1 : Colour.Arrow2, isFaint: true);
-        (string Name, Complex Place, Colour Colour, string Label)[] arrows =
-            [("z", _z, Colour.Arrow1, "z"), ("w", _w, Colour.Arrow2, "w"), ("sum", _z + _w, Colour.Arrow3, "z + w")];
-
-        // The longest one lies at the bottom, so that a shorter one in the same direction can be seen. Arrows that end at the same place
-        // share one name, such as "z = w". A sum of 0 has none, because it would lie on the other two arrows.
-        foreach (var same in arrows.GroupBy(arrow => arrow.Place).OrderByDescending(same => same.Key.Magnitude))
-        {
-            string label = same.Key == Complex.Zero && _z + _w == Complex.Zero ? "" : string.Join(" = ", same.Select(arrow => arrow.Label));
-            foreach ((string name, Complex place, Colour colour, _) in same)
-            {
-                _plane.DrawArrow(name, 0, place, colour, name == same.Last().Name ? label : "");
-            }
-        }
+        // The name of a sum of 0 would lie on the other two arrows.
+        NamedArrow.Draw(_plane, [new("z", _z, Colour.Arrow1), new("w", _w, Colour.Arrow2),
+            new(_z + _w == Complex.Zero ? "" : "z + w", _z + _w, Colour.Arrow3)]);
     }
 
     private string Write(Complex number) => PlaneNumber.Write(Lang, number);

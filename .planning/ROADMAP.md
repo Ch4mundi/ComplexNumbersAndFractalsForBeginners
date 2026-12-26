@@ -7,7 +7,7 @@ First a tested C# library, the bilingual app taken over from the Fourier project
 ## Phases
 
 - [x] **Phase 1: Foundation** - C# library, bilingual shell under `/Fractals`, the plane with arrows to drag, the fractal view with deep zoom, publish script
-- [ ] **Phase 2: Complex Numbers** - Three chapters: numbers that turn, the plane, turning and stretching
+- [x] **Phase 2: Complex Numbers** - Three chapters: numbers that turn, the plane, turning and stretching
 - [ ] **Phase 3: Repetition** - Four chapters: copies of copies, again and again, Julia sets, the Mandelbrot set
 - [ ] **Phase 4: More Fractals** - Three chapters: Newton fractals, clouds of points, fractals in 3D
 - [ ] **Phase 5: Fractal Generator** - All kinds in one place, everything changeable at runtime, own formulas, PNG and links
@@ -51,7 +51,7 @@ Plans:
 Plans:
 - [x] 02-01: Chapter 1, Numbers that turn: the number line, times -1 as a half turn, half of a half turn, and i. Also sets the pattern for all chapters ("How to write a chapter" in its summary)
 - [x] 02-02: Chapter 2, The plane of numbers: a + bi, length and direction, adding as walking one arrow after the other
-- [ ] 02-03: Chapter 3, Turning and stretching: multiplying, powers as spirals, numbers that come back after n turns
+- [x] 02-03: Chapter 3, Turning and stretching: multiplying, powers as spirals, numbers that come back after n turns
 
 ### Phase 3: Repetition
 **Goal**: The visitor understands that simple steps, repeated, make endless detail, and what the Mandelbrot set shows.
@@ -112,7 +112,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 5/5 | Complete | 2026-12-25 |
-| 2. Complex Numbers | 2/3 | In progress | - |
+| 2. Complex Numbers | 3/3 | Complete | 2026-12-26 |
 | 3. Repetition | 0/4 | Not started | - |
 | 4. More Fractals | 0/3 | Not started | - |
 | 5. Fractal Generator | 0/4 | Not started | - |

@@ -315,8 +315,8 @@ public class ShellTests
         Assert.That(main, Does.Not.Match("<details[^>]*\\sopen"));
 
         string open = Regex.Replace(main, "(?s)<details.*?</details>", "");
-        Assert.That(main, Does.Contain("<math display=\"block\">"));
-        Assert.That(open, Does.Not.Contain("<math display=\"block\">"), "formulas are folded up");
+        Assert.That(main, Does.Contain("<math display=\"block\""));
+        Assert.That(open, Does.Not.Contain("<math display=\"block\""), "formulas are folded up");
         Assert.That(Texts(main, "h2")[^1], Is.EqualTo(isGerman ? "Kurz gesagt" : "In short"));
     }
 

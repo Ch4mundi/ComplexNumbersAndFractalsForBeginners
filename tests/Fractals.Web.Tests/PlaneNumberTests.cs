@@ -75,4 +75,12 @@ public class PlaneNumberTests
     [TestCase(1, 0.001, false, "1", TestName = "What is rounded away needs no brackets")]
     public void BracketsOnlyWhereTheyAreNeeded(double real, double imaginary, bool isFirst, string expected) =>
         Assert.That(PlaneNumber.WriteInside(Lang.En, new Complex(real, imaginary), isFirst).Replace('\u00A0', ' '), Is.EqualTo(expected));
+
+    [Test]
+    public void NoDirectionIsMinusZero()
+    {
+        Assert.That(PlaneNumber.WriteDirection(Lang.En, new Complex(3, -0.0)), Is.EqualTo("0°"));
+        Assert.That(PlaneNumber.WriteDirection(Lang.En, Core.Polar.At(360, 3)), Is.EqualTo("0°"));
+        Assert.That(PlaneNumber.WriteDirection(Lang.En, new Complex(3, -1e-17)), Is.EqualTo("0°"));
+    }
 }

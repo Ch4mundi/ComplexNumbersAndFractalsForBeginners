@@ -1,0 +1,117 @@
+@* "Multiply two arrows": the lengths multiply, the directions add up. A triangle on z shows that everything turns and grows in one go. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="multiply-arrows" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: multiply two arrows", "Experiment: Zwei Pfeile multiplizieren")">
+    <div id="@PlaneId" class="plane" style="--shape: 1"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--arrow-1)"><dt>z</dt><dd>@PlaneNumber.WriteTurned(Lang, _z)</dd></div>
+        <div style="--station: var(--arrow-2)"><dt>w</dt><dd>@PlaneNumber.WriteTurned(Lang, _w)</dd></div>
+        <div style="--station: var(--arrow-3)"><dt>z · w</dt><dd>@PlaneNumber.WriteTurned(Lang, Between(1))</dd></div>
+    </dl>
+
+    <div class="presets">
+        <button type="button" @onclick="Multiply">@Lang.Pick("times w", "mal w")</button>
+    </div>
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            <L Lang="Lang">
+                <En>Lengths: @Powers.Lengths(Lang, Length(_z), Length(_w)). Directions: @Powers.Directions(Lang, Powers.Degrees(_z), Powers.Degrees(_w)).</En>
+                <De>Längen: @Powers.Lengths(Lang, Length(_z), Length(_w)). Richtungen: @Powers.Directions(Lang, Powers.Degrees(_z), Powers.Degrees(_w)).</De>
+            </L>
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "multiply-arrows-plane";
+
+    // Steps of length and direction: with 1.5 and 45°, both calculations can be checked, and nothing is rounded.
+    private static readonly Track Steps = Track.Polar(shortest: 0.5, longest: 2, snap: 0.5, snapInDegrees: 15);
+
+    private Complex _z = Polar.At(30, 2);
+    private Complex _w = Polar.At(45, 1.5);
+    private bool _isReady;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-4.6, -4.6, 4.6, 4.6), Lang.Pick(
+            "The plane of numbers with the arrows of z and w and of z times w. A triangle hangs on z, and the same one, turned and stretched, on z times w.",
+            "Die Ebene der Zahlen mit den Pfeilen von z und w und von z mal w. An z hängt ein Dreieck, und dasselbe, gedreht und gestreckt, an z mal w.")));
+        Draw();
+        _plane.AddHandle("z", _z, Colour.Arrow1, Steps, place => Move(() => _z = place));
+        _plane.AddHandle("w", _w, Colour.Arrow2, Steps, place => Move(() => _w = place));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Move(Action change)
+    {
+        _motion?.Stop();
+        change();
+        Draw();
+        StateHasChanged();
+    }
+
+    private void Multiply() => _motion?.Run(1.6, Draw);
+
+    /// <summary>On the way from z (0) to z · w (1).</summary>
+    private Complex Between(double share) => Polar.At(
+        Powers.Degrees(_z) + share * Powers.Degrees(_w), Length(_z) * (1 + share * (Length(_w) - 1)));
+
+    private static double Length(Complex number) => Math.Round(number.Magnitude, 6);
+
+    private void Draw(double share = 1)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // The corners of the triangle on z are 0, the place on the number line and z. All three are multiplied.
+        Complex result = Between(share);
+        _plane.DrawShape("triangle", [Complex.Zero, _z.Real, _z], Colour.ChalkSoft);
+        _plane.DrawShape("triangle of the result", [Complex.Zero, _z.Real * (result / _z), result], Colour.ChalkSoft);
+
+        // The angle of w begins where that of z ends.
+        double first = double.DegreesToRadians(Powers.Degrees(_z));
+        double second = double.DegreesToRadians(Powers.Degrees(_w));
+        DrawAngle("angle of z", 0, first, Colour.Arrow1);
+        DrawAngle("angle of w", first, first + share * second, Colour.Arrow2);
+
+        NamedArrow.Draw(_plane, [new("z", _z, Colour.Arrow1), new("w", _w, Colour.Arrow2), new(share < 1 ? "" : "z · w", result, Colour.Arrow3)]);
+    }
+
+    private void DrawAngle(string name, double from, double to, Colour colour)
+    {
+        if (to > from)
+        {
+            _plane?.DrawAngle(name, 0, from, to, colour, radius: name == "angle of z" ? 40 : 46);
+        }
+        else
+        {
+            _plane?.Remove(name);
+        }
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

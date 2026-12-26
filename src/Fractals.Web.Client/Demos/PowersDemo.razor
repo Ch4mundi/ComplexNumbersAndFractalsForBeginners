@@ -1,0 +1,140 @@
+@* "Again and again times w": a spiral that leads outwards, inwards, or neither. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="powers" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: again and again times w", "Experiment: Immer wieder mal w")">
+    <div id="@PlaneId" class="plane" style="--shape: 1"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--arrow-2)"><dt>w</dt><dd>@PlaneNumber.Write(Lang, _w)</dd></div>
+        <div style="--station: var(--arrow-2)"><dt>@Lang.Pick("Length of w", "Länge von w")</dt><dd>@PlaneNumber.Write(Lang, _w.Magnitude, 3)</dd></div>
+    </dl>
+
+    <div class="presets">
+        <button type="button" disabled="@(Shown >= _end)" @onclick="() => GoOn(Shown + 1)">@Lang.Pick("times w", "mal w")</button>
+        <button type="button" disabled="@(Shown >= _end)" @onclick="() => GoOn(Powers.Most)">@Lang.Pick("Keep going", "Immer weiter")</button>
+        <button type="button" class="quiet" @onclick="StartAgain">@Lang.Pick("Back to 1", "Zurück zur 1")</button>
+    </div>
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @if (Shown == 0)
+            {
+                <L Lang="Lang"><En>This is the start, the number 1.</En><De>Das ist der Start, die Zahl 1.</De></L>
+            }
+            else
+            {
+                @(Powers.After(Lang, _w, Shown) + ". ")
+                @if (_w == Complex.Zero)
+                {
+                    <L Lang="Lang"><En>Times 0, everything becomes 0.</En><De>Mal 0 wird alles zu 0.</De></L>
+                }
+                else
+                {
+                    @(Powers.CompareWithOne(_w) switch
+                    {
+                        > 0 => Lang.Pick("Because w is longer than 1, every step leads further away from 0.", "Weil w länger als 1 ist, führt jeder Schritt weiter von der 0 weg."),
+                        < 0 => Lang.Pick("Because w is shorter than 1, every step leads closer to 0.", "Weil w kürzer als 1 ist, führt jeder Schritt näher an die 0."),
+                        _ => Lang.Pick("Because w is exactly 1 long, every place lies on the circle.", "Weil w genau 1 lang ist, liegt jeder Ort auf dem Kreis."),
+                    })
+                }
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "powers-plane";
+    private const double NoRoomForAName = 0.3;
+
+    private static readonly Complex Beginning = new(1, 1);
+
+    private Complex _w = Beginning;
+    private int _wanted; // how many steps the visitor has asked for; dragging w keeps it, although not every w allows as many
+    private int _end = Powers.End(Beginning);
+    private bool _isReady;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private int Shown => Math.Min(_wanted, _end);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-2.7, -2.7, 2.7, 2.7), Lang.Pick(
+            "The plane of numbers with the circle of radius 1. A path leads from 1 to one number after the other, each time multiplied by w.",
+            "Die Ebene der Zahlen mit dem Kreis vom Radius 1. Ein Weg führt von der 1 zu einer Zahl nach der anderen, jedes Mal mit w multipliziert.")));
+        _plane.ShowUnitCircle(true);
+        Draw(0);
+        _plane.AddHandle("w", _w, Colour.Arrow2, Track.Disc(1.5, Powers.Snap), place =>
+        {
+            Take(place);
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Take(Complex w)
+    {
+        _motion?.Stop();
+        (_w, _end) = (w, Powers.End(w));
+        Draw(Shown);
+    }
+
+    private void StartAgain()
+    {
+        _motion?.Stop();
+        _wanted = 0;
+        Draw(0);
+    }
+
+    private void GoOn(int wanted)
+    {
+        _motion?.Finish();
+        int before = Shown;
+        _wanted = wanted;
+        int steps = Shown - before;
+        _motion?.Run(Math.Min(0.5 + 0.1 * (steps - 1), 5), share => Draw(before + share * steps));
+    }
+
+    // The picture after so many steps, or somewhere on the way to the next one.
+    private void Draw(double steps)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        int whole = (int)steps;
+        List<Complex> way = [.. Powers.Way(_w, whole)];
+        if (steps > whole)
+        {
+            // Turned by a part of the angle, the short way round, and stretched by a part of the length.
+            double share = steps - whole;
+            way.Add(way[^1] * Polar.At(share * double.RadiansToDegrees(_w.Phase), Math.Pow(_w.Magnitude, share)));
+        }
+
+        Complex now = way[^1];
+        bool hasName = steps == whole && whole > 1 && now.Magnitude > NoRoomForAName && (now - _w).Magnitude > NoRoomForAName;
+        _plane.DrawPath("way", [.. way], Colour.Arrow1, PathStyle.LineAndDots, thickness: 1.5);
+        _plane.DrawArrow("w", 0, _w, Colour.Arrow2, "w");
+        _plane.DrawArrow("now", 0, now, Colour.Arrow1, hasName ? PlaneNumber.Write(Lang, now) : "");
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

@@ -98,6 +98,21 @@ public static class Glossary
             WordDe: "Sinus",
             TextEn: "How far up the point of an arrow with the length 1 lies when the arrow has turned by an angle. For 0° it is 0, for 90° it is 1.",
             TextDe: "Wie weit oben die Spitze eines Pfeils der Länge 1 liegt, wenn er sich um einen Winkel gedreht hat. Bei 0° ist er 0, bei 90° ist er 1."),
+        new("multiplying", "unit-circle",
+            WordEn: "unit circle",
+            WordDe: "Einheitskreis",
+            TextEn: "The circle with the radius 1 around 0. All numbers whose arrow has the length 1 lie on it, for example 1, i, −1 and −i.",
+            TextDe: "Der Kreis mit dem Radius 1 um die 0. Auf ihm liegen alle Zahlen, deren Pfeil die Länge 1 hat, zum Beispiel 1, i, −1 und −i."),
+        new("multiplying", "power",
+            WordEn: "power",
+            WordDe: "Potenz",
+            TextEn: "What you get when you multiply a number by itself several times. The small number says how often it stands there: w³ is w · w · w.",
+            TextDe: "Was herauskommt, wenn du eine Zahl mehrmals mit sich selbst multiplizierst. Die kleine Zahl sagt, wie oft sie dasteht: w³ ist w · w · w."),
+        new("multiplying", "root-of-unity",
+            WordEn: "root of unity",
+            WordDe: "Einheitswurzel",
+            TextEn: "A number with a power that is exactly 1. One of them is i, because i · i · i · i is 1. All of them lie on the unit circle.",
+            TextDe: "Eine Zahl, von der eine Potenz genau 1 ist. Eine davon ist i, denn i · i · i · i ist 1. Sie liegen alle auf dem Einheitskreis."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

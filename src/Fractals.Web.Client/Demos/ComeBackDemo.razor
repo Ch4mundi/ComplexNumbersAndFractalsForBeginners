@@ -1,0 +1,114 @@
+@* "Back at 1": numbers on the circle that arrive at 1 again. Their ways are triangles, stars and nets. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="come-back" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: back at 1", "Experiment: Zurück bei 1")">
+    <div id="@PlaneId" class="plane" style="--shape: 1"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--arrow-2)"><dt>@Lang.Pick("Direction of w", "Richtung von w")</dt><dd>@(_degrees)°</dd></div>
+        <div style="--station: var(--arrow-1)"><dt>@Lang.Pick("Steps until 1", "Schritte bis zur 1")</dt><dd>@Powers.Return(_degrees).Steps</dd></div>
+    </dl>
+
+    <div class="presets">
+        <button type="button" @onclick="Walk">@Lang.Pick("Walk", "Loslaufen")</button>
+    </div>
+
+    <p class="reading" role="status">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @if (_degrees == 0)
+            {
+                <L Lang="Lang"><En>Now w is the number 1. Times 1, everything stays where it is.</En><De>Jetzt ist w die Zahl 1. Mal 1 bleibt alles, wo es ist.</De></L>
+            }
+            else
+            {
+                <span class="keep">@Powers.Turns(Lang, _degrees),</span> <span class="keep">@Powers.Rounds(Lang, _degrees).</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "come-back-plane";
+    private const int MostNames = 8;
+    private const int MostThickLines = 12;
+
+    private int _degrees = 90;
+    private bool _isReady;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-1.4, -1.4, 1.4, 1.4), Lang.Pick(
+            "The circle with the radius 1. A path leads from 1 to w and on, each time multiplied by w, until it is back at 1.",
+            "Der Kreis mit dem Radius 1. Ein Weg führt von der 1 zu w und weiter, jedes Mal mit w multipliziert, bis er wieder bei der 1 ist.")));
+        _plane.ShowUnitCircle(true);
+        Draw();
+        _plane.AddHandle("w", At(1), Colour.Arrow2, Track.Circle(0, 1, Powers.SnapInDegrees), place =>
+        {
+            _degrees = Powers.Degrees(place);
+            Draw();
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    // Every place directly from its direction: so the last one is exactly 1.
+    private Complex At(int step) => Polar.At(step * _degrees % 360);
+
+    private void Walk()
+    {
+        int steps = Powers.Return(_degrees).Steps;
+        _motion?.Run(Math.Min(0.6 * steps, 9), share =>
+        {
+            int whole = Math.Min((int)(share * steps), steps - 1);
+            _plane?.DrawLabel("walker", At(whole) + (share * steps - whole) * (At(whole + 1) - At(whole)), "", Colour.Chalk);
+        });
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _motion?.Stop();
+        _plane.Remove("walker");
+        int steps = Powers.Return(_degrees).Steps;
+        _plane.DrawPath("way", [.. Enumerable.Range(0, steps + 1).Select(At)], Colour.Arrow1, PathStyle.LineAndDots,
+            thickness: steps <= MostThickLines ? 2.5 : 1);
+        for (int step = 2; step < MostNames; step++)
+        {
+            if (step < steps && steps <= MostNames)
+            {
+                _plane.DrawLabel($"place {step}", 1.17 * At(step), Powers.Name(step), Colour.Arrow1, hasDot: false);
+            }
+            else
+            {
+                _plane.Remove($"place {step}");
+            }
+        }
+
+        _plane.DrawArrow("w", 0, At(1), Colour.Arrow2, "w");
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

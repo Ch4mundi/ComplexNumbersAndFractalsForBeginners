@@ -1,0 +1,445 @@
+@page "/{LangCode:regex(^(en|de)$)}/multiplying"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Turning and stretching", "Drehen und strecken")"
+          Description="@Lang.Pick(
+              "What happens when you multiply two complex numbers? One arrow turns and stretches the other. With spirals and stars, in three experiments.",
+              "Was passiert, wenn man zwei komplexe Zahlen multipliziert? Ein Pfeil dreht und streckt den anderen. Mit Spiralen und Sternen, in drei Experimenten.")" />
+
+<h1>@Lang.Pick("Turning and stretching", "Drehen und strecken")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Open a map on your phone and put two fingers on it. If you spread them apart and turn them at the same time, the map grows and
+            turns in one go.
+        </p>
+        <p>
+            One complex number can do the same with an arrow. In <ChapterLink Lang="Lang" Slug="turning-numbers" /> you saw both halves of
+            it: times 2 stretches, and times i turns. In this chapter they come together.
+        </p>
+    </En>
+    <De>
+        <p>
+            Öffne auf dem Handy eine Karte und leg zwei Finger darauf. Wenn du sie auseinanderziehst und dabei drehst, wächst die Karte und
+            dreht sich in einem Zug.
+        </p>
+        <p>
+            Eine einzige komplexe Zahl macht das mit einem Pfeil. In <ChapterLink Lang="Lang" Slug="turning-numbers" /> hast du beide
+            Hälften davon gesehen: Mal 2 streckt, und mal i dreht. In diesem Kapitel kommen sie zusammen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Multiply two arrows", "Zwei Pfeile multiplizieren")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Here are two numbers again, z in yellow and w in blue. This time they are described by length and direction. The pink arrow is
+            z times w. The pale triangles show what happens to z on the way there.
+        </p>
+    </En>
+    <De>
+        <p>
+            Hier sind wieder zwei Zahlen, z in Gelb und w in Blau. Diesmal sind sie durch Länge und Richtung beschrieben. Der rosa Pfeil ist
+            z mal w. Die blassen Dreiecke zeigen, was auf dem Weg dorthin mit z passiert.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><TurnAndStretchDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “times w”.</strong> The triangle turns and grows until it lies on the pink arrow. How far does it turn?</li>
+            <li><strong>Drag w around and watch the two calculations below the picture.</strong> Can you say where the pink arrow will be before you let go?</li>
+            <li><strong>Drag w to the length 0.5.</strong> What happens to the triangle now?</li>
+            <li><strong>Let both arrows point to the left, to 180°.</strong> On which side is the result?</li>
+        </En>
+        <De>
+            <li><strong>Drück auf „mal w“.</strong> Das Dreieck dreht sich und wächst, bis es am rosa Pfeil liegt. Wie weit dreht es sich?</li>
+            <li><strong>Zieh w umher und achte auf die zwei Rechnungen unter dem Bild.</strong> Kannst du vor dem Loslassen sagen, wo der rosa Pfeil sein wird?</li>
+            <li><strong>Zieh w auf die Länge 0,5.</strong> Was passiert jetzt mit dem Dreieck?</li>
+            <li><strong>Lass beide Pfeile nach links zeigen, auf 180°.</strong> Auf welcher Seite liegt das Ergebnis?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            That is the whole rule: <strong>when you multiply, the lengths are multiplied and the directions are added.</strong>
+        </p>
+        <p>
+            It also explains something from school, namely why minus times minus is plus. Negative numbers point to 180°. Two of them
+            together make 360°, and that is once around, back on the positive side.
+        </p>
+    </En>
+    <De>
+        <p>
+            Das ist die ganze Regel: <strong>Beim Multiplizieren werden die Längen multipliziert und die Richtungen addiert.</strong>
+        </p>
+        <p>
+            Sie erklärt auch etwas aus der Schule, nämlich warum minus mal minus plus ergibt. Negative Zahlen zeigen nach 180°. Zwei davon
+            machen zusammen 360°, und das ist einmal herum, zurück auf der positiven Seite.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Why that is so", "Warum das so ist")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Take the number <span class="keep">2 + i</span> and multiply it by w. As with all numbers, you may multiply each part
+            separately and then add: <span class="keep">2 · w + i · w.</span>
+        </p>
+        <p>
+            Read this as a walk. First you go along the arrow w twice. Then you go along <span class="keep">i · w</span> once, and that is
+            the arrow w after a quarter turn.
+        </p>
+        <p>
+            You walk to <span class="keep">2 + i</span> in the same way: two steps ahead, a quarter turn to the left, one step. Only the
+            step has changed. It was the arrow 1, and now it is the arrow w. So the whole triangle is turned by the angle of w,
+            and its sides are multiplied by the length of w.
+        </p>
+    </En>
+    <De>
+        <p>
+            Nimm die Zahl <span class="keep">2 + i</span> und multipliziere sie mit w. Wie bei allen Zahlen darfst du jeden Teil für sich
+            multiplizieren und dann addieren: <span class="keep">2 · w + i · w.</span>
+        </p>
+        <p>
+            Lies das als Spaziergang. Zuerst gehst du zweimal den Pfeil w entlang. Dann gehst du einmal
+            <span class="keep">i · w</span> entlang, und das ist der Pfeil w nach einer Vierteldrehung.
+        </p>
+        <p>
+            Zu <span class="keep">2 + i</span> läufst du genauso: zwei Schritte voraus, eine Vierteldrehung nach links, ein Schritt. Nur der
+            Schritt ist ein anderer. Er war der Pfeil 1, und jetzt ist er der Pfeil w. Also ist das ganze Dreieck um den Winkel von w
+            gedreht, und seine Seiten sind mit der Länge von w multipliziert.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Times 1 + i", "Mal 1 + i")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Now you can answer the question from the end of <ChapterLink Lang="Lang" Slug="plane" />. The arrow of
+            <span class="keep">1 + i</span> points to 45° and is about 1.41 long. So times <span class="keep">1 + i</span> turns every arrow
+            by 45° and makes it about 1.41 times as long.
+        </p>
+        <p>
+            Do it twice, starting at 1. You have turned by 90° and are 2 away from 0, which is the number 2i. A calculation gives the same:
+            <span class="keep">(1 + i) · (1 + i)</span> <span class="keep">= 1 + i + i + i · i.</span> Because <span class="keep">i · i</span> is −1, the two ones
+            cancel out, and 2i is left.
+        </p>
+    </En>
+    <De>
+        <p>
+            Jetzt kannst du die Frage vom Ende von <ChapterLink Lang="Lang" Slug="plane" /> beantworten. Der Pfeil von
+            <span class="keep">1 + i</span> zeigt nach 45° und ist ungefähr 1,41 lang. Also dreht mal <span class="keep">1 + i</span> jeden
+            Pfeil um 45° und macht ihn ungefähr 1,41-mal so lang.
+        </p>
+        <p>
+            Mach das zweimal und fang bei 1 an. Du hast dich um 90° gedreht und bist 2 von der 0 entfernt, also bei der Zahl 2i. Eine
+            Rechnung ergibt dasselbe: <span class="keep">(1 + i) · (1 + i)</span> <span class="keep">= 1 + i + i + i · i.</span> Weil
+            <span class="keep">i · i</span> gleich −1 ist, heben sich die beiden Einsen auf, und 2i bleibt übrig.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Again and again", "Immer wieder")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            What happens if you do not stop after two times? In the next experiment you start at 1 and multiply by w, again and again. The
+            yellow path shows all the places you have been to.
+        </p>
+        <p>
+            The grey circle has the radius 1. It is called the <dfn id="unit-circle">unit circle</dfn>, and it will tell you where the
+            journey goes.
+        </p>
+    </En>
+    <De>
+        <p>
+            Was passiert, wenn du nach zweimal nicht aufhörst? Im nächsten Experiment fängst du bei 1 an und multiplizierst mit w, immer
+            wieder. Der gelbe Weg zeigt alle Orte, an denen du warst.
+        </p>
+        <p>
+            Der graue Kreis hat den Radius 1. Er heißt <dfn id="unit-circle">Einheitskreis</dfn>, und er verrät dir, wohin die Reise geht.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><PowersDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “times w” four times.</strong> Here w is <span class="keep">1 + i.</span> After two steps you are at 2i. And after four?</li>
+            <li><strong>Press “Keep going”, and then drag the blue ring slowly into the circle.</strong> When does the spiral change its mind?</li>
+            <li><strong>Move w a little to and fro just inside the circle.</strong> The spiral changes with every small step.</li>
+        </En>
+        <De>
+            <li><strong>Drück viermal auf „mal w“.</strong> Hier ist w die Zahl <span class="keep">1 + i.</span> Nach zwei Schritten bist du bei 2i. Und nach vier?</li>
+            <li><strong>Drück auf „Immer weiter“ und zieh dann den blauen Ring langsam in den Kreis hinein.</strong> Wann überlegt es sich die Spirale anders?</li>
+            <li><strong>Beweg w knapp innerhalb des Kreises ein wenig hin und her.</strong> Die Spirale ändert sich mit jedem kleinen Schritt.</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The numbers on this path are called the <dfn id="power">powers</dfn> of w. One writes w², w³ and so on, and the small number says how
+            often w stands there. Only the length of w decides where they go:
+        </p>
+        <ul>
+            <li><strong>Longer than 1:</strong> each step makes the arrow longer. The powers run away, as far as you like.</li>
+            <li><strong>Shorter than 1:</strong> each step makes it shorter. The powers come as close to 0 as you like.</li>
+            <li><strong>Exactly 1:</strong> the length stays the same. The powers stay on the unit circle.</li>
+        </ul>
+        <p>
+            Remember this question: does it run away or not? It is the one that draws the most famous fractals.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die Zahlen auf diesem Weg heißen <dfn id="power">Potenzen</dfn> von w. Man schreibt w², w³ und so weiter, und die kleine Zahl sagt, wie oft
+            w dasteht. Wohin sie führen, entscheidet allein die Länge von w:
+        </p>
+        <ul>
+            <li><strong>Länger als 1:</strong> Jeder Schritt macht den Pfeil länger. Die Potenzen laufen davon, so weit du willst.</li>
+            <li><strong>Kürzer als 1:</strong> Jeder Schritt macht ihn kürzer. Die Potenzen kommen der 0 so nahe, wie du willst.</li>
+            <li><strong>Genau 1:</strong> Die Länge bleibt gleich. Die Potenzen bleiben auf dem Einheitskreis.</li>
+        </ul>
+        <p>
+            Merk dir diese Frage: Läuft es davon oder nicht? Sie ist es, die die berühmtesten Fraktale zeichnet.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Numbers that come back", "Zahlen, die zurückkommen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            On the unit circle, multiplying only turns. You know one number there that comes back to the start: four times i leads once
+            around. Which others do?
+        </p>
+        <p>
+            In the last experiment, w stays on the circle. The path goes on until it is back at 1.
+        </p>
+    </En>
+    <De>
+        <p>
+            Auf dem Einheitskreis dreht das Multiplizieren nur. Eine Zahl, die dort zum Start zurückkommt, kennst du schon: Viermal i führt
+            einmal herum. Welche können das noch?
+        </p>
+        <p>
+            Im letzten Experiment bleibt w auf dem Kreis. Der Weg geht weiter, bis er wieder bei der 1 ist.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><ComeBackDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag w until the path is a triangle.</strong> Two directions do it. Which ones?</li>
+            <li><strong>Look for a star with five points.</strong> Press “Walk” to see in which order it is drawn.</li>
+            <li><strong>Drag w slowly once around.</strong> Between the simple shapes there are fine nets. How many steps do they take?</li>
+        </En>
+        <De>
+            <li><strong>Zieh w, bis der Weg ein Dreieck ist.</strong> Zwei Richtungen schaffen das. Welche?</li>
+            <li><strong>Such einen Stern mit fünf Zacken.</strong> Drück auf „Loslaufen“, um zu sehen, in welcher Reihenfolge er entsteht.</li>
+            <li><strong>Zieh w langsam einmal herum.</strong> Zwischen den klaren Formen liegen feine Netze. Wie viele Schritte brauchen sie?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            You are back at 1 as soon as all the turns together make whole rounds. With 120°, that is so after three steps, because
+            <span class="keep">3 · 120° = 360°.</span> With 144°, it takes five steps and two rounds, and the path becomes a star. The finest nets
+            in this experiment take 120 steps.
+        </p>
+        <p>
+            Numbers with a power that is exactly 1 are called <dfn id="root-of-unity">roots of unity</dfn>. Three of them have
+            <span class="keep">w³ = 1:</span> the number 1 itself, and those at 120° and 240°. You will meet these three again, each with a
+            colour of its own.
+        </p>
+        <p>
+            But not every number on the circle comes back. <span class="keep">0.6 + 0.8i</span> is exactly 1 long, and still its powers
+            never arrive at 1 again, however long you go on.
+        </p>
+    </En>
+    <De>
+        <p>
+            Du bist wieder bei der 1, sobald alle Drehungen zusammen ganze Runden ergeben. Bei 120° ist das nach drei Schritten so, denn
+            <span class="keep">3 · 120° = 360°.</span> Bei 144° dauert es fünf Schritte und zwei Runden, und der Weg wird ein Stern. Die feinsten
+            Netze in diesem Experiment brauchen 120 Schritte.
+        </p>
+        <p>
+            Zahlen, von denen eine Potenz genau 1 ist, heißen <dfn id="root-of-unity">Einheitswurzeln</dfn>. Bei dreien von ihnen ist
+            <span class="keep">w³ = 1:</span> bei der 1 selbst und bei denen auf 120° und 240°. Diese drei triffst du wieder, jede mit
+            einer eigenen Farbe.
+        </p>
+        <p>
+            Aber nicht jede Zahl auf dem Kreis kommt zurück. <span class="keep">0,6 + 0,8i</span> ist genau 1 lang, und doch kommen ihre
+            Potenzen nie wieder bei der 1 an, egal wie lange du weitermachst.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>One arrow is 2 long and points to 80°, another is 3 long and points to 100°. Which number do you get when you multiply them?</En>
+                <De>Ein Pfeil ist 2 lang und zeigt nach 80°, ein anderer ist 3 lang und zeigt nach 100°. Welche Zahl kommt heraus, wenn du sie multiplizierst?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>The number −6. The lengths make <span class="keep">2 · 3 = 6,</span> and the directions <span class="keep">80° + 100° = 180°.</span> So the arrow points to the left.</En>
+                    <De>Die Zahl −6. Die Längen ergeben <span class="keep">2 · 3 = 6</span> und die Richtungen <span class="keep">80° + 100° = 180°.</span> Also zeigt der Pfeil nach links.</De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>You start at 1 and take 1,000 steps. Does it make a big difference whether w is 0.99 or 1.01 long?</En>
+                <De>Du fängst bei 1 an und machst 1000 Schritte. Ist es ein großer Unterschied, ob w 0,99 oder 1,01 lang ist?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        A huge one. With 1.01, the arrow is almost 21,000 long after 1,000 steps. With 0.99, less than a ten-thousandth is left
+                        of it. Tiny differences at the start and entirely different ends: you will see this in every fractal of the next chapters
+                        that asks who runs away.
+                    </En>
+                    <De>
+                        Ein riesiger. Bei 1,01 ist der Pfeil nach 1000 Schritten fast 21.000 lang. Bei 0,99 ist weniger als ein Zehntausendstel
+                        von ihm übrig. Winzige Unterschiede am Anfang und ein völlig anderes Ende: Das siehst du in den nächsten Kapiteln bei
+                        jedem Fraktal wieder, das danach fragt, wer davonläuft.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>A number on the unit circle is back at 1 after eight steps and one round. Where is it after two steps?</En>
+                <De>Eine Zahl auf dem Einheitskreis ist nach acht Schritten und einer Runde wieder bei der 1. Wo ist sie nach zwei Schritten?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <L Lang="Lang">
+                <En>
+                    <p>
+                        At i. Eight steps make 360°, so one step makes 45°, and two steps make 90°.
+                    </p>
+                    <p>
+                        So <span class="keep">w · w = i.</span> You know this number: it is the place on the circle halfway between 1 and i, from the last question of
+                        chapter 1.
+                    </p>
+                </En>
+                <De>
+                    <p>
+                        Bei i. Acht Schritte ergeben 360°, also macht ein Schritt 45°, und zwei machen 90°.
+                    </p>
+                    <p>
+                        Es ist also <span class="keep">w · w = i.</span> Du kennst diese Zahl: Sie ist der Ort auf dem Kreis in der Mitte zwischen 1 und i, aus der
+                        letzten Frage von Kapitel 1.
+                    </p>
+                </De>
+            </L>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<p>
+    <L Lang="Lang">
+        <En>There are two ways to write a number, so there are two formulas. If you don’t like formulas, leave both sections closed.</En>
+        <De>Es gibt zwei Arten, eine Zahl zu schreiben, also gibt es auch zwei Formeln. Wenn du Formeln nicht magst, lass beide Abschnitte zu.</De>
+    </L>
+</p>
+<Fold Title="@Lang.Pick("With two parts", "Mit zwei Teilen")">
+    <math display="block" class="long">
+        <mo stretchy="false">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mi>i</mi><mo stretchy="false">)</mo><mo>·</mo>
+        <mo stretchy="false">(</mo><mi>c</mi><mo>+</mo><mi>d</mi><mi>i</mi><mo stretchy="false">)</mo><mo>=</mo>
+        <mo stretchy="false">(</mo><mi>a</mi><mi>c</mi><mo>−</mo><mi>b</mi><mi>d</mi><mo stretchy="false">)</mo><mo>+</mo>
+        <mo stretchy="false">(</mo><mi>a</mi><mi>d</mi><mo>+</mo><mi>b</mi><mi>c</mi><mo stretchy="false">)</mo><mi>i</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Each part of the first number is multiplied by each part of the second one. The minus sign comes from
+                <span class="keep">i · i = −1.</span> An example: <span class="keep">(2 + i) · (1 + i)</span>
+                <span class="keep">= 2 + 2i + i − 1</span> <span class="keep">= 1 + 3i.</span> A computer multiplies in this way, millions of
+                times for a single picture of a fractal.
+            </En>
+            <De>
+                Jeder Teil der ersten Zahl wird mit jedem Teil der zweiten multipliziert. Das Minuszeichen kommt von
+                <span class="keep">i · i = −1.</span> Ein Beispiel: <span class="keep">(2 + i) · (1 + i)</span>
+                <span class="keep">= 2 + 2i + i − 1</span> <span class="keep">= 1 + 3i.</span> So multipliziert ein Computer, und zwar
+                millionenfach für ein einziges Bild eines Fraktals.
+            </De>
+        </L>
+    </p>
+</Fold>
+<Fold Title="@Lang.Pick("Powers with length and direction", "Potenzen mit Länge und Richtung")">
+    <p>
+        <L Lang="Lang">
+            <En>If w has the length r and the direction φ, then n steps multiply the length n times and add the direction n times:</En>
+            <De>Hat w die Länge r und die Richtung φ, dann multiplizieren n Schritte n-mal die Länge und addieren n-mal die Richtung:</De>
+        </L>
+    </p>
+    <math display="block" class="long">
+        <msup><mi>w</mi><mi>n</mi></msup><mo>=</mo><msup><mi>r</mi><mi>n</mi></msup><mo>·</mo>
+        <mo stretchy="false">(</mo><mi>cos</mi><mo>&#x2061;</mo><mo stretchy="false">(</mo><mi>n</mi><mi>φ</mi><mo stretchy="false">)</mo><mo>+</mo>
+        <mi>sin</mi><mo>&#x2061;</mo><mo stretchy="false">(</mo><mi>n</mi><mi>φ</mi><mo stretchy="false">)</mo><mo>·</mo><mi>i</mi><mo stretchy="false">)</mo>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Cosine and sine are the two parts of an arrow with the length 1, as in chapter 2. You can read off everything about the
+                spirals here: for r greater than 1, r<sup>n</sup> grows beyond every limit, and for r less than 1 it approaches 0.
+            </En>
+            <De>
+                Kosinus und Sinus sind die zwei Teile eines Pfeils mit der Länge 1, wie in Kapitel 2. Alles über die Spiralen lässt sich hier
+                ablesen: Ist r größer als 1, wächst r<sup>n</sup> über jede Grenze, und ist r kleiner als 1, nähert es sich der 0.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>To multiply means to turn and to stretch: the lengths are multiplied, the directions are added.</li>
+            <li>If you multiply by the same number again and again, its length decides: with more than 1 you run away, with less than 1 you come closer and closer to 0.</li>
+            <li>Some numbers on the unit circle come back to 1. Their paths are regular shapes and stars.</li>
+            <li>
+                So far, a single point has gone on this journey. What if a whole picture is turned and shrunk, again and again? Then you get the
+                first fractals, in <ChapterLink Lang="Lang" Slug="copies" />.
+            </li>
+        </En>
+        <De>
+            <li>Multiplizieren heißt drehen und strecken: Die Längen werden multipliziert, die Richtungen addiert.</li>
+            <li>Multiplizierst du immer wieder mit derselben Zahl, entscheidet ihre Länge: Bei mehr als 1 läufst du davon, bei weniger als 1 kommst du der 0 immer näher.</li>
+            <li>Manche Zahlen auf dem Einheitskreis kommen zur 1 zurück. Ihre Wege sind regelmäßige Figuren und Sterne.</li>
+            <li>
+                Bis jetzt ist ein einzelner Punkt auf diese Reise gegangen. Was ist, wenn ein ganzes Bild gedreht und verkleinert wird, immer
+                wieder? Dann entstehen die ersten Fraktale, in <ChapterLink Lang="Lang" Slug="copies" />.
+            </li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="multiplying" />
