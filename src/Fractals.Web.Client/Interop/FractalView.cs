@@ -28,6 +28,15 @@ public abstract record PictureRule
     /// <summary>True if the visitor should keep the same view when this replaces the other one.</summary>
     public abstract bool IsLike(PictureRule other);
 
+    /// <summary>The allowed view that is closest to this one, so that nobody gets lost.</summary>
+    /// <param name="view">Where the visitor wants to go.</param>
+    /// <param name="home">The view at the beginning.</param>
+    public virtual View Hold(View view, View home) => view.Near(home);
+}
+
+/// <summary>A picture in the plane.</summary>
+public abstract record FlatRule : PictureRule
+{
     /// <summary>The colour of a point, or null if it is black. The graphics card does the same.</summary>
     public abstract (byte Red, byte Green, byte Blue)? ColourAt(Complex point, int limit, Colouring colouring);
 }
@@ -38,7 +47,7 @@ public abstract record PictureRule
 /// The number that is added in every step. Then this is a Julia picture, in which every point is the start of an orbit. Without it,
 /// it is a Mandelbrot picture: every orbit starts at 0, and the point is the number that is added.
 /// </param>
-public sealed record FractalRule(Family Family, Complex? JuliaC = null) : PictureRule
+public sealed record FractalRule(Family Family, Complex? JuliaC = null) : FlatRule
 {
     public override Area Home
     {
@@ -90,7 +99,7 @@ public sealed record FractalRule(Family Family, Complex? JuliaC = null) : Pictur
 /// Without it, every point is the start of a path. With it, every point is the place of the last solution, and the path starts in the middle
 /// of all solutions, because this one start decides whether there is something black in the picture for this place.
 /// </param>
-public sealed record NewtonRule(IReadOnlyList<Complex> Solutions, Area Frame, bool IsMap = false) : PictureRule
+public sealed record NewtonRule(IReadOnlyList<Complex> Solutions, Area Frame, bool IsMap = false) : FlatRule
 {
     public override Area Home => Frame;
 
@@ -120,7 +129,14 @@ public sealed record NewtonRule(IReadOnlyList<Complex> Solutions, Area Frame, bo
 /// <param name="Solution">In a Newton picture the number of the solution that was found, beginning with 1. Otherwise 0.</param>
 /// <param name="Steps">The number of steps, or the limit if nothing has happened until then.</param>
 /// <param name="Smooth">The same with decimals, or -1000 instead of the limit.</param>
-public readonly record struct Counted(int Solution, int Steps, double Smooth);
+public readonly record struct Counted(int Solution, int Steps, double Smooth)
+{
+    private const int StepBits = 24;
+
+    /// <summary>Unpacks the two numbers of a pixel in a picture of the plane.</summary>
+    public static Counted From(uint first, uint second) =>
+        new((int)(first >> StepBits), (int)(first & (1u << StepBits) - 1), BitConverter.UInt32BitsToSingle(second));
+}
 
 /// <summary>Something that a fractal view wants to have explained to the visitor.</summary>
 public enum FractalNote
@@ -297,20 +313,20 @@ public sealed partial class FractalView : IDisposable
     /// <summary>Fulfilled when the picture is complete and sharp.</summary>
     public Task FinishedAsync() => IsSupported ? Finished(_id) : Task.CompletedTask;
 
-    /// <summary>What the graphics card has counted at some pixels. For tests.</summary>
+    /// <summary>The two numbers that the graphics card has written for each of some pixels. For tests.</summary>
     /// <param name="pixels">Column and row, counted from the upper left corner. Those of one row should follow each other.</param>
     /// <returns>Empty if the picture is not finished.</returns>
-    public Counted[] Read(IReadOnlyCollection<(int Column, int Row)> pixels)
+    public (uint First, uint Second)[] Read(IReadOnlyCollection<(int Column, int Row)> pixels)
     {
         double[] numbers = Read(_id, [.. pixels.Select(pixel => pixel.Column)], [.. pixels.Select(pixel => pixel.Row)]);
-        return [.. numbers.Chunk(3).Select(pixel => new Counted((int)pixel[0], (int)pixel[1], pixel[2]))];
+        return [.. numbers.Chunk(2).Select(pixel => ((uint)pixel[0], (uint)pixel[1]))];
     }
 
     /// <summary>Calculates a small picture of the beginning in C#, for browsers that cannot use the graphics card.</summary>
     /// <exception cref="OperationCanceledException">It has been stopped.</exception>
     public async Task ShowStillAsync(CancellationToken stop)
     {
-        PictureSize size = new(400, 240);
+        PictureSize size = _rule is BodyRule ? new(240, 144) : new(400, 240); // a ray takes many more steps than a point
         View view = View.Around(_rule.Home.XMin, _rule.Home.YMin, _rule.Home.XMax, _rule.Home.YMax, size);
         Colouring colouring = _colouring ?? new Colouring(Palette.Classic);
         var pixels = new byte[4 * size.Width * size.Height];
@@ -360,7 +376,7 @@ public sealed partial class FractalView : IDisposable
     private void Go(View view)
     {
         _isAtHome = false;
-        _view = view.Near(Home);
+        _view = _rule.Hold(view, Home);
         Send();
         _changed();
     }
@@ -398,6 +414,17 @@ public sealed partial class FractalView : IDisposable
             return;
         }
 
+        (double factor, double right, double up) = (_sent ?? _view).Within(_view, _size);
+        _sent = _view;
+        if (_rule is BodyRule body)
+        {
+            (string name, Complex c) = body.Body is JuliaBody julia ? ("julia", julia.C) : ("bulb", 0);
+            (Point3 toRight, Point3 toTop, Point3 back) = Photo.CameraAt(_view.X.High, _view.Y.High);
+            ShowBody(_id, name, body.Body.Power, c.Real, c.Imaginary, Limit, body.Knife,
+                [toRight.X, toRight.Y, toRight.Z, toTop.X, toTop.Y, toTop.Z, back.X, back.Y, back.Z], _view.PixelStep(_size), factor);
+            return;
+        }
+
         (double X, double Y) fromReference = (0, 0);
         if (_rule.CanGoDeep)
         {
@@ -412,11 +439,9 @@ public sealed partial class FractalView : IDisposable
             NewtonRule newton => (0, Fold.None, !newton.IsMap, 0, newton.Solutions),
             _ => throw new NotSupportedException($"The graphics card has no program for {_rule.GetType().Name}."),
         };
-        (double factor, double right, double up) = (_sent ?? _view).Within(_view, _size);
         Show(_id, rule.Power, (int)rule.Fold, rule.IsStart, _rule.CanGoDeep, _view.X.High, _view.Y.High, _view.PixelStep(_size), Limit, _allFlee,
             rule.C.Real, rule.C.Imaginary, [.. rule.Solutions.SelectMany(solution => new[] { solution.Real, solution.Imaginary })],
             fromReference.X, fromReference.Y, factor, right, up);
-        _sent = _view;
     }
 
     // The orbit with which all pixels are compared. The best point for it is the one below the pointer: it stays in the picture while the
@@ -455,6 +480,10 @@ public sealed partial class FractalView : IDisposable
     [JSImport("show", "fractal")]
     private static partial void Show(string id, int power, int fold, bool isStart, bool hasDifferences, double centreX, double centreY,
         double pixelStep, int limit, bool allFlee, double juliaX, double juliaY, double[] solutions, double fromX, double fromY, double factor, double right, double up);
+
+    [JSImport("showBody", "fractal")]
+    private static partial void ShowBody(string id, string body, int power, double juliaX, double juliaY, int limit, double knife, double[] camera,
+        double pixelStep, double factor);
 
     [JSImport("setOrbit", "fractal")]
     private static partial void SetOrbit(string id, [JSMarshalAs<JSType.MemoryView>] Span<byte> points);

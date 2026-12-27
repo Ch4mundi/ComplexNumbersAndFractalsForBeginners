@@ -1,0 +1,86 @@
+@* "Both angles": a place on a globe, and the one with twice the longitude and latitude. A small ring shows where neighbours stay together. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="globe" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: both angles", "Experiment: Beide Winkel")">
+    <div id="@PlaneId" class="plane"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--arrow-1)"><dt>@Lang.Pick("Longitude", "Längengrad")</dt><dd>@(_globe.Longitude)°</dd></div>
+        <div style="--station: var(--arrow-1)"><dt>@Lang.Pick("Latitude", "Breitengrad")</dt><dd>@(_globe.Latitude)°</dd></div>
+        <div style="--station: var(--arrow-2)"><dt>@Lang.Pick("Both doubled", "Beide verdoppelt")</dt><dd>@(2 * _globe.Longitude)°, @(2 * _globe.Latitude)°</dd></div>
+    </dl>
+
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 5">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@_globe.Sentence(Lang)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "globe-plane";
+
+    private Globe _globe = new(20, 15);
+    private bool _isReady;
+    private bool _isGone;
+    private Plane? _plane;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Globe.Frame, Lang.Pick(
+            "A globe with its equator and pole. A yellow place with a small ring around it, and a blue place with twice the longitude and twice the latitude.",
+            "Ein Globus mit Äquator und Pol. Ein gelber Ort mit einem kleinen Ring darum und ein blauer Ort mit doppeltem Längengrad und doppeltem Breitengrad."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        _plane = plane;
+        foreach ((int i, Complex[] line) in Globe.Net().Index())
+        {
+            plane.DrawPath($"net {i}", line, Colour.ChalkSoft, thickness: 0.75);
+        }
+
+        plane.DrawPath("edge", [.. Enumerable.Range(0, 121).Select(i => Complex.FromPolarCoordinates(1, Math.Tau * i / 120))], Colour.Chalk, thickness: 1.5);
+        Draw();
+        plane.AddHandle(Lang.Pick("Place", "Ort"), _globe.Place, Colour.Arrow1, Globe.Track, place =>
+        {
+            _globe = Globe.From(place);
+            Draw();
+            StateHasChanged();
+        }, place => Globe.From(place) is var globe ? Lang.Pick($"longitude {globe.Longitude}°, latitude {globe.Latitude}°", $"{globe.Longitude}° Länge, {globe.Latitude}° Breite") : "");
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        (Complex[] ring, Complex[] doubled) = _globe.Rings();
+        _plane.DrawPath("way 2", Globe.Way(2 * _globe.Longitude, 2 * _globe.Latitude), Colour.Arrow2, thickness: 1.5);
+        _plane.DrawPath("way 1", Globe.Way(_globe.Longitude, _globe.Latitude), Colour.Arrow1, thickness: 1.5);
+        _plane.DrawShape("ring 2", doubled, Colour.Arrow2);
+        _plane.DrawPath("place 2", [_globe.DoubledPlace], Colour.Arrow2, PathStyle.Dots, thickness: 3);
+        _plane.DrawShape("ring 1", ring, Colour.Arrow1);
+        _plane.DrawPath("place 1", [_globe.Place], Colour.Arrow1, PathStyle.Dots, thickness: 3);
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _plane?.Dispose();
+    }
+}

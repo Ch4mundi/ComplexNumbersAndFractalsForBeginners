@@ -1,0 +1,146 @@
+@* "Two turns": two cards in the plane or two dice in space make the same two turns in a different order. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="dice" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: two turns", "Experiment: Zwei Drehungen")">
+    <div id="@PlaneId" class="plane" style="--shape: 1.83"></div>
+
+    <fieldset class="choice">
+        <legend>@Lang.Pick("What turns", "Was sich dreht")</legend>
+        <label><input type="radio" name="dice-kind" checked="@(!_isInSpace)" @onchange="() => Choose(isInSpace: false)" />@Lang.Pick("Cards in the plane", "Karten in der Ebene")</label>
+        <label><input type="radio" name="dice-kind" checked="@_isInSpace" @onchange="() => Choose(isInSpace: true)" />@Lang.Pick("Dice in space", "Würfel im Raum")</label>
+    </fieldset>
+
+    <div class="presets">
+        <button type="button" disabled="@(_time > 0)" @onclick="TurnBoth">@Lang.Pick("Do both turns", "Beide Drehungen machen")</button>
+        <button type="button" class="quiet" disabled="@(_time == 0)" @onclick="GoBack">@Lang.Pick("Back to the start", "Zum Anfang")</button>
+    </div>
+
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 5" aria-busy="@(IsMoving ? "true" : "false")">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@Dice.Sentence(Lang, _isInSpace, isDone: _time == 2)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "dice-plane";
+    private const double SecondsPerTurn = 1.6;
+
+    private bool _isInSpace;
+    private double _time; // 0 at the beginning, 1 after the first turn, 2 at the end
+    private bool _isReady;
+    private bool _isGone;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private bool IsMoving => _time is > 0 and < 2;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        Motion motion = await Motion.CreateAsync(Navigation);
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Dice.Frame, Lang.Pick(
+            "Two cards with an arrow, or two dice, beside each other. Both make the same two turns in a different order.",
+            "Zwei Karten mit einem Pfeil oder zwei Würfel nebeneinander. Beide machen dieselben zwei Drehungen in anderer Reihenfolge."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        (_plane, _motion) = (plane, motion);
+        Draw();
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Choose(bool isInSpace)
+    {
+        _isInSpace = isInSpace;
+        GoBack();
+    }
+
+    // One turn after the other, each of which begins and ends slowly.
+    private void TurnBoth() => _motion?.Run(SecondsPerTurn, share =>
+    {
+        _time = share;
+        Draw();
+        StateHasChanged();
+        if (share == 1)
+        {
+            _motion.Run(SecondsPerTurn, rest =>
+            {
+                _time = 1 + rest;
+                Draw();
+                StateHasChanged();
+            });
+        }
+    });
+
+    private void GoBack()
+    {
+        _motion?.Stop();
+        _time = 0;
+        Draw();
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        Draw("left", isLeft: true, -Dice.Beside, Colour.Arrow1);
+        Draw("right", isLeft: false, Dice.Beside, Colour.Arrow2);
+        (string first, string second) = _isInSpace
+            ? (Lang.Pick("turn, then tip", "drehen, dann kippen"), Lang.Pick("tip, then turn", "kippen, dann drehen"))
+            : (Lang.Pick("first a quarter", "zuerst ein Viertel"), Lang.Pick("first an eighth", "zuerst ein Achtel"));
+        _plane.DrawLabel("first", new(-Dice.Beside, -2.25), first, Colour.Arrow1, hasDot: false);
+        _plane.DrawLabel("second", new(Dice.Beside, -2.25), second, Colour.Arrow2, hasDot: false);
+    }
+
+    private void Draw(string name, bool isLeft, double middle, Colour colour)
+    {
+        IReadOnlyList<Dice.Face> faces = _isInSpace ? Dice.Faces(isLeft, _time) : [];
+        for (int eyes = 1; eyes <= 6; eyes++)
+        {
+            if (faces.FirstOrDefault(face => face.Eyes == eyes) is { } face)
+            {
+                _plane!.DrawShape($"{name} {eyes}", [.. face.Corners.Select(corner => corner + middle)], colour);
+                _plane.DrawPath($"{name} {eyes} eyes", [.. face.Dots.Select(dot => dot + middle)], Colour.Chalk, PathStyle.Dots, thickness: 4.5);
+            }
+            else
+            {
+                _plane!.Remove($"{name} {eyes}");
+                _plane.Remove($"{name} {eyes} eyes");
+            }
+        }
+
+        if (_isInSpace)
+        {
+            _plane!.Remove($"{name} card");
+            _plane.Remove($"{name} arrow");
+        }
+        else
+        {
+            (Complex[] corners, Complex from, Complex to) = Dice.Card(Dice.Direction(isLeft, _time));
+            _plane!.DrawShape($"{name} card", [.. corners.Select(corner => corner + middle)], colour);
+            _plane.DrawArrow($"{name} arrow", from + middle, to + middle, Colour.Chalk);
+        }
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

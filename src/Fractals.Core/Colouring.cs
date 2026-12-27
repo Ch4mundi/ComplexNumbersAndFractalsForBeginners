@@ -22,5 +22,17 @@ public sealed record Colouring(Palette Palette, double Density = 0.12, double Sh
     public (byte Red, byte Green, byte Blue) At(Found found) =>
         Palette.ForSolutions[found.Solution].At(Math.Min(Place(found.Steps, found.Smooth), Palette.Darkest));
 
+    /// <summary>The colour of a place on a body in space. The brightness depends on its light.</summary>
+    /// <param name="seen">What the camera sees there.</param>
+    public (byte Red, byte Green, byte Blue) At(Seen seen)
+    {
+        (byte red, byte green, byte blue) = Palette.At(seen.Nearest * Density + Shift);
+        return (Lit(red), Lit(green), Lit(blue));
+
+        // The numbers of a screen are not proportional to its light.
+        byte Lit(byte value) =>
+            (byte)Math.Round(255 * Math.Pow(Math.Clamp(Math.Pow(value / 255.0, 2.2) * seen.Light + 0.08 * seen.Shine, 0, 1), 1 / 2.2));
+    }
+
     private double Place(int steps, double smooth) => Math.Sqrt(Math.Max(0, (HasBands ? steps : smooth) + 2)) * Density + Shift;
 }

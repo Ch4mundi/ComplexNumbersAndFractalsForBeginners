@@ -19,6 +19,13 @@ public sealed class CardCheck : IDisposable
     // In place of the decimals, for a point that stays or finds nothing (js/fractal.js).
     private const double StaysInside = -1000;
 
+    // Of a body, all looks at a pixel are compared together: how many of them meet it, how bright it is there, and what gives the colour.
+    private const double LightTolerance = 0.06;
+    private const double NearestTolerance = 0.03;
+
+    // So much beside the middle of a pixel each of them is, as in js/fractal.js. There, rows count from below.
+    private static readonly (double Right, double Down)[] Looks = [(-0.125, 0.375), (0.375, 0.125), (0.125, -0.375), (-0.375, -0.125)];
+
     // See KnownPictureTests: a good orbit gets 90 % and 81 % right, and the second one with too few digits 44 %.
     private const double LeastDeep = 0.85;
     private const double LeastDeepest = 0.72;
@@ -37,8 +44,16 @@ public sealed class CardCheck : IDisposable
         ("Newton, map", new NewtonRule([-1, 1, 0], default, IsMap: true), new(0.05, 2.9, 0.5)),
     ];
 
+    // The same for bodies. After more steps, the last digit decides on which hair a ray ends.
+    private static readonly (string Name, BodyRule Rule, View View)[] Bodies =
+    [
+        ("Mandelbulb", new BodyRule(new Mandelbulb(8), 3), new(-1.1, 0.45, 3.6)),
+        ("Mandelbulb, z²", new BodyRule(new Mandelbulb(2), 5, Knife: 0.2), new(-1.9, 0.9, 3.6)),
+        ("Julia, 3D", new BodyRule(new JuliaBody(new Complex(-0.12, 0.75)), 9, Knife: 0.3), new(-1.1, 0.7, 3.6)),
+    ];
+
     /// <summary>So many pictures are compared: these, and a deep one.</summary>
-    public static int Pictures => Shallow.Length + 1;
+    public static int Pictures => Shallow.Length + Bodies.Length + 1;
 
     private readonly FractalView _view;
 
@@ -65,10 +80,11 @@ public sealed class CardCheck : IDisposable
     public async Task<IReadOnlyList<(string Name, double Share)>> CountsWrongAsync()
     {
         List<(string, double)> wrong = [];
-        foreach ((string name, PictureRule rule, View view) in Shallow)
+        foreach ((string name, PictureRule rule, View view) in (IEnumerable<(string, PictureRule, View)>)[.. Shallow, .. Bodies])
         {
+            // Julia pictures get more steps, but after so many, only the last digit decides how many it takes. A body has its own number.
+            _view.SetLimit(rule is BodyRule ? null : view.StepLimit);
             _view.Show(rule);
-            _view.SetLimit(view.StepLimit); // Julia pictures get more steps, but after so many, only the last digit decides how many it takes
             _view.LookAt(view);
             await _view.FinishedAsync();
             double share = ShareRight(_view.Read(KnownPicture.Pixels), rule, view);
@@ -106,20 +122,36 @@ public sealed class CardCheck : IDisposable
     {
         _view.LookAt(view);
         await _view.FinishedAsync();
-        return [.. _view.Read(KnownPicture.Pixels).Select(pixel => pixel.Steps)];
+        return [.. _view.Read(KnownPicture.Pixels).Select(pixel => Counted.From(pixel.First, pixel.Second).Steps)];
     }
 
-    private static double ShareRight(Counted[] counted, PictureRule rule, View view)
+    private static double ShareRight((uint First, uint Second)[] numbers, PictureRule rule, View view)
     {
-        int right = KnownPicture.Pixels.Zip(counted).Count(pair =>
-        {
-            ((int column, int row), Counted card) = pair;
-            (TwoDoubles x, TwoDoubles y) = view.At(column + 0.5, row + 0.5, KnownPicture.Size);
-            Counted library = Count(rule, new Complex(x.High, y.High), view.StepLimit);
-            return (card.Solution, card.Steps) == (library.Solution, library.Steps)
-                && (card.Steps >= LongOrbit || Math.Abs(card.Smooth - library.Smooth) < SmoothTolerance);
-        });
+        Photo? photo = (rule as BodyRule)?.PhotoOf(view, KnownPicture.Size);
+        int right = KnownPicture.Pixels.Zip(numbers).Count(pair => photo is null
+            ? IsRight(Counted.From(pair.Second.First, pair.Second.Second), rule, view, pair.First)
+            : IsRight(pair.Second, photo, pair.First));
         return right / (double)KnownPicture.Pixels.Count;
+    }
+
+    private static bool IsRight(Counted card, PictureRule rule, View view, (int Column, int Row) pixel)
+    {
+        (TwoDoubles x, TwoDoubles y) = view.At(pixel.Column + 0.5, pixel.Row + 0.5, KnownPicture.Size);
+        Counted library = Count(rule, new Complex(x.High, y.High), view.StepLimit);
+        return (card.Solution, card.Steps) == (library.Solution, library.Steps)
+            && (card.Steps >= LongOrbit || Math.Abs(card.Smooth - library.Smooth) < SmoothTolerance);
+    }
+
+    private static bool IsRight((uint First, uint Second) card, Photo photo, (int Column, int Row) pixel)
+    {
+        Seen[] seen = [.. from look in Looks let found = photo.At(pixel.Column + 0.5 + look.Right, pixel.Row + 0.5 + look.Down) where found is not null select found.Value];
+        int meet = (int)Math.Round(Share(card.Second >> 16) * Looks.Length);
+        return meet == seen.Length && (meet == 0
+            || (Math.Abs(2 * Share(card.First) - seen.Average(look => look.Light)) < LightTolerance
+                && Math.Abs(2 * Share(card.Second) - seen.Average(look => look.Nearest)) < NearestTolerance));
+
+        // The card packs two numbers from 0 to 1 into one.
+        static double Share(uint packed) => (packed & 0xFFFF) / 65535.0;
     }
 
     // What the library says about a point, in the form in which the card says it.

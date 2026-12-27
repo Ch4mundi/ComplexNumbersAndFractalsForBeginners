@@ -203,6 +203,16 @@ public static class Glossary
             WordDe: "Buddhabrot",
             TextEn: "A picture of all fleeing paths that belong to the Mandelbrot set. The more often they come by a place, the brighter it is there.",
             TextDe: "Ein Bild aller fliehenden Wege, die zur Mandelbrot-Menge gehören. Je öfter sie irgendwo vorbeikommen, desto heller ist es dort."),
+        new("space", "quaternion",
+            WordEn: "quaternion",
+            WordDe: "Quaternion",
+            TextEn: "A number with four parts, a + bi + cj + dk. When you multiply two of them, the order counts, as with turns in space.",
+            TextDe: "Eine Zahl mit vier Teilen, a + bi + cj + dk. Multiplizierst du zwei davon, kommt es wie bei Drehungen im Raum auf die Reihenfolge an."),
+        new("space", "mandelbulb",
+            WordEn: "Mandelbulb",
+            WordDe: "Mandelbulb",
+            TextEn: "A body made by the rule of the Mandelbrot set. Because a point in space has two angles, both of them are multiplied in every step.",
+            TextDe: "Ein Körper nach der Regel der Mandelbrot-Menge. Weil ein Punkt im Raum zwei Winkel hat, werden in jedem Schritt beide vervielfacht."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

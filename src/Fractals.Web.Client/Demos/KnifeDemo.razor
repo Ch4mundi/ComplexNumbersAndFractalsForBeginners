@@ -1,0 +1,132 @@
+@* "With a knife": c on the map, beside it the Julia body with numbers of four parts, and a knife that finds the flat Julia set in it. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="knife" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: with a knife", "Experiment: Mit dem Messer")">
+    <div class="pair">
+        <MapPicture Map="MapPicture.Whole" PlaneId="@PlaneId" />
+        <FractalFrame Lang="Lang" Rule="Rule" Colouring="Bodies.JuliaColours" Ready="BeginAsync" Changed="Follow" Broken="() => _isBroken = true"
+                      Description="@Lang.Pick("The body that belongs to the place of the ring on the map.", "Der Körper, der zum Ort des Rings auf der Karte gehört.")" />
+    </div>
+
+    <dl class="stations">
+        <div style="--station: var(--chalk)"><dt>c</dt><dd>@PlaneNumber.Write(Lang, _c)</dd></div>
+    </dl>
+
+    <div class="presets" role="group" aria-label="@Lang.Pick("Places on the map", "Orte auf der Karte")">
+        @foreach (Complex c in Bodies.Numbers)
+        {
+            <button type="button" class="@(c == _c ? "" : "quiet")" aria-pressed="@(c == _c ? "true" : "false")" @onclick="() => GoTo(c)">@PlaneNumber.Write(Lang, c)</button>
+        }
+    </div>
+
+    <div class="controls">
+        <Slider Lang="Lang" Label="@Lang.Pick("Knife", "Messer")" Min="Bodies.Lowest" Max="Bodies.Highest" Step="0.05" Text="@Bodies.Height(Lang, _knife)"
+                Value="_knife" ValueChanged="knife => _knife = Bodies.Snapped(knife)" Colour="Colour.Arrow3" Disabled="@(!_isReady)" />
+        <div class="presets">
+            <button type="button" class="quiet" @onclick="LookFromAbove">@Lang.Pick("From above", "Von oben")</button>
+        </div>
+    </div>
+
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 5">
+        @if (_isBroken)
+        {
+            @JuliaDemo.NoCard(Lang)
+        }
+        else
+        {
+            <DemoLoading Lang="Lang" IsReady="_isReady">@Bodies.Julia(Lang, _c, _knife)</DemoLoading>
+        }
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "knife-plane";
+    private const double SecondsUp = 1.6;
+
+    private static readonly Track s_track = Track.Disc(Journey.Limit, 0.01, within: new Area(-2, -1.2, 0.85, 1.2));
+
+    private Complex _c = Bodies.Numbers[2];
+    private double _knife = Bodies.Highest;
+    private bool _isReady;
+    private bool _isBroken;
+    private bool _isGone;
+    private bool _isOurMove; // the camera moves because of a button, not because of the visitor's hand
+    private FractalView? _view;
+    private Plane? _plane;
+    private Handle? _handle;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private BodyRule Rule => new(new JuliaBody(_c), Bodies.JuliaSteps, Bodies.Cut(_knife));
+
+    private async Task BeginAsync(FractalView view)
+    {
+        Motion motion = await Motion.CreateAsync(Navigation);
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, MapPicture.Whole.Area, Lang.Pick(
+            "The Mandelbrot set as a map, with a ring for c.",
+            "Die Mandelbrot-Menge als Landkarte, mit einem Ring für c."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        (_view, _motion, _plane) = (view, motion, plane);
+        plane.DrawLabel("c", _c, "c", Colour.Chalk);
+        _handle = plane.AddHandle("c", _c, Colour.Chalk, s_track, place =>
+        {
+            Take(place);
+            StateHasChanged();
+        });
+        _isReady = true;
+    }
+
+    private void GoTo(Complex c)
+    {
+        Take(c);
+        _handle?.MoveTo(c);
+    }
+
+    private void Take(Complex c)
+    {
+        _c = c;
+        _plane?.DrawLabel("c", c, "c", Colour.Chalk);
+    }
+
+    private void LookFromAbove()
+    {
+        if (_view?.View is not { } start || _motion is null)
+        {
+            return;
+        }
+
+        Flight flight = new(start, BodyRule.From(start with { Width = _view.Home.Width }, BodyRule.Top));
+        _motion.Run(SecondsUp, share =>
+        {
+            _isOurMove = true;
+            _view.LookAt(flight.On(share));
+            _isOurMove = false;
+            StateHasChanged();
+        });
+    }
+
+    private void Follow()
+    {
+        if (!_isOurMove)
+        {
+            _motion?.Stop();
+        }
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

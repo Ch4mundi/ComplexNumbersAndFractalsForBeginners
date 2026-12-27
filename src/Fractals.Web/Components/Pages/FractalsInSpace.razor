@@ -1,0 +1,502 @@
+@page "/{LangCode:regex(^(en|de)$)}/space"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Fractals in 3D", "Fraktale in 3D")"
+          Description="@Lang.Pick(
+              "Why nobody can multiply numbers with three parts properly, how the two angles of a globe still lead to the Mandelbulb, and where the flat Mandelbrot set hides in it. With four experiments.",
+              "Warum niemand Zahlen mit drei Teilen richtig multiplizieren kann, wie die beiden Winkel eines Globus trotzdem zur Mandelbulb führen und wo in ihr die flache Mandelbrot-Menge steckt. Mit vier Experimenten.")" />
+
+<h1>@Lang.Pick("Fractals in 3D", "Fraktale in 3D")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Have you ever held a Romanesco? It is that green cauliflower with the pointed towers. Each tower is made of smaller towers, and each of
+            those of even smaller ones. It is almost a fractal, and one that you can turn in your hands.
+        </p>
+        <p>
+            All our pictures so far were flat, because every point of the plane is a number with two parts. Now imagine that this plane is a table
+            top. To reach a point above the table, you need a third part: the height. Adding is no problem with three parts. You go along one arrow
+            and then along the other. But the Mandelbrot set also needs squaring. So how do you multiply numbers with three parts?
+        </p>
+    </En>
+    <De>
+        <p>
+            Hattest du schon einmal einen Romanesco in der Hand? Das ist dieser grüne Blumenkohl mit den spitzen Türmchen. Jedes Türmchen besteht
+            aus kleineren Türmchen und jedes von denen aus noch kleineren. Er ist fast ein Fraktal, und zwar eins, das du in den Händen drehen kannst.
+        </p>
+        <p>
+            Unsere Bilder waren bisher alle flach, denn jeder Punkt der Ebene ist eine Zahl mit zwei Teilen. Stell dir diese Ebene jetzt als
+            Tischplatte vor. Für einen Punkt über dem Tisch brauchst du einen dritten Teil: die Höhe. Addieren klappt auch mit drei Teilen. Du gehst
+            erst den einen Pfeil entlang und dann den anderen. Aber für die Mandelbrot-Menge muss man auch quadrieren. Wie multipliziert man also
+            Zahlen mit drei Teilen?
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Two turns", "Zwei Drehungen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Multiplying means turning and stretching, as you know from <ChapterLink Lang="Lang" Slug="multiplying" />. In the plane, there is
+            only one way to turn: around, like the hands of a clock. In space, you can turn something around, tip it forward or tip it to the side.
+        </p>
+        <p>
+            In the experiment, two cards make the same two turns, but in a different order. After that, two dice do the same.
+        </p>
+    </En>
+    <De>
+        <p>
+            Multiplizieren heißt drehen und strecken, das weißt du aus <ChapterLink Lang="Lang" Slug="multiplying" />. In der Ebene kann man nur
+            auf eine Art drehen: rundherum, wie die Zeiger einer Uhr. Im Raum kannst du etwas herumdrehen, nach vorn kippen oder zur Seite kippen.
+        </p>
+        <p>
+            Im Experiment machen zwei Karten dieselben zwei Drehungen, aber in verschiedener Reihenfolge. Danach machen es zwei Würfel genauso.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><DiceDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Do both turns”.</strong> Do the cards lie the same way at the end?</li>
+            <li><strong>Choose the dice and press again.</strong> Which numbers are on top now?</li>
+            <li><strong>Take a book and try it yourself.</strong> Turn it a quarter to the left and tip it towards you. Then start again and do it the other way around.</li>
+        </En>
+        <De>
+            <li><strong>Drück auf „Beide Drehungen machen“.</strong> Liegen die Karten am Ende gleich?</li>
+            <li><strong>Wähl die Würfel und drück noch einmal.</strong> Welche Zahlen liegen jetzt oben?</li>
+            <li><strong>Nimm ein Buch und probier es selbst.</strong> Dreh es ein Viertel nach links und kipp es zu dir. Fang dann von vorn an und mach es umgekehrt.</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            For the cards, the order makes no difference, because 90° and 45° are 135° either way. It is the same with multiplying: 2 times 3 is as
+            much as 3 times 2, and this is also true for complex numbers. For the dice, the order counts. Whoever wants to describe turns in space by
+            multiplying needs numbers for which the order counts, too.
+        </p>
+        <p>
+            William Rowan Hamilton was looking for such numbers in Dublin. In October 1843, his sons asked him every morning at breakfast whether he
+            could multiply triples yet. Each time he had to shake his head: he could only add and subtract them. On 16 October, he was walking along
+            a canal with his wife when the answer came to him: it does not work with three parts, but with four. With his knife, he cut the formula
+            into the stone of a bridge. Numbers with four parts are called <dfn id="quaternion">quaternions</dfn>. Today, many computer games turn their
+            figures with them.
+        </p>
+    </En>
+    <De>
+        <p>
+            Bei den Karten ist die Reihenfolge egal, denn 90° und 45° sind so oder so 135°. Beim Multiplizieren ist es genauso: 2 mal 3 ist so viel
+            wie 3 mal 2, und das gilt auch für komplexe Zahlen. Bei den Würfeln kommt es auf die Reihenfolge an. Wer Drehungen im Raum durch
+            Multiplizieren beschreiben will, braucht also Zahlen, bei denen es auch darauf ankommt.
+        </p>
+        <p>
+            Solche Zahlen suchte William Rowan Hamilton in Dublin. Im Oktober 1843 fragten ihn seine Söhne jeden Morgen beim Frühstück, ob er Zahlen mit drei Teilen schon multiplizieren könne. Jedes Mal musste er den Kopf schütteln: Nur addieren und subtrahieren könne er sie. Am
+            16. Oktober ging er mit seiner Frau an einem Kanal spazieren, da fiel es ihm ein: Mit drei Teilen geht es nicht, aber mit vier. Mit dem
+            Messer ritzte er die Formel in den Stein einer Brücke. Zahlen mit vier Teilen heißen
+            <dfn id="quaternion">Quaternionen</dfn>. Heute drehen viele Computerspiele ihre Figuren damit.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Both angles at once", "Beide Winkel auf einmal")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            But a point in space has three parts, not four. Is there no way at all? There is a workaround. Squaring in the plane doubles the angle.
+            A point in space has two angles, like a place on a globe: the longitude says how far around it lies, and the latitude how far up from
+            the equator. So double both.
+        </p>
+        <p>
+            In the experiment, the yellow place moves to the blue one. A small ring lies around it, so that you can see what becomes of its
+            neighbours.
+        </p>
+    </En>
+    <De>
+        <p>
+            Aber ein Punkt im Raum hat drei Teile und nicht vier. Geht es also gar nicht? Doch, mit einem Notbehelf. In der Ebene verdoppelt
+            Quadrieren den Winkel. Ein Punkt im Raum hat zwei Winkel, wie ein Ort auf dem Globus: Der Längengrad sagt, wie weit herum er liegt, und
+            der Breitengrad, wie weit über dem Äquator. Also verdoppeln wir beide.
+        </p>
+        <p>
+            Im Experiment wandert der gelbe Ort zum blauen. Um ihn herum liegt ein kleiner Ring. An ihm siehst du, was aus den Nachbarn wird.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><GlobeDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag the yellow place to the equator.</strong> What shape does the blue ring have there?</li>
+            <li><strong>Move it slowly towards the pole.</strong> What happens to the width of the blue ring?</li>
+            <li><strong>Drag it to latitude 45°.</strong> What does the ring look like now?</li>
+        </En>
+        <De>
+            <li><strong>Zieh den gelben Ort auf den Äquator.</strong> Welche Form hat der blaue Ring dort?</li>
+            <li><strong>Beweg ihn langsam in Richtung Pol.</strong> Was passiert mit der Breite des blauen Rings?</li>
+            <li><strong>Zieh ihn auf den Breitengrad 45°.</strong> Wie sieht der Ring jetzt aus?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            When you square a complex number, a tiny ring around it stays as good as round, unless the number is 0. So small things keep their shape. On the globe, this
+            works only at the equator. Farther up, the ring gets narrower and narrower, and at 45° it is pinched together completely in the middle. This is no proper
+            multiplication. But a fractal
+            only needs a rule that can be repeated, and that is what we have now.
+        </p>
+    </En>
+    <De>
+        <p>
+            Quadrierst du eine komplexe Zahl, bleibt ein winziger Ring um sie herum so gut wie rund, außer bei der 0. Kleine Dinge behalten also ihre Form. Auf
+            dem Globus klappt das nur am Äquator. Weiter oben wird der Ring immer schmaler, und bei 45° ist er in der Mitte ganz zusammengeschnürt. Eine richtige Multiplikation
+            ist das nicht. Aber ein Fraktal braucht nur eine Regel, die sich wiederholen lässt, und die haben wir jetzt.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("The Mandelbulb", "Die Mandelbulb")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            From here on, everything goes as in <ChapterLink Lang="Lang" Slug="mandelbrot" />. Every point in space takes its turn as c. Its path
+            begins at 0, and in each step both angles are doubled, the length is squared, and c is added. If the path stays, the point belongs to
+            the body.
+        </p>
+        <p>
+            Daniel White tried this, but the body was a little disappointing: it has few details. Then Paul Nylander suggested a higher
+            power. With the power 8, both angles become 8 times as large, and the length is raised to the power 8. In 2009, this body became famous
+            as the <dfn id="mandelbulb">Mandelbulb</dfn>.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ab hier geht alles wie in <ChapterLink Lang="Lang" Slug="mandelbrot" />. Jeder Punkt im Raum ist einmal das c. Sein Weg beginnt bei
+            0, und in jedem Schritt werden beide Winkel verdoppelt, die Länge wird quadriert, und c kommt dazu. Bleibt der Weg da, gehört der Punkt
+            zum Körper.
+        </p>
+        <p>
+            Daniel White probierte das aus, aber der Körper war ein wenig enttäuschend: Er hat kaum Einzelheiten. Da schlug Paul Nylander eine
+            höhere Potenz vor. Bei der Potenz 8 werden beide Winkel <span class="keep">8-mal</span> so groß, und aus der Länge wird ihre <span class="keep">8. Potenz.</span> 2009 wurde dieser Körper
+            als <dfn id="mandelbulb">Mandelbulb</dfn> berühmt, nach dem englischen Wort „bulb“ für „Knolle“.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><BulbDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Fly around it, and then zoom in on a bump.</strong> What is the bump made of?</li>
+            <li><strong>Go back to the start and set the steps to 2.</strong> What comes with every further step?</li>
+            <li><strong>Set the power to 2, the steps to 20 and the knife to height 0, and press “From above”.</strong> Who has been hiding in there?</li>
+        </En>
+        <De>
+            <li><strong>Flieg drumherum und zoom dann auf eine Knolle.</strong> Woraus besteht sie?</li>
+            <li><strong>Geh zum Anfang zurück und stell die Schritte auf 2.</strong> Was kommt mit jedem weiteren Schritt dazu?</li>
+            <li><strong>Stell die Potenz auf 2, die Schritte auf 20 und das Messer auf die Höhe 0, und drück auf „Von oben“.</strong> Wer hat sich da versteckt?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            Every step covers the bumps with smaller bumps, as on the Romanesco. In between, some places look smeared, as if someone had wiped over
+            soft clay. That is the price of the workaround: in those places, the rule squashes its rings.
+        </p>
+        <p>
+            And in the middle of the body with the power 2 lies the Mandelbrot set. On the table top, the latitude is 0, and twice 0 is still 0. So a
+            path that begins there never leaves the table, and only the longitude is doubled. That is the squaring you know. The flat picture was a
+            slice of this body.
+        </p>
+    </En>
+    <De>
+        <p>
+            Jeder Schritt übersät die Knollen mit kleineren Knollen, wie beim Romanesco. Dazwischen sehen manche Stellen verwischt aus, als hätte
+            jemand über weichen Ton gestrichen. Das ist der Preis für den Notbehelf: An diesen Stellen drückt die Regel ihre Ringe zusammen.
+        </p>
+        <p>
+            Und mitten im Körper mit der Potenz 2 liegt die Mandelbrot-Menge. Auf der Tischplatte ist der Breitengrad 0, und das Doppelte von 0 ist
+            wieder 0. Ein Weg, der dort beginnt, verlässt den Tisch also nie, und nur der Längengrad wird verdoppelt. Das ist das Quadrieren, das du
+            kennst. Das flache Bild war eine Scheibe von diesem Körper.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("With a knife", "Mit dem Messer")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Julia sets can become bodies, too, and this time without a workaround. Hamilton’s numbers have a proper multiplication, so we square and
+            add c, as in <ChapterLink Lang="Lang" Slug="julia" />. Only there is one part too many: nobody can build a body with four
+            directions. So we look only at the points whose fourth part is 0. Alan Norton showed pictures of such bodies as early as 1982.
+        </p>
+    </En>
+    <De>
+        <p>
+            Auch Julia-Mengen können zu Körpern werden, und diesmal ohne Notbehelf. Hamiltons Zahlen haben eine richtige Multiplikation, also
+            quadrieren wir und addieren c wie in <ChapterLink Lang="Lang" Slug="julia" />. Nur ist ein Teil zu viel da: Einen Körper mit vier
+            Richtungen kann niemand bauen. Deshalb sehen wir uns nur die Punkte an, deren vierter Teil 0 ist. Alan Norton zeigte solche Körper schon
+            1982.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><KnifeDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Move the knife to height 0 and press “From above”.</strong> Do you know this picture?</li>
+            <li><strong>Press “−1”, move the knife all the way up again, and turn the body.</strong> What does it remind you of?</li>
+            <li><strong>Drag c out of the black.</strong> What becomes of the body?</li>
+        </En>
+        <De>
+            <li><strong>Schieb das Messer auf die Höhe 0 und drück auf „Von oben“.</strong> Kennst du dieses Bild?</li>
+            <li><strong>Drück auf „−1“, schieb das Messer wieder ganz nach oben und dreh den Körper.</strong> Woran erinnert er dich?</li>
+            <li><strong>Zieh c aus dem Schwarzen heraus.</strong> Was wird aus dem Körper?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The cut face at height 0 is the Julia set for the same c. The body for −1 looks like a piece of wood from a lathe, because the second and
+            the third part have equal rights there: turn the body around its long axis, and it stays the same. And if you drag c out of the black, the body gets
+            gaps. Farther out, only thin threads or crumbs are left. So the Mandelbrot set is a map for these bodies as well.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die Schnittfläche auf der Höhe 0 ist die Julia-Menge zu demselben c. Der Körper zu −1 sieht aus wie gedrechselt, denn bei ihm sind der
+            zweite und der dritte Teil gleichberechtigt: Dreh den Körper um seine lange Achse, und er bleibt gleich. Und ziehst du c aus dem Schwarzen heraus,
+            bekommt der Körper Lücken. Weiter draußen bleiben nur noch dünne Fäden oder Krümel. Die Mandelbrot-Menge ist also auch für diese Körper
+            eine Landkarte.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Why can complex numbers not describe how a die turns in space?</En>
+                <De>Warum können komplexe Zahlen nicht beschreiben, wie sich ein Würfel im Raum dreht?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        With complex numbers, the order of multiplying makes no difference. For the die, it does: whoever turns it first and tips it then gets something else than the other way around.
+                    </En>
+                    <De>
+                        Bei komplexen Zahlen ist die Reihenfolge beim Multiplizieren egal. Beim Würfel nicht: Wer ihn erst dreht und dann kippt, bekommt etwas anderes als umgekehrt.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>A small ring lies around a place on latitude 30°. You double both angles. Is it still round after that?</En>
+                <De>Um einen Ort auf dem Breitengrad 30° liegt ein kleiner Ring. Du verdoppelst beide Winkel. Ist er danach noch rund?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        No. It becomes twice as high, but in the middle only about 1.2 times as wide. It would stay round only at the equator.
+                    </En>
+                    <De>
+                        Nein. Er wird doppelt so hoch, aber in der Mitte nur ungefähr <span class="keep">1,2-mal</span> so breit. Rund bliebe er nur am Äquator.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>You cut the Mandelbulb with the power 8 at height 0. What do you see on the cut face?</En>
+                <De>Du schneidest die Mandelbulb mit der Potenz 8 auf der Höhe 0 durch. Was siehst du auf der Schnittfläche?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        A flat fractal with a pattern that comes 7 times around the middle. It belongs to the rule <span class="keep">z⁸ + c.</span> On the table top, the latitude is 0, and 8 times 0 is 0 again. So all paths stay on the table, and there the rule is ordinary multiplication.
+                    </En>
+                    <De>
+                        Ein flaches Fraktal, dessen Muster rings um die Mitte <span class="keep">7-mal</span> kommt. Es gehört zur Regel <span class="keep">z⁸ + c.</span> Auf der Tischplatte ist der Breitengrad 0, und 8 mal 0 ist wieder 0. Alle Wege bleiben also auf dem Tisch, und dort ist die Regel gewöhnliches Multiplizieren.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<p>
+    <L Lang="Lang">
+        <En>Four sections for the curious: why three parts are not enough, the rule of the Mandelbulb, calculating with four parts, and how the graphics card finds a body. All of them can stay closed.</En>
+        <De>Vier Abschnitte für Neugierige: warum drei Teile nicht reichen, die Regel der Mandelbulb, das Rechnen mit vier Teilen und wie die Grafikkarte einen Körper findet. Alle dürfen zubleiben.</De>
+    </L>
+</p>
+<Fold Title="@Lang.Pick("Why three parts are not enough", "Warum drei Teile nicht reichen")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                Suppose there were numbers <span class="keep">a + bi + cj</span> with <span class="keep">i · i = −1,</span> and you could calculate with them as usual. Then i · j would also have to be such a number, with three ordinary numbers a, b and c:
+            </En>
+            <De>
+                Angenommen, es gäbe Zahlen <span class="keep">a + bi + cj</span> mit <span class="keep">i · i = −1,</span> und man könnte wie gewohnt mit ihnen rechnen. Dann müsste auch i · j so eine Zahl sein, mit drei gewöhnlichen Zahlen a, b und c:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mi>i</mi><mo>·</mo><mi>j</mi></mrow><mo>=</mo><mi>a</mi><mo>+</mo><mrow><mi>b</mi><mi>i</mi></mrow><mo>+</mo><mrow><mi>c</mi><mi>j</mi></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Multiply both sides by i. On the left, <span class="keep">i · i · j</span> is <span class="keep">−j.</span> On the right, you put in the first line for i · j and sort by parts:
+            </En>
+            <De>
+                Nimm beide Seiten mit i mal. Links ist <span class="keep">i · i · j</span> gleich <span class="keep">−j.</span> Rechts setzt du für i · j die erste Zeile ein und sortierst nach Teilen:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mo>−</mo><mi>j</mi></mrow><mo>=</mo><mrow><mo>(</mo><mi>a</mi><mi>c</mi><mo>−</mo><mi>b</mi><mo>)</mo></mrow><mo>+</mo><mrow><mo>(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mi>c</mi><mo>)</mo><mi>i</mi></mrow><mo>+</mo><mrow><msup><mi>c</mi><mn>2</mn></msup><mi>j</mi></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                On the left, j has the factor −1, on the right c². But the square of an ordinary number is never −1. So such numbers cannot exist. With a fourth part k and <span class="keep">i · j = k,</span> the problem is gone.
+            </En>
+            <De>
+                Links steht vor dem j eine −1, rechts c². Aber das Quadrat einer gewöhnlichen Zahl ist nie −1. Also kann es solche Zahlen nicht geben. Mit einem vierten Teil k und <span class="keep">i · j = k</span> ist das Problem verschwunden.
+            </De>
+        </L>
+    </p>
+</Fold>
+<Fold Title="@Lang.Pick("The rule of the Mandelbulb", "Die Regel der Mandelbulb")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                Let r be the length of a point, α its longitude, β its latitude, and n the power. Then one step is:
+            </En>
+            <De>
+                r ist die Länge eines Punkts, α sein Längengrad, β sein Breitengrad und n die Potenz. Dann lautet ein Schritt:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msup><mi>r</mi><mi>n</mi></msup><mo>·</mo><mrow><mo>(</mo><mtable columnalign="left"><mtr><mtd><mi>cos</mi><mo>(</mo><mi>n</mi><mi>β</mi><mo>)</mo><mo>·</mo><mi>cos</mi><mo>(</mo><mi>n</mi><mi>α</mi><mo>)</mo></mtd></mtr><mtr><mtd><mi>cos</mi><mo>(</mo><mi>n</mi><mi>β</mi><mo>)</mo><mo>·</mo><mi>sin</mi><mo>(</mo><mi>n</mi><mi>α</mi><mo>)</mo></mtd></mtr><mtr><mtd><mi>sin</mi><mo>(</mo><mi>n</mi><mi>β</mi><mo>)</mo></mtd></mtr></mtable><mo>)</mo></mrow><mo>+</mo><mi>c</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                For β = 0, the last line is 0 and cos(nβ) is 1. What remains is the arrow with n times the angle α, and that is zⁿ. How often the pattern comes around the axis can be seen here, too: if you turn c by a turn divided by <span class="keep">n − 1,</span> the whole path turns with it. For the power 8, this is a seventh of a turn.
+            </En>
+            <De>
+                Für β = 0 ist die letzte Zeile 0 und cos(nβ) ist 1. Übrig bleibt der Pfeil mit dem n-fachen Winkel α, und das ist zⁿ. Auch wie oft das Muster rings um die Achse kommt, lässt sich hier ablesen: Drehst du c um eine ganze Drehung geteilt durch <span class="keep">n − 1,</span> dreht sich der ganze Weg mit. Bei der Potenz 8 ist das eine Siebteldrehung.
+            </De>
+        </L>
+    </p>
+</Fold>
+<Fold Title="@Lang.Pick("Calculating with four parts", "Mit vier Teilen rechnen")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                A quaternion has the form <span class="keep">a + bi + cj + dk.</span> Each of i, j and k has the square −1, and the order counts:
+            </En>
+            <De>
+                Ein Quaternion hat die Form <span class="keep">a + bi + cj + dk.</span> Jedes von i, j und k hat das Quadrat −1, und auf die Reihenfolge kommt es an:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mi>i</mi><mo>·</mo><mi>j</mi></mrow><mo>=</mo><mi>k</mi><mspace width="2em"></mspace><mrow><mi>j</mi><mo>·</mo><mi>i</mi></mrow><mo>=</mo><mrow><mo>−</mo><mi>k</mi></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                When you square a number whose fourth part is 0, i · j and j · i cancel each other out. No fourth part appears:
+            </En>
+            <De>
+                Quadrierst du eine Zahl, deren vierter Teil 0 ist, heben sich i · j und j · i gegenseitig auf. Ein vierter Teil entsteht nicht:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mtable columnalign="left">
+            <mtr><mtd><msup><mrow><mo>(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mi>i</mi><mo>+</mo><mi>c</mi><mi>j</mi><mo>)</mo></mrow><mn>2</mn></msup></mtd></mtr>
+            <mtr><mtd><mo>=</mo><mrow><msup><mi>a</mi><mn>2</mn></msup><mo>−</mo><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><msup><mi>c</mi><mn>2</mn></msup></mrow><mo>+</mo><mrow><mn>2</mn><mi>a</mi><mi>b</mi><mi>i</mi></mrow><mo>+</mo><mrow><mn>2</mn><mi>a</mi><mi>c</mi><mi>j</mi></mrow></mtd></mtr>
+        </mtable>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                So the paths of our Julia bodies never leave the space with three directions. If the third part is also 0, this is the squaring of complex numbers. That is why the knife finds the flat Julia set at height 0.
+            </En>
+            <De>
+                Die Wege unserer Julia-Körper verlassen den Raum mit drei Richtungen deshalb nie. Ist auch der dritte Teil 0, ist das genau das Quadrieren komplexer Zahlen. Darum findet das Messer auf der Höhe 0 die flache Julia-Menge.
+            </De>
+        </L>
+    </p>
+</Fold>
+<Fold Title="@Lang.Pick("How the graphics card finds the body", "Wie die Grafikkarte den Körper findet")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                For every pixel, the card follows a ray from your eye into the picture. At each stop, it follows the path of this point. If the path flees and arrives at the distance r, and if neighbouring paths have come s times farther apart by then, the body is at least about this far away:
+            </En>
+            <De>
+                Für jedes Pixel verfolgt die Karte einen Strahl von deinem Auge ins Bild. An jedem Halt folgt sie dem Weg dieses Punkts. Flieht der Weg und kommt dabei in die Entfernung r, und sind benachbarte Wege bis dahin <span class="keep">s-mal</span> so weit auseinandergelaufen, dann ist der Körper mindestens ungefähr so weit weg:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mfrac><mrow><mi>r</mi><mo>−</mo><mn>2</mn></mrow><mi>s</mi></mfrac>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                That is how far the ray may jump without running into anything. Then the card looks again. Close to the body, the jumps become tiny, and when they are smaller than a pixel, the ray has arrived. At last, the card checks from there whether the way to the lamp is clear. Otherwise the place lies in the shadow. John Hart, Daniel Sandin and Louis Kauffman described this method in 1989, for Julia bodies.
+            </En>
+            <De>
+                So weit darf der Strahl springen, ohne irgendwo anzustoßen. Dann sieht die Karte wieder nach. Nah am Körper werden die Sprünge winzig, und wenn sie kleiner als ein Pixel sind, ist der Strahl da. Zum Schluss prüft die Karte von dort aus, ob der Weg zur Lampe frei ist. Sonst liegt die Stelle im Schatten. Beschrieben haben dieses Verfahren John Hart, Daniel Sandin und Louis Kauffman 1989, für Julia-Körper.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>In the plane, the order of two turns makes no difference. In space, it does.</li>
+            <li>There is no proper multiplication for numbers with three parts. With four parts there is one, and the order counts.</li>
+            <li>The Mandelbulb gets by with a workaround: like a place on a globe, every point has two angles, and both are multiplied.</li>
+            <li>The Mandelbrot set and the Julia sets are slices of such bodies, at height 0.</li>
+            <li>Now you know every kind of fractal in this course. In <ChapterLink Lang="Lang" Slug="generator" />, you choose the rule, the colours and the place yourself.</li>
+        </En>
+        <De>
+            <li>In der Ebene ist die Reihenfolge von zwei Drehungen egal. Im Raum nicht.</li>
+            <li>Für Zahlen mit drei Teilen gibt es keine richtige Multiplikation. Mit vier Teilen gibt es eine, und dabei kommt es auf die Reihenfolge an.</li>
+            <li>Die Mandelbulb behilft sich: Wie ein Ort auf dem Globus hat jeder Punkt zwei Winkel, und beide werden vervielfacht.</li>
+            <li>Die Mandelbrot-Menge und die Julia-Mengen sind Scheiben solcher Körper, auf der Höhe 0.</li>
+            <li>Jetzt kennst du alle Arten von Fraktalen aus diesem Kurs. In <ChapterLink Lang="Lang" Slug="generator" /> bestimmst du die Regel, die Farben und den Ort selbst.</li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="space" />

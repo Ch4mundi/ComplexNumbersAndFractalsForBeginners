@@ -9,7 +9,7 @@ First a tested C# library, the bilingual app taken over from the Fourier project
 - [x] **Phase 1: Foundation** - C# library, bilingual shell under `/Fractals`, the plane with arrows to drag, the fractal view with deep zoom, publish script
 - [x] **Phase 2: Complex Numbers** - Three chapters: numbers that turn, the plane, turning and stretching
 - [x] **Phase 3: Repetition** - Four chapters: copies of copies, again and again, Julia sets, the Mandelbrot set
-- [ ] **Phase 4: More Fractals** - Three chapters: Newton fractals, clouds of points, fractals in 3D
+- [x] **Phase 4: More Fractals** - Three chapters: Newton fractals, clouds of points, fractals in 3D
 - [ ] **Phase 5: Fractal Generator** - All kinds in one place, everything changeable at runtime, own formulas, PNG and links
 - [ ] **Phase 6: Polish and Ship** - Phones, accessibility, release, "Full Stack" menu entry
 
@@ -72,7 +72,7 @@ Plans:
 Plans:
 - [x] 04-01: Chapter 8, Newton fractals: guessing solutions step by step, z³ = 1, own solutions to drag
 - [x] 04-02: Chapter 9, Clouds of points: Clifford and de Jong attractors, Buddhabrot. Builds the third technique: C# counts hits in portions, the picture grows
-- [ ] 04-03: Chapter 10, Fractals in 3D: why there are no numbers with three parts that work like complex ones, Mandelbulb and quaternion Julia sets. Builds the fourth technique, a shader that walks along rays, coarse while moving and fine at rest
+- [x] 04-03: Chapter 10, Fractals in 3D: why there are no numbers with three parts that work like complex ones, Mandelbulb and quaternion Julia sets. Builds the fourth technique, a shader that walks along rays, coarse while moving and fine at rest
 
 ### Phase 5: Fractal Generator
 **Goal**: The visitor makes an image that nobody has seen before, saves it and shares it.
@@ -114,6 +114,6 @@ Plans:
 | 1. Foundation | 5/5 | Complete | 2026-12-25 |
 | 2. Complex Numbers | 3/3 | Complete | 2026-12-26 |
 | 3. Repetition | 4/4 | Complete | 2026-12-27 |
-| 4. More Fractals | 2/3 | In progress | - |
+| 4. More Fractals | 3/3 | Complete | 2026-12-27 |
 | 5. Fractal Generator | 0/4 | Not started | - |
 | 6. Polish and Ship | 0/4 | Not started | - |

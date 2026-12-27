@@ -74,7 +74,10 @@ public abstract record Track
 
     /// <summary>From one of a few places to the next. A handle never stops between them.</summary>
     /// <param name="places">All places. The keys to the right and up lead to the next one in this list.</param>
-    public static Track Among(IReadOnlyList<Complex> places) => new PlacesTrack(places);
+    /// <param name="rowLength">
+    /// If the places are a grid, how many of them are in a row. The first row is the lowest one, and the keys up and down lead from row to row.
+    /// </param>
+    public static Track Among(IReadOnlyList<Complex> places, int? rowLength = null) => new PlacesTrack(places, rowLength ?? places.Count);
 
     /// <summary>The place on this track that is nearest to the pointer, or almost, if there are only steps.</summary>
     /// <param name="pointer">Where the visitor would like to have the handle.</param>
@@ -242,16 +245,22 @@ public abstract record Track
         private Complex At(double distance) => From + distance * Direction;
     }
 
-    private sealed record PlacesTrack(IReadOnlyList<Complex> Places) : Track
+    private sealed record PlacesTrack(IReadOnlyList<Complex> Places, int RowLength) : Track
     {
-        public override bool IsFlat => false;
+        public override bool IsFlat => RowLength < Places.Count;
 
         public override Complex Nearest(Complex pointer, Area visible) => Places.MinBy(place => (place - pointer).Magnitude);
 
         public override Complex Step(Complex place, int right, int up, Area visible)
         {
             int current = Enumerable.Range(0, Places.Count).MinBy(i => (Places[i] - place).Magnitude);
-            return Places[Math.Clamp(current + right + up, 0, Places.Count - 1)];
+            if (!IsFlat)
+            {
+                return Places[Math.Clamp(current + right + up, 0, Places.Count - 1)];
+            }
+
+            (int row, int column) = Math.DivRem(current, RowLength);
+            return Places[Math.Clamp(row + up, 0, Places.Count / RowLength - 1) * RowLength + Math.Clamp(column + right, 0, RowLength - 1)];
         }
     }
 }

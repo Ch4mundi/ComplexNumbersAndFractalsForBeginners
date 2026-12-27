@@ -2,6 +2,8 @@
 // flees, or finds a solution, and writes the numbers into a texture. Then a second, very short program turns numbers into colours. So colours can change
 // without counting again, and a new picture can grow in the background while the old one follows the hand.
 //
+// For a body in space, the first program follows a ray of light for every pixel, and writes down how bright the place is where it ends.
+//
 // C# knows where the view is, with 32 digits (Interop/FractalView.cs). This file only knows pixels: it reports what the visitor
 // does, and gets back what to draw. Shaders of fractals can take long. One long drawing call would stop the whole computer from
 // drawing, so the work is cut into portions that take about PORTION_TIME each.
@@ -14,6 +16,7 @@ const SMALLEST_HEIGHT = 16; // rows. Without a graphics card every core of the p
 const COARSENESS = [1, 2, 3, 4, 6, 8]; // while the view moves, one number may count for a square of so many pixels
 const REST = 120; // ms without a change, then the picture becomes sharp
 const GROWTH_PAUSE = 100; // ms between two looks at a picture that is growing. Without a graphics card, each look takes about 20 ms
+const LOOKS = 4; // at every pixel of a body at rest, a little beside each other. Otherwise its edges would look like stairs
 const NEW_PLACE = 4; // a view so many times larger or smaller than before says nothing about how long the next portion takes
 
 const ZOOM_PER_WHEEL_PIXEL = 0.0022;
@@ -33,9 +36,10 @@ void main() { // one triangle that covers the whole picture
     gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0., 1.);
 }`;
 
-// The twin of Escape.cs and Differences.cs. It is translated once for every rule, so no pixel has to ask which rule it is.
-const countShader = rule => rule.solutions > 0 ? searchShader(rule) : fleeShader(rule);
+// It is translated once for every rule, so no pixel has to ask which rule it is.
+const countShader = rule => rule.body ? bodyShader(rule) : rule.solutions > 0 ? searchShader(rule) : fleeShader(rule);
 
+// The twin of Escape.cs and Differences.cs.
 const fleeShader = ({ power, fold, isStart, hasDifferences }) => `#version 300 es
 precision highp float;
 precision highp int;
@@ -154,8 +158,122 @@ void main() {
     result = uvec2(uint(limit), floatBitsToUint(${STAYS_INSIDE}));
 }`;
 
+// The twin of Body.cs and Photo.cs, which explain how it works. Both have to change together.
+const bodyShader = ({ body }) => `#version 300 es
+precision highp float;
+precision highp int;
+
+uniform mat3 camera;      // the directions right, up, and from the body to the camera
+uniform vec2 halfSize;
+uniform float pixelStep;  // at the middle of the body
+uniform float coarseness;
+uniform int looks;
+uniform int limit;
+uniform float knife;      // everything above this height has been cut away
+${body === 'bulb' ? 'uniform float power;' : 'uniform vec2 juliaC;\nconst float power = 2.;'}
+
+out uvec2 result; // light / 2 and shine, how close the path comes to 0 / 2 and the share of the looks that meet the body: 16 bits each
+
+const int MOST_STEPS = 1 << 10, MOST_LOOKS = 500, LOOKS_FOR_CORNERS = 5, LOOKS_FOR_SHADOW = 60;
+const float DISTANCE = 6.;
+const vec2 SHIFTS[${LOOKS}] = vec2[](vec2(-.125, -.375), vec2(.375, -.125), vec2(.125, .375), vec2(-.375, .125));
+
+float nearest; // how close the last path has come to 0
+
+void next(inout vec3 z, inout float stretch, float size, vec3 point) {
+    ${body === 'bulb' ? `
+    float bigger = pow(size, power - 1.);
+    float latitude = power * asin(clamp(z.z / max(size, 1e-20), -1., 1.));
+    float longitude = z.xy == vec2(0.) ? 0. : power * atan(z.y, z.x);
+    z = bigger * size * vec3(cos(latitude) * cos(longitude), cos(latitude) * sin(longitude), sin(latitude)) + point;
+    stretch = power * bigger * stretch + 1.;` : `
+    z = vec3(z.x * z.x - z.y * z.y - z.z * z.z + juliaC.x, 2. * z.x * z.y + juliaC.y, 2. * z.x * z.z);
+    stretch *= 2. * size;`}
+    stretch = min(stretch, 1e30);
+}
+
+float away(vec3 point) {
+    vec3 z = point;
+    float stretch = 1., far = 0.;
+    nearest = 2.;
+    for (int i = ${body === 'bulb' ? 1 : 0}; i < MOST_STEPS; i++) {
+        float size = length(z);
+        if (size > 2.) far = max(far, (size - 2.) / stretch);
+        else if (far == 0.) nearest = min(nearest, size);
+        if (i >= limit || size > 16.) {
+            far = size > 2. ? max(far, .5 * size / stretch * (log(size) - log(2.) * pow(power, float(i - limit)))) : 0.;
+            break;
+        }
+        next(z, stretch, size, point);
+    }
+    return max(far, point.z - knife);
+}
+
+vec3 surfaceAt(vec3 place, float pixel) {
+    const vec2 E = vec2(1., -1.);
+    float s = .7 * pixel;
+    vec3 sum = away(place + s * E.xyy) * E.xyy + away(place + s * E.yyx) * E.yyx + away(place + s * E.yxy) * E.yxy + away(place + s * E.xxx) * E.xxx;
+    return sum == vec3(0.) ? camera[2] : normalize(sum);
+}
+
+// Light, shine, how close the path comes to 0, and 1, or nothing beside the body.
+vec4 look(vec2 place) {
+    float pixel = pixelStep * coarseness;
+    vec3 from = DISTANCE * camera[2], way = camera * normalize(vec3(place, -DISTANCE));
+    float middle = -dot(from, way), half_ = middle * middle - DISTANCE * DISTANCE + 4.;
+    if (half_ <= 0.) return vec4(0.);
+    half_ = sqrt(half_);
+
+    float far = middle - half_;
+    vec3 at;
+    bool isThere = false;
+    for (int i = 0; i < MOST_LOOKS && far < middle + half_; i++) {
+        at = from + far * way;
+        float d = away(at);
+        if (d < .5 * pixel) {
+            isThere = true;
+            break;
+        }
+        far += d;
+    }
+    if (!isThere) return vec4(0.);
+
+    float close = nearest;
+    vec3 surface = at.z > knife ? vec3(0., 0., 1.) : surfaceAt(at, pixel);
+
+    float reach = .0124 * sqrt(2. * halfSize.y * pixelStep), open = 0., share = 1., all = 0.;
+    for (int i = 1; i <= LOOKS_FOR_CORNERS; i++) {
+        float d = reach * float(i * i);
+        open += share * clamp(2. * away(at + d * surface) / d, 0., 1.);
+        all += share;
+        share *= .7;
+    }
+    open /= all;
+
+    vec3 lamp = camera * normalize(vec3(-.5, .7, .6));
+    float shadow = 1., gone = 4. * pixel;
+    for (int i = 0; i < LOOKS_FOR_SHADOW && gone < 1.5 && shadow > .01; i++) {
+        float d = away(at + gone * lamp);
+        shadow = min(shadow, 12. * d / gone);
+        gone += clamp(d, pixel, .1);
+    }
+
+    return vec4(.25 * open + .95 * max(0., dot(surface, lamp)) * shadow * (.4 + .6 * open),
+        pow(max(0., dot(reflect(way, surface), lamp)), 20.) * shadow, close, 1.);
+}
+
+void main() {
+    vec4 sum = vec4(0.);
+    for (int i = 0; i < ${LOOKS}; i++) {
+        if (i >= looks) break;
+        sum += look((gl_FragCoord.xy * coarseness - halfSize + (looks > 1 ? SHIFTS[i] : vec2(0.))) * pixelStep);
+    }
+    vec3 mean = sum.xyz / max(sum.w, 1.);
+    result = uvec2(packUnorm2x16(vec2(mean.x / 2., mean.y)), packUnorm2x16(vec2(mean.z / 2., sum.w / float(looks))));
+}`;
+
 // The twin of Colouring.cs. The picture may be an old one, which is then drawn where its points lie in the new view.
-const COLOUR_SHADER = `#version 300 es
+const colourShader = isBody => `#version 300 es
 precision highp float;
 precision highp int;
 precision highp usampler2D;
@@ -176,6 +294,16 @@ uniform vec3 beyond;      // where there is no picture yet
 
 out vec4 colour;
 
+${isBody ? `
+const float GAMMA = 2.2; // the numbers of a screen are not proportional to its light
+
+vec3 colourAt(ivec2 pixel) {
+    uvec2 n = texelFetch(counts, clamp(pixel, ivec2(0), ivec2(numbers) - 1), 0).xy;
+    vec2 light = unpackUnorm2x16(n.x), place = unpackUnorm2x16(n.y);
+    vec3 own = pow(textureLod(palette, vec2(2. * place.x * density + shift, .5 / strips), 0.).rgb, vec3(GAMMA));
+    vec3 lit = clamp(own * 2. * light.x + .08 * light.y, 0., 1.);
+    return pow(mix(pow(beyond, vec3(GAMMA)), lit, place.y), vec3(1. / GAMMA));
+}` : `
 vec3 colourAt(ivec2 pixel) {
     uvec2 n = texelFetch(counts, clamp(pixel, ivec2(0), ivec2(numbers) - 1), 0).xy;
     float smoothSteps = uintBitsToFloat(n.y);
@@ -187,7 +315,7 @@ vec3 colourAt(ivec2 pixel) {
     float strip = float(n.x >> ${STEP_BITS});
     float at = sqrt(max(0., steps + 2.)) * density + shift;
     return textureLod(palette, vec2(strip > 0. ? min(at, ${DARKEST}) : at, (strip + .5) / strips), 0.).rgb;
-}
+}`}
 
 void main() {
     vec2 pixel = (gl_FragCoord.xy - halfSize - place.xy) / place.z + halfSize;
@@ -248,6 +376,15 @@ export function show(id, power, fold, isStart, hasDifferences, centreX, centreY,
     }, factor, right, up);
 }
 
+/**
+ * The same for a body in space, "bulb" or "julia". "camera" holds the directions right, up, and to the camera, and "factor" says how much
+ * larger everything has become since the previous view.
+ */
+export function showBody(id, body, power, juliaX, juliaY, limit, knife, camera, pixelStep, factor) {
+    // If the body has only turned, the old picture stays where it is until the new one is there. Moving it would shift its outline.
+    fractals.get(id)?.show({ rule: { body }, power, juliaC: [juliaX, juliaY], limit, knife, camera, pixelStep, atLeast: -1 }, factor, 0, 0);
+}
+
 /** The orbit of the reference point for the next show(): floats x, y, x, y, ... */
 export function setOrbit(id, bytes) {
     fractals.get(id)?.setOrbit(new Float32Array(bytes.slice().buffer));
@@ -268,7 +405,7 @@ export function finished(id) {
     return fractals.get(id)?.finished() ?? Promise.resolve();
 }
 
-/** What the card has counted at some pixels, for tests: solution, steps, steps with decimals, solution, ... Pixels count from the upper left. */
+/** The two numbers that the card has written for each of some pixels, for tests. Pixels count from the upper left. */
 export function read(id, columns, rows) {
     return fractals.get(id)?.read(columns, rows) ?? [];
 }
@@ -315,7 +452,7 @@ class Fractal {
     // What lives on the graphics card. All of it is gone when the browser takes the card away.
     #programs = new Map(); // text of the shader -> { program, places }
     #textures = null;
-    #shown = null; // the picture that can be seen: { target, coarseness, columns, rows, atLeast, factor, right, up }
+    #shown = null; // the picture that can be seen: { target, isBody, coarseness, looks, columns, rows, atLeast, factor, right, up }
     #coming = null; // the picture that is being drawn, with "done": so many of its rows are ready
     #portion = FIRST_PORTION;
     #fence = null; // says when the card has begun and finished the last portion
@@ -326,6 +463,7 @@ class Fractal {
     #lastChange = 0;
     #sharpenAt = 0; // while the view moves, only coarse pictures are drawn
     #frame = 0;
+    #hasNews = false; // something has changed since the last frame
     #timer = 0;
     #waiting = []; // whoever waits for the finished picture
 
@@ -359,6 +497,7 @@ class Fractal {
             } else if (this.#resize()) {
                 cancelAnimationFrame(this.#frame);
                 this.#frame = 0;
+                this.#hasNews = true;
                 this.#makeFrame(performance.now()); // at once, or there would be a black flash
             }
         });
@@ -419,7 +558,7 @@ class Fractal {
     read(columns, rows) {
         const gl = this.#gl;
         const result = [];
-        if (!this.#shown || this.#shown.coarseness !== 1) {
+        if (!this.#isFinished(this.#shown)) {
             return result;
         }
 
@@ -431,8 +570,7 @@ class Fractal {
                 loaded = rows[i];
                 gl.readPixels(0, this.#height - 1 - loaded, this.#width, 1, gl.RGBA_INTEGER, gl.UNSIGNED_INT, numbers);
             }
-            const first = numbers[4 * column];
-            result.push(first >>> STEP_BITS, first & (1 << STEP_BITS) - 1, new Float32Array(numbers.buffer, 4 * (4 * column + 1), 1)[0]);
+            result.push(numbers[4 * column], numbers[4 * column + 1]);
         });
         return result;
     }
@@ -455,7 +593,8 @@ class Fractal {
 
     // ---------------------------------------------------------------- one frame
 
-    #request() {
+    #request(hasNews = true) {
+        this.#hasNews ||= hasNews;
         if (this.#frame === 0) {
             this.#frame = requestAnimationFrame(now => {
                 this.#frame = 0;
@@ -470,15 +609,23 @@ class Fractal {
             return;
         }
 
-        try {
-            this.#startWanted();
-            this.#paintPicture();
-            this.#lastPaint = now;
-        } catch (error) {
-            this.#giveUp(error);
+        if (this.#hasNews) {
+            this.#hasNews = false;
+            try {
+                this.#startWanted();
+                this.#paintPicture();
+                this.#lastPaint = now;
+            } catch (error) {
+                this.#giveUp(error);
+                return;
+            }
         }
         if (this.#gliding) {
             this.#request();
+        } else if (now < this.#sharpenAt) {
+            // C# may move the view in the next frame. If this one only asked for a frame then, it would come one too late, and only every second
+            // frame would show something new.
+            this.#request(false);
         }
     }
 
@@ -496,12 +643,12 @@ class Fractal {
         if (this.#isStale && !this.#fence) {
             const pixels = this.#width * this.#height;
             const coarseness = COARSENESS.find(value => pixels / (value * value) <= this.#portion) ?? COARSENESS.at(-1);
-            this.#isStale = !this.#start(coarseness);
+            this.#isStale = !this.#start(coarseness, 1);
         }
     }
 
     /** Begins a picture with its first portion. Returns false if the program for it is still being translated. */
-    #start(coarseness) {
+    #start(coarseness, looks) {
         const program = this.#program(countShader(this.#wanted.rule));
         if (!program) {
             this.#wait(10);
@@ -510,7 +657,9 @@ class Fractal {
 
         this.#coming = {
             target: this.#textures.targets.find(target => target !== this.#shown?.target),
+            isBody: Boolean(this.#wanted.rule.body),
             coarseness,
+            looks,
             columns: Math.ceil(this.#width / coarseness),
             rows: Math.ceil(this.#height / coarseness),
             done: 0,
@@ -523,10 +672,9 @@ class Fractal {
 
     #drawPortion() {
         const gl = this.#gl;
-        const { target, coarseness, columns, rows, done, atLeast, program: { program, places } } = this.#coming;
-        const suitable = Math.max(SMALLEST_HEIGHT, Math.floor(this.#portion / columns));
+        const { target, isBody, coarseness, looks, columns, rows, done, atLeast, program: { program, places } } = this.#coming;
+        const suitable = Math.max(SMALLEST_HEIGHT, Math.floor(this.#portion / (columns * looks)));
         const height = rows - done < 1.3 * suitable ? rows - done : suitable; // no tiny rest at the end
-        const { centre, pixelStep, limit, juliaC, solutions, fromReference } = this.#wanted;
 
         const begin = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
@@ -534,12 +682,33 @@ class Fractal {
         gl.enable(gl.SCISSOR_TEST);
         gl.scissor(0, done, columns, height);
         gl.useProgram(program);
-        gl.uniform2f(places.centre, ...centre);
         gl.uniform2f(places.halfSize, this.#width / 2, this.#height / 2);
-        gl.uniform1f(places.pixelStep, pixelStep);
+        gl.uniform1f(places.pixelStep, this.#wanted.pixelStep);
         gl.uniform1f(places.coarseness, coarseness);
-        gl.uniform1i(places.limit, limit);
-        gl.uniform2f(places.juliaC, ...juliaC);
+        gl.uniform1i(places.limit, this.#wanted.limit);
+        gl.uniform2f(places.juliaC, ...this.#wanted.juliaC);
+        if (isBody) {
+            this.#placeBody(places, looks);
+        } else {
+            this.#placePlane(places);
+        }
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.disable(gl.SCISSOR_TEST);
+
+        this.#coming.done += height;
+        if (this.#coming.done === rows) {
+            this.#shown = { target, isBody, coarseness, looks, columns, rows, atLeast, factor: 1, right: 0, up: 0 };
+            this.#coming = null;
+        }
+        this.#fence = { begin, end: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), start: performance.now(), pixels: columns * height * looks };
+        gl.flush();
+        this.#wait(1);
+    }
+
+    #placePlane(places) {
+        const gl = this.#gl;
+        const { centre, solutions, fromReference } = this.#wanted;
+        gl.uniform2f(places.centre, ...centre);
         if (solutions.length > 0) {
             gl.uniform2fv(places['solutions[0]'], solutions);
         }
@@ -548,17 +717,15 @@ class Fractal {
         gl.uniform2f(places.fromReference, ...fromReference);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, this.#textures.orbit);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        gl.disable(gl.SCISSOR_TEST);
+    }
 
-        this.#coming.done += height;
-        if (this.#coming.done === rows) {
-            this.#shown = { target, coarseness, columns, rows, atLeast, factor: 1, right: 0, up: 0 };
-            this.#coming = null;
-        }
-        this.#fence = { begin, end: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), start: performance.now(), pixels: columns * height };
-        gl.flush();
-        this.#wait(1);
+    #placeBody(places, looks) {
+        const gl = this.#gl;
+        const { camera, power, knife } = this.#wanted;
+        gl.uniformMatrix3fv(places.camera, false, camera);
+        gl.uniform1f(places.power, power);
+        gl.uniform1f(places.knife, knife);
+        gl.uniform1i(places.looks, looks);
     }
 
     #wait(time) {
@@ -607,19 +774,24 @@ class Fractal {
             if (!this.#coming || performance.now() - this.#lastPaint > GROWTH_PAUSE) {
                 this.#request();
             }
-        } else if (this.#shown && this.#shown.coarseness > 1) {
+        } else if (this.#shown && !this.#isFinished(this.#shown)) {
             const rest = this.#sharpenAt - performance.now();
             if (rest > 0) {
                 this.#wait(rest);
-            } else if (this.#start(1)) {
+            } else if (this.#start(1, this.#shown.isBody ? LOOKS : 1)) {
                 this.#request();
             }
         }
         this.#tellIfFinished();
     }
 
+    /** True for a picture that cannot become any better. */
+    #isFinished(picture) {
+        return picture?.coarseness === 1 && picture.looks === (picture.isBody ? LOOKS : 1);
+    }
+
     #tellIfFinished() {
-        if (this.#shown?.coarseness === 1 && !this.#isStale && !this.#coming && !this.#fence) {
+        if (this.#isFinished(this.#shown) && !this.#isStale && !this.#coming && !this.#fence) {
             this.#waiting.splice(0).forEach(({ resolve }) => resolve());
         }
     }
@@ -627,25 +799,26 @@ class Fractal {
     /** Numbers become colours: the last complete picture, and above it what is ready of the new one. */
     #paintPicture() {
         const gl = this.#gl;
-        const { program, places } = this.#program(COLOUR_SHADER, true);
-        const { rows: strips, density, shift, hasBands } = this.#colours;
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.viewport(0, 0, this.#width, this.#height);
-        gl.useProgram(program);
-        gl.uniform1i(places.counts, 0);
-        gl.uniform1i(places.palette, 1);
-        gl.uniform2f(places.halfSize, this.#width / 2, this.#height / 2);
-        gl.uniform1f(places.density, density);
-        gl.uniform1f(places.shift, shift);
-        gl.uniform1f(places.strips, strips);
-        gl.uniform1i(places.hasBands, hasBands);
-        gl.uniform3f(places.inside, 0, 0, 0);
-        gl.uniform3f(places.beyond, ...this.#boardColour());
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, this.#textures.palette);
         gl.activeTexture(gl.TEXTURE0);
 
-        const draw = ({ target, coarseness, columns, rows, atLeast, factor, right, up }) => {
+        const { rows: strips, density, shift, hasBands } = this.#colours;
+        const beyond = this.#boardColour();
+        const draw = ({ target, isBody, coarseness, columns, rows, atLeast, factor, right, up }) => {
+            const { program, places } = this.#program(colourShader(isBody), true);
+            gl.useProgram(program);
+            gl.uniform1i(places.counts, 0);
+            gl.uniform1i(places.palette, 1);
+            gl.uniform2f(places.halfSize, this.#width / 2, this.#height / 2);
+            gl.uniform1f(places.density, density);
+            gl.uniform1f(places.shift, shift);
+            gl.uniform1f(places.strips, strips);
+            gl.uniform1i(places.hasBands, hasBands);
+            gl.uniform3f(places.inside, 0, 0, 0);
+            gl.uniform3f(places.beyond, ...beyond);
             gl.bindTexture(gl.TEXTURE_2D, target.texture);
             gl.uniform3f(places.place, right, up, factor);
             gl.uniform1f(places.coarseness, coarseness);
@@ -656,7 +829,7 @@ class Fractal {
         if (this.#shown) {
             draw(this.#shown);
         } else {
-            gl.clearColor(...this.#boardColour(), 1);
+            gl.clearColor(...beyond, 1);
             gl.clear(gl.COLOR_BUFFER_BIT);
         }
         if (this.#coming?.done > 0) {
@@ -683,7 +856,7 @@ class Fractal {
         this.#loadPalette();
         this.#makeTargets();
         this.#portion = FIRST_PORTION;
-        this.#program(COLOUR_SHADER); // begins to translate it
+        this.#program(colourShader(false)); // begins to translate it
     }
 
     #forgetCard() {

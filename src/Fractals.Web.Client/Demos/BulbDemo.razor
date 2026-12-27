@@ -1,0 +1,113 @@
+@* "The Mandelbulb": turn it, zoom, fly around it, change the power and the number of steps, and cut it open. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="bulb" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: the Mandelbulb", "Experiment: Die Mandelbulb")">
+    <FractalFrame Lang="Lang" Rule="Rule" Colouring="Bodies.BulbColours" Ready="BeginAsync" Changed="Follow" Broken="() => _isBroken = true"
+                  Description="@Lang.Pick("A round body in space, covered with bumps that are covered with smaller bumps.", "Ein runder Körper im Raum, übersät mit Knollen, die mit kleineren Knollen übersät sind.")" />
+
+    <div class="presets">
+        <button type="button" @onclick="FlyAround">@Lang.Pick("Fly around it", "Drumherum fliegen")</button>
+        <button type="button" class="quiet" @onclick="LookFromAbove">@Lang.Pick("From above", "Von oben")</button>
+    </div>
+
+    <div class="controls">
+        <Slider Lang="Lang" Label="@Lang.Pick("Power", "Potenz")" Min="2" Max="10" @bind-Value="_power" Disabled="@(!_isReady)" />
+        <Slider Lang="Lang" Label="@Lang.Pick("Steps", "Schritte")" Min="2" Max="20" @bind-Value="_steps" Colour="Colour.Arrow2" Disabled="@(!_isReady)" />
+        <Slider Lang="Lang" Label="@Lang.Pick("Knife", "Messer")" Min="Bodies.Lowest" Max="Bodies.Highest" Step="0.05" Text="@Bodies.Height(Lang, _knife)"
+                Value="_knife" ValueChanged="knife => _knife = Bodies.Snapped(knife)" Colour="Colour.Arrow3" Disabled="@(!_isReady)" />
+    </div>
+
+    <p class="reading" role="status" style="--lines-narrow: 4">
+        @if (_isBroken)
+        {
+            @JuliaDemo.NoCard(Lang)
+        }
+        else
+        {
+            <DemoLoading Lang="Lang" IsReady="_isReady">@Bodies.Bulb(Lang, (int)_power, (int)_steps, _knife)</DemoLoading>
+        }
+    </p>
+</fieldset>
+
+@code {
+    private const double SecondsAround = 14;
+    private const double SecondsUp = 1.6;
+
+    private double _power = 8;
+    private double _steps = 8;
+    private double _knife = Bodies.Highest;
+    private bool _isReady;
+    private bool _isBroken;
+    private bool _isGone;
+    private bool _isOurMove; // the camera moves because of a button, not because of the visitor's hand
+    private FractalView? _view;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private BodyRule Rule => new(new Mandelbulb((int)_power), (int)_steps, Bodies.Cut(_knife));
+
+    private async Task BeginAsync(FractalView view)
+    {
+        Motion motion = await Motion.CreateAsync(Navigation);
+        if (!_isGone)
+        {
+            (_view, _motion, _isReady) = (view, motion, true);
+        }
+    }
+
+    // Once around. Whoever does not want movements sees the next side at once.
+    private void FlyAround()
+    {
+        if (_view?.View is not { } start)
+        {
+            return;
+        }
+
+        bool isMoving = false;
+        _motion?.Run(SecondsAround, share =>
+        {
+            Look(start with { X = start.X + (isMoving || share < 1 ? Math.Tau * share : Math.Tau / 4) });
+            isMoving = true;
+        });
+    }
+
+    private void LookFromAbove()
+    {
+        if (_view?.View is not { } start || _motion is null)
+        {
+            return;
+        }
+
+        // Wide enough for the needle of the Mandelbrot set, which ends at −2.
+        double width = Math.Max(_view.Home.Width, 4.2);
+        Flight flight = new(start, BodyRule.From(start with { Width = width }, BodyRule.Top));
+        _motion.Run(SecondsUp, share => Look(flight.On(share)));
+    }
+
+    private void Look(View view)
+    {
+        _isOurMove = true;
+        _view?.LookAt(view);
+        _isOurMove = false;
+        StateHasChanged();
+    }
+
+    private void Follow()
+    {
+        if (!_isOurMove)
+        {
+            _motion?.Stop();
+        }
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+    }
+}
