@@ -1,0 +1,124 @@
+@* "Two neighbours": two points begin a thousandth apart and jump by the same rule. Soon they are anywhere, and still they paint one picture. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="twins" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: two neighbours", "Experiment: Zwei Nachbarn")">
+    <div id="@PlaneId" class="plane" style="--shape: 1.82"></div>
+
+    <dl class="stations">
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Jumps", "Sprünge")</dt><dd>@Lang.Count(_jumps)</dd></div>
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Distance", "Abstand")</dt><dd>@Lang.Rough(_twins.Distance(_jumps))</dd></div>
+    </dl>
+
+    <div class="presets">
+        <button type="button" disabled="@(_jumps == Twins.Most)" @onclick="JumpOnce">@Lang.Pick("One jump", "Ein Sprung")</button>
+        <button type="button" class="quiet" disabled="@(_jumps == Twins.Most)" @onclick="GoOn">@Lang.Pick("Keep going", "Immer weiter")</button>
+        <button type="button" class="quiet" disabled="@(_jumps == 0)" @onclick="Restart">@Lang.Pick("Back to the start", "Zum Anfang")</button>
+    </div>
+
+    <p class="reading" role="status" style="--lines-narrow: 4">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@_twins.Sentence(Lang, _jumps)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "twins-plane";
+    private const double Seconds = 9;
+
+    // Later on, a line would only be one more between thousands of dots.
+    private const int MostWithLines = 60;
+
+    private Twins _twins = new(new Complex(0.5, 0.6));
+    private int _jumps;
+    private bool _isReady;
+    private bool _isGone;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        Motion motion = await Motion.CreateAsync(Navigation);
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Twins.Frame, Lang.Pick(
+            "A yellow and a blue point that jump around. After many jumps, their dots make a picture of two rings that hold each other.",
+            "Ein gelber und ein blauer Punkt, die umherspringen. Nach vielen Sprüngen ergeben ihre Tupfer ein Bild aus zwei Ringen, die ineinandergreifen."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        (_plane, _motion) = (plane, motion);
+        Draw();
+        plane.AddHandle("Start", _twins.First(0), Colour.Chalk, Twins.TrackOfTheStart, place =>
+        {
+            _twins = new Twins(place);
+            Draw();
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void JumpOnce()
+    {
+        _motion?.Stop();
+        _jumps++;
+        Draw();
+    }
+
+    // The first jumps one by one, and then more and more at once.
+    private void GoOn()
+    {
+        int from = _jumps;
+        _motion?.Run(Seconds, share =>
+        {
+            _jumps = from + (int)Math.Round((Twins.Most - from) * Math.Pow(share, 4));
+            Draw();
+            StateHasChanged();
+        });
+    }
+
+    private void Restart()
+    {
+        _motion?.Stop();
+        _jumps = 0;
+        Draw();
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawDots("dots", _twins.PlacesUntil(_jumps), _twins.KindsUntil(_jumps), _jumps < 2000 ? 2 : 1.25, Colour.Arrow1, Colour.Arrow2);
+        Draw("first", _twins.First, Colour.Arrow1);
+        Draw("second", _twins.Second, Colour.Arrow2);
+        _plane.DrawLabel("start", _twins.First(0), "Start", Colour.Chalk);
+    }
+
+    // While they can be told apart: all places as large dots, and the last jump as a line. Later only where the point is now.
+    private void Draw(string name, Func<int, Complex> place, Colour colour)
+    {
+        bool isEarly = _jumps <= MostWithLines;
+        _plane?.DrawPath($"{name} dots", isEarly ? [.. Enumerable.Range(0, _jumps + 1).Select(place)] : [place(_jumps)], colour, PathStyle.Dots);
+        _plane?.DrawPath($"{name} jump", isEarly && _jumps > 0 ? [place(_jumps - 1), place(_jumps)] : [], colour);
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

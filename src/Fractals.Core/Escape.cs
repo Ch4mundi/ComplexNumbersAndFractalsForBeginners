@@ -81,8 +81,8 @@ public static class Escape
         return (steps, x, y);
     }
 
-    // The two largest areas of the Mandelbrot set. Every point in them would need all steps up to the limit.
-    private static bool IsInHeartOrCircle(double x, double y)
+    /// <summary>True in the two largest areas of the Mandelbrot set. Every c in them would need all steps up to the limit.</summary>
+    internal static bool IsInHeartOrCircle(double x, double y)
     {
         double fromTip = x - 0.25;
         double q = fromTip * fromTip + y * y;

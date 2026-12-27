@@ -193,6 +193,16 @@ public static class Glossary
             WordDe: "Newton-Verfahren",
             TextEn: "A rule that turns a guess for the solution of an equation into a better one. Repeated again and again, it leads from most starts to a solution.",
             TextDe: "Eine Regel, die aus einer Schätzung für die Lösung einer Gleichung eine bessere macht. Immer wieder angewendet, führt sie von den meisten Starts zu einer Lösung."),
+        new("clouds", "attractor",
+            WordEn: "attractor",
+            WordDe: "Attraktor",
+            TextEn: "The places to which a rule leads almost every start in the long run. It can be a single point, a loop, or a whole cloud of points.",
+            TextDe: "Die Orte, zu denen eine Regel auf Dauer fast jeden Start führt. Das kann ein einzelner Punkt sein, eine Schleife oder eine ganze Punktwolke."),
+        new("clouds", "buddhabrot",
+            WordEn: "Buddhabrot",
+            WordDe: "Buddhabrot",
+            TextEn: "A picture of all fleeing paths that belong to the Mandelbrot set. The more often they come by a place, the brighter it is there.",
+            TextDe: "Ein Bild aller fliehenden Wege, die zur Mandelbrot-Menge gehören. Je öfter sie irgendwo vorbeikommen, desto heller ist es dort."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

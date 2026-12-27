@@ -1,0 +1,137 @@
+@* "One point, a whole picture": the hits of a single point that jumps a hundred million times, with four settings to change. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="cloud" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: one point, a whole picture", "Experiment: Ein Punkt, ein ganzes Bild")">
+    <CloudFrame Lang="Lang" Ready="BeginAsync" Resized="Begin"
+                Description="@Lang.Pick("The places where a point lands when it jumps again and again by the same rule. The more often it lands somewhere, the brighter it is there.", "Die Stellen, an denen ein Punkt landet, der nach derselben Regel immer weiter springt. Je öfter er irgendwo landet, desto heller ist es dort.")">
+        <div id="@PlaneId" class="plane above"></div>
+    </CloudFrame>
+
+    <div class="presets" role="group" aria-label="@Lang.Pick("Examples", "Beispiele")">
+        @foreach (Clouds.Example example in Clouds.Examples)
+        {
+            bool isShown = example.Attractor == _attractor;
+            <button type="button" class="@(isShown ? "" : "quiet")" aria-pressed="@(isShown ? "true" : "false")" @onclick="() => Choose(example)">@Lang.Pick(example.NameEn, example.NameDe)</button>
+        }
+    </div>
+
+    <div class="controls settings">
+        <Slider Lang="Lang" Label="a" Min="-Clouds.Largest" Max="Clouds.Largest" Step="0.01" Format="0.00" Value="_attractor.A" ValueChanged="a => Take(_attractor with { A = a })" />
+        <Slider Lang="Lang" Label="b" Min="-Clouds.Largest" Max="Clouds.Largest" Step="0.01" Format="0.00" Value="_attractor.B" ValueChanged="b => Take(_attractor with { B = b })" />
+        <Slider Lang="Lang" Label="c" Min="-Clouds.Largest" Max="Clouds.Largest" Step="0.01" Format="0.00" Value="_attractor.C" ValueChanged="c => Take(_attractor with { C = c })" />
+        <Slider Lang="Lang" Label="d" Min="-Clouds.Largest" Max="Clouds.Largest" Step="0.01" Format="0.00" Value="_attractor.D" ValueChanged="d => Take(_attractor with { D = d })" />
+    </div>
+
+    <fieldset class="choice">
+        <legend>@Lang.Pick("Brightness", "Helligkeit")</legend>
+        <label><input type="radio" name="cloud-tone" checked="@(_tone == Tone.Veils)" @onchange="() => Take(Tone.Veils)" />@Lang.Pick("The more hits, the brighter", "Je mehr Treffer, desto heller")</label>
+        <label><input type="radio" name="cloud-tone" checked="@(_tone == Tone.HitOrNot)" @onchange="() => Take(Tone.HitOrNot)" />@Lang.Pick("Only hit or not", "Nur getroffen oder nicht")</label>
+    </fieldset>
+
+    <dl class="stations">
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Jumps", "Sprünge")</dt><dd>@Lang.Large(_jumps)</dd></div>
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Rule by", "Regel von")</dt><dd>@Clouds.Author(_attractor.Rule)</dd></div>
+    </dl>
+
+    <p class="reading" role="status" aria-busy="@(_view?.IsGrowing == true ? "true" : "false")">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@Clouds.Sentence(Lang, _loop?.Length, _view?.IsGrowing != false)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "cloud-plane";
+
+    private Attractor _attractor = Clouds.Examples[0].Attractor;
+    private Palette _shades = Clouds.Examples[0].Shades;
+    private Tone _tone = Tone.Veils;
+    private Complex[]? _loop;
+    private Complex _place;
+    private int _jumps;
+    private HitMap? _map;
+    private bool _isReady;
+    private bool _isGone;
+    private CloudView? _view;
+    private Plane? _plane;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private async Task BeginAsync(CloudView view)
+    {
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Clouds.Frame(_attractor), Lang.Pick(
+            "If the point ends in a loop, its stops are marked here.", "Endet der Punkt in einer Schleife, sind hier ihre Stopps markiert."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        (_view, _plane, _isReady) = (view, plane, true);
+        Begin();
+    }
+
+    private void Choose(Clouds.Example example)
+    {
+        _shades = example.Shades;
+        Take(example.Attractor);
+    }
+
+    private void Take(Attractor attractor)
+    {
+        _attractor = attractor;
+        Begin();
+    }
+
+    private void Take(Tone tone)
+    {
+        _tone = tone;
+        _view?.Develop();
+    }
+
+    private void Begin()
+    {
+        if (_view is null || _plane is null)
+        {
+            return;
+        }
+
+        Area frame = Clouds.Frame(_attractor);
+        View view = Clouds.ViewOf(frame, _view.Size);
+        if (_map?.View == view && _map.Size == _view.Size)
+        {
+            _map.Clear();
+        }
+        else
+        {
+            _map = new HitMap(view, _view.Size);
+        }
+
+        (_place, _jumps) = (_attractor.Arrive(Clouds.Start), 0);
+        _loop = _attractor.Loop(Clouds.Start);
+        _plane.Show(frame);
+        _plane.DrawPath("loop", _loop ?? [], Colour.Chalk, PathStyle.Dots, thickness: 1.5);
+        _view.Grow(JumpOn, Develop);
+    }
+
+    private bool JumpOn()
+    {
+        _place = _attractor.Jump(_place, Clouds.JumpsAtOnce, _map!);
+        _jumps += Clouds.JumpsAtOnce;
+        return _jumps < (_loop is null ? Clouds.Most : Clouds.MostInALoop);
+    }
+
+    private void Develop(int[] pixels)
+    {
+        Exposure.Develop(_map!, _shades, _tone, pixels);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _plane?.Dispose();
+    }
+}

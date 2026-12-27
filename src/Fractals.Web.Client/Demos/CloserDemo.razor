@@ -1,0 +1,150 @@
+@* "Closer and closer": a cloud that is a fractal. Each enlargement begins from nothing and shows that the lines consist of lines. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="closer" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: closer and closer", "Experiment: Immer näher heran")">
+    <CloudFrame Lang="Lang" Ready="BeginAsync" Resized="Restart"
+                Description="@Lang.Pick("A cloud of points like a ribbon with many loops. Enlarged, each of its lines turns out to be a bundle of finer lines.", "Eine Punktwolke wie ein Band mit vielen Schlingen. Vergrößert zeigt sich jede ihrer Linien als ein Bündel feinerer Linien.")">
+        <div id="@PlaneId" class="plane above"></div>
+    </CloudFrame>
+
+    <dl class="stations">
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Jumps", "Sprünge")</dt><dd>@Lang.Large(_jumps)</dd></div>
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("In the picture", "Im Bild")</dt><dd>@Lang.Large(_map?.Hits ?? 0)</dd></div>
+    </dl>
+
+    <div class="presets">
+        <button type="button" disabled="@(_level == Closer.Deepest)" @onclick="LookCloser">@Lang.Pick("Look closer", "Näher heran")</button>
+        <button type="button" class="quiet" disabled="@(_level == 0)" @onclick="GoBack">@Lang.Pick("Whole picture", "Ganzes Bild")</button>
+    </div>
+
+    <p class="reading" role="status" style="--lines-narrow: 4">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@Closer.Sentence(Lang, _level, _jumps, _map?.Hits ?? 0)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "closer-plane";
+
+    private View _view = Closer.Whole(new PictureSize(5, 3));
+    private Complex _ring = Closer.Place;
+    private Complex _place;
+    private int _level;
+    private int _jumps;
+    private HitMap? _map;
+    private bool _isReady;
+    private bool _isGone;
+    private CloudView? _cloud;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private async Task BeginAsync(CloudView cloud)
+    {
+        Motion motion = await Motion.CreateAsync(Navigation);
+        _view = Closer.Whole(cloud.Size);
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, AreaOf(_view, cloud.Size), Lang.Pick(
+            "A ring on the picture. It marks the place that is enlarged.", "Ein Ring auf dem Bild. Er markiert die Stelle, die vergrößert wird."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        (_cloud, _plane, _motion, _isReady) = (cloud, plane, motion, true);
+        plane.AddHandle(Lang.Pick("Place", "Stelle"), _ring, Colour.Chalk, Track.InPicture(() => _view.Width), place => _ring = place);
+        Begin();
+    }
+
+    // The picture has another size, for example because a phone has been turned.
+    private void Restart()
+    {
+        if (_cloud is null)
+        {
+            return;
+        }
+
+        _motion?.Finish();
+        View whole = Closer.Whole(_cloud.Size);
+        _view = _level == 0 ? whole : _view with { Width = whole.Width / Math.Pow(Closer.Factor, _level) };
+        Begin();
+    }
+
+    private void LookCloser()
+    {
+        _motion?.Finish();
+        _level++;
+        FlyTo(Closer.Around(_ring, _view));
+    }
+
+    private void GoBack()
+    {
+        _motion?.Finish();
+        _level = 0;
+        FlyTo(Closer.Whole(_cloud!.Size));
+    }
+
+    // The old picture is enlarged while the hits for the new one are counted already. It does not begin with a few dots then.
+    private void FlyTo(View view)
+    {
+        CloudView cloud = _cloud!;
+        View from = _view;
+        Flight flight = new(from, view);
+        _view = view;
+        Begin();
+        cloud.Hold();
+        _motion!.Run(flight.Seconds, share =>
+        {
+            View now = flight.On(share);
+            _plane?.Show(AreaOf(now, cloud.Size));
+            if (share < 1)
+            {
+                (double factor, double right, double up) = from.Within(now, cloud.Size);
+                cloud.PlaceOld(factor, right, up);
+            }
+            else
+            {
+                cloud.Release();
+            }
+        });
+    }
+
+    private void Begin()
+    {
+        _map = new HitMap(_view, _cloud!.Size);
+        (_place, _jumps) = (Closer.Ribbon.Arrive(Clouds.Start), 0);
+        _plane!.Show(AreaOf(_view, _cloud.Size));
+        _cloud.Grow(JumpOn, Develop);
+    }
+
+    private bool JumpOn()
+    {
+        _place = Closer.Ribbon.Jump(_place, Clouds.JumpsAtOnce, _map!);
+        _jumps += Clouds.JumpsAtOnce;
+        return _jumps < Closer.Most(_level);
+    }
+
+    private void Develop(int[] pixels)
+    {
+        Exposure.Develop(_map!, Palette.ForClouds[3], Tone.Veils, pixels);
+        StateHasChanged();
+    }
+
+    // Exactly what the picture shows, so that the ring lies on it at the right place.
+    private static Area AreaOf(View view, PictureSize size)
+    {
+        double right = view.Width / 2, up = right * size.Height / size.Width;
+        return new Area(view.X.High - right, view.Y.High - up, view.X.High + right, view.Y.High + up);
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

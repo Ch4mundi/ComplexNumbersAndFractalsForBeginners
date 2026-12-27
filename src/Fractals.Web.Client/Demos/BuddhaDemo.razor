@@ -1,0 +1,193 @@
+@* "All paths at once": c is drawn by lot, and the stops of all fleeing paths together are the Buddhabrot. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="buddha" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: all paths at once", "Experiment: Alle Wege auf einmal")">
+    <div class="pair both">
+        <MapPicture Map="MapPicture.Whole" PlaneId="@MapId" />
+        <div class="box">
+            <div class="@(_isTurned ? "turned" : "")" style="--shape: 1">
+                <CloudFrame Lang="Lang" Ready="BeginAsync" Resized="Begin"
+                            Description="@Lang.Pick("The stops of all fleeing paths together. Turned, they look like a figure sitting cross-legged.", "Die Stopps aller fliehenden Wege zusammen. Gedreht sehen sie aus wie eine Gestalt im Schneidersitz.")">
+                    <div id="@PlaneId" class="plane above"></div>
+                </CloudFrame>
+            </div>
+        </div>
+    </div>
+
+    <div class="presets">
+        <button type="button" @onclick="DrawOne">@Lang.Pick("Random c", "Ein c auslosen")</button>
+        <button type="button" class="quiet" disabled="@(_isGrowing is not null)" @onclick="GoOn">@Lang.Pick("Keep going", "Immer weiter")</button>
+        <button type="button" class="@(_isTurned ? "" : "quiet")" aria-pressed="@(_isTurned ? "true" : "false")" @onclick="() => _isTurned = !_isTurned">@Lang.Pick("Turn", "Drehen")</button>
+        <button type="button" class="quiet" disabled="@(_buddhabrot?.Drawn is null or 0)" @onclick="Restart">@Lang.Pick("Back to the start", "Zum Anfang")</button>
+    </div>
+
+    <fieldset class="choice">
+        <legend>@Lang.Pick("Longest path that counts", "Längster Weg, der zählt")</legend>
+        @for (int i = 0; i <= Buddha.InColours; i++)
+        {
+            int choice = i;
+            <label><input type="radio" name="buddha-limit" checked="@(_choice == choice)" @onchange="() => Choose(choice)" />@(choice == Buddha.InColours
+                ? Lang.Pick("all three in colours", "alle drei in Farbe") : Lang.Pick($"{Lang.Count(Buddha.LimitOf(choice))} steps", $"{Lang.Count(Buddha.LimitOf(choice))} Schritte"))</label>
+        }
+    </fieldset>
+
+    <dl class="stations">
+        <div style="--station: var(--arrow-1)"><dt>c</dt><dd>@(_path is null ? "–" : PlaneNumber.Write(Lang, _path.C, 3))</dd></div>
+        <div style="--station: var(--chalk)"><dt>@Lang.Pick("Tried so far", "Bisher ausgelost")</dt><dd>@Buddha.Number(Lang, _buddhabrot?.Drawn ?? 0)</dd></div>
+    </dl>
+
+    <p class="reading" role="status" style="--lines-narrow: 3" aria-busy="@(_isGrowing == true ? "true" : "false")">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@Buddha.Sentence(Lang, _path, _choice, _isGrowing)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string MapId = "buddha-map-plane";
+    private const string PlaneId = "buddha-plane";
+
+    private readonly Random _random = new();
+    private readonly List<BuddhaPath> _paths = [];
+    private Buddhabrot? _buddhabrot;
+    private BuddhaPath? _path;
+    private int _choice = 2;
+    private bool? _isGrowing;
+    private bool _isTurned;
+    private bool _isReady;
+    private bool _isGone;
+    private CloudView? _cloud;
+    private Plane? _map;
+    private Plane? _plane;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private async Task BeginAsync(CloudView cloud)
+    {
+        Plane map = await Plane.CreateAsync(Navigation, MapId, new PlaneOptions(Lang, MapPicture.Whole.Area, Lang.Pick(
+            "The Mandelbrot set, and on it the path from 0 for the number c that was drawn last.",
+            "Die Mandelbrot-Menge und darauf der Weg ab 0 für das c, das zuletzt ausgelost wurde."), Grid.None));
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Buddha.Frame, Lang.Pick(
+            "The stops of the paths that were drawn one by one.", "Die Stopps der Wege, die einzeln ausgelost wurden."), Grid.None));
+        if (_isGone)
+        {
+            map.Dispose(); // the visitor has left the page while it was loading
+            plane.Dispose();
+            return;
+        }
+
+        (_cloud, _map, _plane, _isReady) = (cloud, map, plane, true);
+        Begin();
+    }
+
+    // From the beginning, or because the picture has another size.
+    private void Begin()
+    {
+        if (_cloud is null)
+        {
+            return;
+        }
+
+        _buddhabrot = new Buddhabrot(Clouds.ViewOf(Buddha.Frame, _cloud.Size), _cloud.Size, _random);
+        _paths.ForEach(path => _buddhabrot.Add(path.C));
+        if (_isGrowing is null)
+        {
+            _cloud.Show(Develop);
+        }
+        else
+        {
+            GoOn();
+        }
+
+        DrawPaths();
+    }
+
+    private void DrawOne()
+    {
+        // While the picture grows, only the stops of the last path are marked. There are far too many others.
+        if (_isGrowing is not null)
+        {
+            _paths.Clear();
+        }
+
+        _path = _buddhabrot!.Add(Buddha.Lot(_random));
+        _paths.Add(_path);
+        if (_isGrowing is null)
+        {
+            _cloud!.Develop();
+        }
+
+        DrawPaths();
+    }
+
+    private void GoOn()
+    {
+        (_isGrowing, _path) = (true, null);
+        _paths.Clear();
+        DrawPaths();
+        _cloud!.Grow(
+            () =>
+            {
+                _buddhabrot!.Draw(Buddha.LotsAtOnce);
+                bool goesOn = _buddhabrot.Drawn < Buddha.Most;
+                _isGrowing = goesOn;
+                return goesOn;
+            },
+            Develop);
+    }
+
+    private void Restart()
+    {
+        _cloud!.Stop();
+        (_isGrowing, _path) = (null, null);
+        _paths.Clear();
+        Begin();
+    }
+
+    private void Choose(int choice)
+    {
+        _choice = choice;
+        _cloud?.Develop();
+        DrawPaths();
+    }
+
+    private void DrawPaths()
+    {
+        Complex[] stops = [.. _paths.Where(path => Buddha.Counts(path, _choice)).SelectMany(path => path.Stops)];
+        _plane?.DrawDots("stops", stops, new byte[stops.Length], 4, Colour.Arrow1);
+        if (_path is null)
+        {
+            _map?.Remove("path");
+            _map?.Remove("c");
+            return;
+        }
+
+        Complex[] way = [0, .. _path.Stops];
+        _map?.DrawPath("path", way, Buddha.Counts(_path, _choice) ? Colour.Arrow1 : Colour.ChalkSoft, PathStyle.LineAndDots, thickness: way.Length > 100 ? 1 : 1.5);
+        _map?.DrawLabel("c", _path.C, "c", Colour.Chalk);
+    }
+
+    private void Develop(int[] pixels)
+    {
+        IReadOnlyList<HitMap> maps = _buddhabrot!.Maps;
+        if (_choice == Buddha.InColours)
+        {
+            Exposure.DevelopThree(red: maps[2], green: maps[1], blue: maps[0], Tone.Glow, pixels);
+        }
+        else
+        {
+            Exposure.Develop(maps[_choice], Palette.ForClouds[0], Tone.Glow, pixels);
+        }
+
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _map?.Dispose();
+        _plane?.Dispose();
+    }
+}

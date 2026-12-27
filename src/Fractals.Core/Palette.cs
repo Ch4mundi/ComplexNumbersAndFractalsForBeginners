@@ -46,6 +46,19 @@ public sealed class Palette
         new("solution-3", (0, "#ffbad1"), (0.18, "#f2709c"), (0.45, "#96305a"), (0.75, "#220a14"), (0.96, "#220a14")),
     ];
 
+    /// <summary>For pictures that count hits: black where nothing is hit, and the brighter, the more hits there are.</summary>
+    public static IReadOnlyList<Palette> ForClouds { get; } =
+    [
+        new("cloud-1", (0, "#000000"), (0.08, "#1d0f08"), (0.4, "#8f4310"), (0.68, "#f3a01f"), (Brightest, "#fff6dc")),
+        new("cloud-2", (0, "#000000"), (0.08, "#081426"), (0.4, "#1c5095"), (0.68, "#58a9f8"), (Brightest, "#f0f8ff")),
+        new("cloud-3", (0, "#000000"), (0.08, "#210a17"), (0.4, "#8a2a5b"), (0.68, "#f2709c"), (Brightest, "#fff0f4")),
+        new("cloud-4", (0, "#000000"), (0.08, "#061a1b"), (0.4, "#0d6a6c"), (0.68, "#57cbb0"), (Brightest, "#f4fbe9")),
+        new("cloud-5", (0, "#000000"), (0.08, "#15171b"), (Brightest, "#f7f7f3")),
+    ];
+
+    /// <summary>The place of the brightest colour in the palettes for clouds. Beyond it, they would begin again with black.</summary>
+    public const double Brightest = 0.95;
+
     /// <summary>The place of the darkest colour in the palettes for solutions. Beyond it, they would begin again with the brightest one.</summary>
     public const double Darkest = 0.95;
 

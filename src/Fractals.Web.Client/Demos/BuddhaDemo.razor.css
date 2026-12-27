@@ -1,0 +1,30 @@
+/* The map is wider than high, and the picture of all stops is a square, because it can be turned. Side by side, both are equally high. */
+.both {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.box {
+    overflow: clip; /* while the square turns, its corners stick out */
+    background: #000;
+}
+
+.box > div {
+    transition: rotate 1s ease-in-out;
+}
+
+/* A quarter turn with the clock, as times -i does it. */
+.turned {
+    rotate: 90deg;
+}
+
+@media (max-width: 45rem) {
+    .both {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .box > div {
+        transition: none;
+    }
+}

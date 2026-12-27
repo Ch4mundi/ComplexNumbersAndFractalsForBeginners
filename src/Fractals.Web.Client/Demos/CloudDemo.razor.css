@@ -1,0 +1,5 @@
+/* Two by two also on a phone. Below each other, the last one would be so far down that nobody could see the picture while dragging it. */
+.settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(var(--space-m), 5vw, var(--space-xl));
+}

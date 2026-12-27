@@ -1,0 +1,485 @@
+@page "/{LangCode:regex(^(en|de)$)}/clouds"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Clouds of points", "Punktwolken")"
+          Description="@Lang.Pick(
+              "How a single point paints a whole picture, why nobody can foresee its jumps and everybody still gets the same picture, and what the paths of the Mandelbrot set look like all at once. With four experiments.",
+              "Wie ein einziger Punkt ein ganzes Bild malt, warum niemand seine Sprünge vorhersehen kann und trotzdem alle dasselbe Bild bekommen und wie die Wege der Mandelbrot-Menge alle auf einmal aussehen. Mit vier Experimenten.")" />
+
+<h1>@Lang.Pick("Clouds of points", "Punktwolken")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Take a photo of a busy road at night and leave the shutter open for ten minutes. You cannot make out a single car in it, because none of
+            them stood still. But the lights have drawn glowing lines. You see where everybody drives, and where many drive, it is brighter.
+        </p>
+        <p>
+            In this chapter, a point jumps around, and its picture is taken in the same way. Until now, every pixel asked what becomes of its own
+            path. Now a single point paints the whole picture. At the end, the paths of the Mandelbrot set get such a photo, too, and a figure
+            appears that nobody has put there.
+        </p>
+    </En>
+    <De>
+        <p>
+            Fotografier nachts eine belebte Straße und lass den Verschluss zehn Minuten offen. Ein einzelnes Auto kannst du auf dem Bild nicht
+            erkennen, denn keines stand still. Aber die Lichter haben leuchtende Linien gezogen. Du siehst, wo alle fahren, und wo viele fahren, ist
+            es heller.
+        </p>
+        <p>
+            In diesem Kapitel springt ein Punkt umher, und er wird genauso fotografiert. Bisher fragte jedes Pixel, was aus seinem eigenen Weg wird.
+            Jetzt malt ein einziger Punkt das ganze Bild. Am Ende bekommen auch die Wege der Mandelbrot-Menge so ein Foto, und darauf erscheint eine
+            Gestalt, die niemand hineingemalt hat.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Two neighbours", "Zwei Nachbarn")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In chapter 4, a point jumped by lot. This time, nothing is left to chance. The place of the point sets the directions of four arrows,
+            and these arrows say where it lands next. The exact rule is at the end of the chapter.
+        </p>
+        <p>
+            In the experiment, a yellow and a blue point follow the same rule. At the start, they are only a thousandth apart, so you see a single
+            dot.
+        </p>
+    </En>
+    <De>
+        <p>
+            In Kapitel 4 sprang ein Punkt nach Losen. Diesmal bleibt nichts dem Zufall überlassen. Der Ort des Punkts gibt vier Pfeilen ihre
+            Richtung, und diese Pfeile sagen, wo er als Nächstes landet. Die genaue Regel steht am Ende des Kapitels.
+        </p>
+        <p>
+            Im Experiment folgen ein gelber und ein blauer Punkt derselben Regel. Am Start liegen sie nur ein Tausendstel auseinander, deshalb
+            siehst du einen einzigen Tupfer.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><TwinsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “One jump” ten times.</strong> From which jump on do you see two dots instead of one?</li>
+            <li><strong>Press “Keep going”.</strong> Does each point paint a picture of its own?</li>
+            <li><strong>Now drag the start to another place.</strong> What changes, and what stays?</li>
+        </En>
+        <De>
+            <li><strong>Drück zehnmal auf „Ein Sprung“.</strong> Ab welchem Sprung siehst du zwei Tupfer statt einem?</li>
+            <li><strong>Drück auf „Immer weiter“.</strong> Malt jeder Punkt sein eigenes Bild?</li>
+            <li><strong>Zieh jetzt den Start an einen anderen Ort.</strong> Was ändert sich, und was bleibt?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The first jumps look like those of a single point. But the tiny difference grows. After seven jumps, the two are already half a unit
+            apart, and after ten, nobody would think that they were neighbours. That is chaos, as in chapter 5: the rule is strict, and still nobody
+            can say for long where the point will be.
+        </p>
+        <p>
+            And yet both paint the same picture. You cannot foresee for long where the point will land, but you can foresee how often it comes by
+            somewhere. Almost every start leads to this picture, as if it attracted the points. That is why it is called an <dfn id="attractor">attractor</dfn>.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die ersten Sprünge sehen aus wie die eines einzigen Punkts. Aber der winzige Unterschied wächst. Nach sieben Sprüngen liegen die beiden
+            schon eine halbe Einheit auseinander, und nach zehn würde niemand mehr denken, dass sie einmal Nachbarn waren. Das ist Chaos wie in
+            Kapitel 5: Die Regel ist streng, und trotzdem kann niemand lange vorhersagen, wo der Punkt sein wird.
+        </p>
+        <p>
+            Und doch malen beide dasselbe Bild. Wo der Punkt landet, lässt sich nicht lange vorhersehen, wohl aber, wie oft er irgendwo vorbeikommt.
+            Fast jeder Start führt zu diesem Bild, als würde es die Punkte anziehen. Deshalb heißt es <dfn id="attractor">Attraktor</dfn>, vom
+            lateinischen Wort für „anziehen“.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("One point, a whole picture", "Ein Punkt, ein ganzes Bild")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            After 20,000 jumps, you can guess what the picture will be. But after millions of jumps, dots would cover almost everything, and all the
+            fine lines would be gone. So the next experiment does what the photo does: for every pixel, it counts how often the point has landed
+            there. The more hits, the brighter the pixel.
+        </p>
+        <p>
+            All this is done by one point that jumps millions of times per second. The settings a, b, c and d change the four arrows, and with them
+            the picture. This c is an ordinary number like the other three. It has nothing to do with the c of the Mandelbrot set.
+        </p>
+    </En>
+    <De>
+        <p>
+            Nach 20.000 Sprüngen ahnst du, was für ein Bild es wird. Aber nach Millionen Sprüngen würden die Tupfer fast alles zudecken, und die
+            feinen Linien wären weg. Deshalb macht es das nächste Experiment wie das Foto: Es zählt für jedes Pixel, wie oft der Punkt dort gelandet
+            ist. Je mehr Treffer, desto heller das Pixel.
+        </p>
+        <p>
+            Das alles erledigt ein einziger Punkt, der millionenfach pro Sekunde springt. Die Einstellungen a, b, c und d verändern die vier Pfeile
+            und damit das Bild. Dieses c ist eine gewöhnliche Zahl wie die drei anderen. Mit dem c der Mandelbrot-Menge hat es nichts zu tun.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><CloudDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Choose “Only hit or not” for a moment.</strong> What gets lost?</li>
+            <li><strong>Go through the five examples and drag a slider slowly each time.</strong> What does the picture do?</li>
+            <li><strong>Choose “Shell” and drag d to 0, and then on to −0.5.</strong> What is left?</li>
+        </En>
+        <De>
+            <li><strong>Wähl kurz „Nur getroffen oder nicht“.</strong> Was geht dabei verloren?</li>
+            <li><strong>Geh die fünf Beispiele durch und zieh jedes Mal langsam an einem Regler.</strong> Was macht das Bild?</li>
+            <li><strong>Wähl „Muschel“ und zieh d auf 0 und dann weiter auf −0,5.</strong> Was bleibt übrig?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            Often the picture bends like a cloth. But sometimes it suddenly falls apart. With <span class="keep">d = 0,</span> only two dots are
+            left of the shell, and with <span class="keep">d = −0.5</span> there are four. The point has ended in a loop, like some paths in chapter
+            5. You cannot tell from the four numbers what will come of them. You have to try.
+        </p>
+        <p>
+            That is also how people find such rules. The first three examples follow one by Clifford Pickover. The other two follow a rule by Peter
+            de Jong. He was a reader of the magazine Scientific American, which presented it in 1987.
+        </p>
+    </En>
+    <De>
+        <p>
+            Oft biegt sich das Bild wie ein Tuch. Aber manchmal zerfällt es plötzlich. Bei <span class="keep">d = 0</span> sind von der Muschel nur
+            zwei Tupfer übrig, und bei <span class="keep">d = −0,5</span> sind es vier. Der Punkt ist in einer Schleife gelandet, wie manche Wege in
+            Kapitel 5. Den vier Zahlen siehst du nicht an, was aus ihnen wird. Du musst es ausprobieren.
+        </p>
+        <p>
+            So findet man auch solche Regeln. Die ersten drei Beispiele folgen einer von Clifford Pickover, die beiden anderen einer Regel von Peter
+            de Jong. Er war Leser der Zeitschrift Scientific American, die sie 1987 vorstellte.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Lines made of lines", "Linien aus Linien")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Is such a cloud a fractal? To find out, you have to look closer. In the next experiment, the picture then begins again from nothing,
+            because every pixel stands for a smaller place now. And the smaller the part, the more rarely the point lands in it.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ist so eine Wolke ein Fraktal? Um das herauszufinden, musst du näher heran. Im nächsten Experiment beginnt das Bild dann wieder bei
+            null, denn jedes Pixel steht jetzt für einen kleineren Ort. Und je kleiner der Ausschnitt ist, desto seltener landet der Punkt darin.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><CloserDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Look closer”.</strong> What has become of the line at the ring?</li>
+            <li><strong>Press it again, and give the picture a few seconds.</strong> How many lines can you count now?</li>
+            <li><strong>Go back to the whole picture and drag the ring to another line.</strong> Do you find one that is still a single line when you look closer?</li>
+        </En>
+        <De>
+            <li><strong>Drück auf „Näher heran“.</strong> Was ist aus der Linie am Ring geworden?</li>
+            <li><strong>Drück noch einmal darauf und lass dem Bild ein paar Sekunden Zeit.</strong> Wie viele Linien zählst du jetzt?</li>
+            <li><strong>Geh zurück zum ganzen Bild und zieh den Ring auf eine andere Linie.</strong> Findest du eine, die auch aus der Nähe eine einzige Linie bleibt?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            What looked like one line is a bundle of lines, and each of them is a bundle again. This cloud is a fractal. Like the coast in chapter
+            4, it has a dimension between 1 and 2: more than a line, and less than an area.
+        </p>
+        <p>
+            But not every cloud is one. The veils of the shell lie on top of each other like thin cloth, and together they fill an area. Its
+            dimension is 2. A picture can be beautiful without being a fractal.
+        </p>
+    </En>
+    <De>
+        <p>
+            Was wie eine Linie aussah, ist ein Bündel von Linien, und jede davon ist wieder ein Bündel. Diese Wolke ist ein Fraktal. Ihre Dimension
+            liegt wie die der Küste in Kapitel 4 zwischen 1 und 2: mehr als eine Linie und weniger als eine Fläche.
+        </p>
+        <p>
+            Aber nicht jede Wolke ist eins. Die Schleier der Muschel liegen übereinander wie dünner Stoff, und zusammen füllen sie eine Fläche. Ihre
+            Dimension ist 2. Ein Bild kann schön sein, ohne ein Fraktal zu sein.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("All paths at once", "Alle Wege auf einmal")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Back to the Mandelbrot set. In chapter 7, the path from 0 had one question to answer for every c: does it stay, or does it flee? After
+            that, the path was forgotten. In 1993, Melinda Green had the idea of taking a picture of the paths themselves.
+        </p>
+        <p>
+            For this, c is drawn by lot. If its path flees, each of its stops counts as a hit. If it stays, it does not count. Then comes the next
+            c.
+        </p>
+    </En>
+    <De>
+        <p>
+            Zurück zur Mandelbrot-Menge. In Kapitel 7 hatte der Weg ab 0 für jedes c nur eine Frage zu beantworten: Bleibt er, oder flieht er?
+            Danach war der Weg vergessen. 1993 kam Melinda Green auf die Idee, die Wege selbst aufzunehmen.
+        </p>
+        <p>
+            Dafür wird c ausgelost. Flieht sein Weg, zählt jeder seiner Stopps als Treffer. Bleibt er da, zählt er nicht. Dann kommt das nächste c.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><BuddhaDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Random c” several times.</strong> Which paths leave dots in the second picture, and which ones do not?</li>
+            <li><strong>Press “Keep going”, wait a few seconds, and then press “Turn”.</strong> What do you see?</li>
+            <li><strong>Compare 20, 200 and 2000 steps, and then all three in colours.</strong> Which paths paint the figure?</li>
+        </En>
+        <De>
+            <li><strong>Drück mehrmals auf „Ein c auslosen“.</strong> Welche Wege hinterlassen Tupfer im zweiten Bild und welche nicht?</li>
+            <li><strong>Drück auf „Immer weiter“, warte ein paar Sekunden und drück dann auf „Drehen“.</strong> Was siehst du?</li>
+            <li><strong>Vergleich 20, 200 und 2000 Schritte und dann alle drei in Farbe.</strong> Welche Wege malen die Gestalt?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            Many people see a figure sitting cross-legged. That is where the name <dfn id="buddhabrot">Buddhabrot</dfn> comes from, which Lori Gardi
+            thought of. You already know how to turn a picture: here everything is multiplied by −i. That is a quarter turn with the clock, and then
+            −1 points up.
+        </p>
+        <p>
+            Paths that flee after at most 20 steps leave the inside of the Mandelbrot set dark. Only the patient ones roam about in there and paint
+            the figure. In the colour picture, three photos lie on top of each other: the one with 20 steps gives the blue, the one with 200 the
+            green, and the one with 2000 the red.
+        </p>
+    </En>
+    <De>
+        <p>
+            Viele sehen darin eine Gestalt im Schneidersitz. Daher kommt der Name <dfn id="buddhabrot">Buddhabrot</dfn>, den Lori Gardi sich
+            ausgedacht hat. Wie man ein Bild dreht, weißt du schon: Hier wird alles mit −i malgenommen. Das ist eine Vierteldrehung im
+            Uhrzeigersinn, und danach zeigt −1 nach oben.
+        </p>
+        <p>
+            Wege, die nach höchstens 20 Schritten fliehen, lassen das Innere der Mandelbrot-Menge dunkel. Erst die ausdauernden streifen dort umher
+            und malen die Gestalt. Im farbigen Bild liegen drei Fotos übereinander: Das mit 20 Schritten gibt das Blau, das mit 200 das Grün und das
+            mit 2000 das Rot.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>You and a friend use the same rule, but each of you begins at another place. After a million jumps, you compare the places of your points, and then your pictures. What is the same?</En>
+                <De>Du und eine Freundin nehmt dieselbe Regel, beginnt aber an verschiedenen Orten. Nach einer Million Sprüngen vergleicht ihr die Orte eurer Punkte und dann eure Bilder. Was ist gleich?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        The pictures. The points will be at quite different places, because every difference at the start grows. But both come by everywhere equally often, and only that can be seen in the picture.
+                    </En>
+                    <De>
+                        Die Bilder. Die Punkte sind an ganz verschiedenen Orten, denn jeder Unterschied am Start wächst. Aber beide kommen überall gleich oft vorbei, und nur das ist auf dem Bild zu sehen.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>When you choose an example, the picture looks like dust at first. A few seconds later, the dust has become smooth veils. Why?</En>
+                <De>Wenn du ein Beispiel auswählst, sieht das Bild zuerst aus wie Staub. Ein paar Sekunden später sind daraus glatte Schleier geworden. Warum?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        At first, many pixels have only one or two hits. One more or less makes a big difference then, and neighbours look quite different. Later, many have dozens or hundreds of hits, and one more hardly matters.
+                    </En>
+                    <De>
+                        Am Anfang haben viele Pixel erst einen oder zwei Treffer. Da macht einer mehr oder weniger viel aus, und Nachbarn sehen ganz verschieden aus. Später haben viele Dutzende oder Hunderte, und auf einen mehr kommt es kaum noch an.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>You draw a c that lies in the middle of the big heart. What does it add to the Buddhabrot?</En>
+                <De>Du lost ein c aus, das mitten im großen Herz liegt. Was trägt es zum Buddhabrot bei?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        Nothing. Its path stays, so it does not count. Even so, the picture need not be dark at this place, because the paths of other numbers c come by there.
+                    </En>
+                    <De>
+                        Nichts. Sein Weg bleibt da, also zählt er nicht. Dunkel muss das Bild an dieser Stelle trotzdem nicht sein, denn dort kommen die Wege anderer c vorbei.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<p>
+    <L Lang="Lang">
+        <En>Three sections for the curious: the two rules, how bright a pixel becomes, and the Buddhabrot in four steps. All of them can stay closed.</En>
+        <De>Drei Abschnitte für Neugierige: die beiden Regeln, wie hell ein Pixel wird und das Buddhabrot in vier Schritten. Alle dürfen zubleiben.</De>
+    </L>
+</p>
+<Fold Title="@Lang.Pick("The two rules", "Die beiden Regeln")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                Chapter 2 had two names for an arrow with the length 1: the cosine says how far to the right it reaches, and the sine how far up. In the rule by Clifford Pickover, the point <span class="keep">(x, y)</span> sets the directions of four arrows. Two of them are also stretched by c and d:
+            </En>
+            <De>
+                In Kapitel 2 gab es zwei Namen für einen Pfeil mit der Länge 1: Der Kosinus sagt, wie weit er nach rechts reicht, und der Sinus, wie weit nach oben. In der Regel von Clifford Pickover gibt der Punkt <span class="keep">(x, y)</span> vier Pfeilen ihre Richtung. Zwei davon werden außerdem mit c und d gestreckt:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msub><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mrow><mi>sin</mi><mo>(</mo><mi>a</mi><mo>·</mo><msub><mi>y</mi><mi>n</mi></msub><mo>)</mo></mrow><mo>+</mo><mi>c</mi><mo>·</mo><mrow><mi>cos</mi><mo>(</mo><mi>a</mi><mo>·</mo><msub><mi>x</mi><mi>n</mi></msub><mo>)</mo></mrow>
+    </math>
+    <math display="block">
+        <msub><mi>y</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mrow><mi>sin</mi><mo>(</mo><mi>b</mi><mo>·</mo><msub><mi>x</mi><mi>n</mi></msub><mo>)</mo></mrow><mo>+</mo><mi>d</mi><mo>·</mo><mrow><mi>cos</mi><mo>(</mo><mi>b</mi><mo>·</mo><msub><mi>y</mi><mi>n</mi></msub><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                In the rule by Peter de Jong, all arrows keep the length 1, and each has a setting of its own:
+            </En>
+            <De>
+                In der Regel von Peter de Jong behalten alle Pfeile die Länge 1, und jeder hat seine eigene Einstellung:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msub><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mrow><mi>sin</mi><mo>(</mo><mi>a</mi><mo>·</mo><msub><mi>y</mi><mi>n</mi></msub><mo>)</mo></mrow><mo>−</mo><mrow><mi>cos</mi><mo>(</mo><mi>b</mi><mo>·</mo><msub><mi>x</mi><mi>n</mi></msub><mo>)</mo></mrow>
+    </math>
+    <math display="block">
+        <msub><mi>y</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mrow><mi>sin</mi><mo>(</mo><mi>c</mi><mo>·</mo><msub><mi>x</mi><mi>n</mi></msub><mo>)</mo></mrow><mo>−</mo><mrow><mi>cos</mi><mo>(</mo><mi>d</mi><mo>·</mo><msub><mi>y</mi><mi>n</mi></msub><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The angles are not given in degrees here, but as the length of the arc on the unit circle: 180° is π, about 3.14. Sine and cosine always lie between −1 and 1. So with the second rule, the point can never land farther than 2 to the right, to the left, up or down. It cannot flee.
+            </En>
+            <De>
+                Die Winkel sind hier nicht in Grad angegeben, sondern als Länge des Bogens auf dem Einheitskreis: 180° sind π, also ungefähr 3,14. Sinus und Kosinus liegen immer zwischen −1 und 1. Bei der zweiten Regel kann der Punkt deshalb nie weiter als 2 nach rechts, links, oben oder unten kommen. Fliehen kann er nicht.
+            </De>
+        </L>
+    </p>
+</Fold>
+<Fold Title="@Lang.Pick("How bright a pixel becomes", "Wie hell ein Pixel wird")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                Let m be the number of hits that only one in a thousand of the hit pixels exceeds. It gets the brightest colour. For a pixel with n hits, the brightness is:
+            </En>
+            <De>
+                Mehr als m Treffer soll nur jedes tausendste der getroffenen Pixel haben. Dieses m bekommt die hellste Farbe. Für ein Pixel mit n Treffern ist die Helligkeit:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mfrac><mrow><mi>log</mi><mo>(</mo><mn>1</mn><mo>+</mo><mi>n</mi><mo>)</mo></mrow><mrow><mi>log</mi><mo>(</mo><mn>1</mn><mo>+</mo><mi>m</mi><mo>)</mo></mrow></mfrac>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The logarithm, written log, grows by the same amount from 10 to 100 as from 100 to 1000. So you can see thin veils with a few hits and bright edges with thousands in the same picture.
+            </En>
+            <De>
+                Der Logarithmus, kurz log, wächst von 10 bis 100 genauso viel wie von 100 bis 1000. So siehst du dünne Schleier mit ein paar Treffern und helle Kanten mit Tausenden im selben Bild.
+            </De>
+        </L>
+    </p>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The Buddhabrot does without the logarithm: twice as many hits are twice as bright. Before that, the hits that every pixel gets anyway are subtracted.
+            </En>
+            <De>
+                Das Buddhabrot kommt ohne Logarithmus aus: Doppelt so viele Treffer sind doppelt so hell. Vorher werden die Treffer abgezogen, die jedes Pixel ohnehin abbekommt.
+            </De>
+        </L>
+    </p>
+</Fold>
+<Fold Title="@Lang.Pick("The Buddhabrot in four steps", "Das Buddhabrot in vier Schritten")">
+    <ol>
+        <L Lang="Lang">
+            <En>
+                <li>Draw a number c by lot, from a square around 0 that is a little larger than the picture.</li>
+                <li>Follow the path from 0, that is, square and add c, for at most 2000 steps. Write down every stop.</li>
+                <li>If a stop is farther away from 0 than 2, the path flees. Then add 1 to the pixel of each stop. Otherwise forget the path.</li>
+                <li>Begin again with the next c, 40 million times.</li>
+            </En>
+            <De>
+                <li>Lose eine Zahl c aus, und zwar aus einem Quadrat um die 0, das etwas größer ist als das Bild.</li>
+                <li>Folge dem Weg ab 0, also quadrieren und c addieren, höchstens 2000 Schritte lang. Schreib jeden Stopp auf.</li>
+                <li>Ist ein Stopp weiter als 2 von der 0 entfernt, flieht der Weg. Zähl dann beim Pixel jedes Stopps 1 dazu. Sonst vergiss den Weg.</li>
+                <li>Fang mit dem nächsten c von vorn an, 40 Millionen Mal.</li>
+            </De>
+        </L>
+    </ol>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Two shortcuts save time. If c lies in the heart or in the circle beside it, the path stays, and nobody has to follow it. And if you reflect c in the number line, the path is reflected, too. So each path that is calculated counts for two.
+            </En>
+            <De>
+                Zwei Abkürzungen sparen Zeit. Liegt c im Herz oder im Kreis daneben, bleibt der Weg da, und niemand muss ihm folgen. Und spiegelst du c an der Zahlengeraden, wird auch der Weg gespiegelt. Jeder berechnete Weg zählt also für zwei.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>A point can follow a strict rule and still jump in a way that nobody can foresee for long. Even so, almost every start leads to the same picture, the attractor.</li>
+            <li>If you count the hits instead of only drawing dots, dust turns into veils and lines.</li>
+            <li>In some of these clouds, every line consists of lines. They are fractals. Others fill an area.</li>
+            <li>The Buddhabrot shows where the fleeing paths of the Mandelbrot set come by most often.</li>
+            <li>All pictures so far were flat. In <ChapterLink Lang="Lang" Slug="space" />, one of them becomes a body that you can fly around.</li>
+        </En>
+        <De>
+            <li>Ein Punkt kann einer strengen Regel folgen und trotzdem so springen, dass es niemand lange vorhersehen kann. Und doch führt fast jeder Start zum selben Bild, dem Attraktor.</li>
+            <li>Zählst du die Treffer, statt nur Tupfer zu malen, werden aus Staub Schleier und Linien.</li>
+            <li>In manchen dieser Wolken besteht jede Linie aus Linien. Sie sind Fraktale. Andere füllen eine Fläche.</li>
+            <li>Das Buddhabrot zeigt, wo die fliehenden Wege der Mandelbrot-Menge am häufigsten vorbeikommen.</li>
+            <li>Alle Bilder bisher waren flach. In <ChapterLink Lang="Lang" Slug="space" /> wird aus einem von ihnen ein Körper, um den du herumfliegen kannst.</li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="clouds" />

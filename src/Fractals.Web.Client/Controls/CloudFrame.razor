@@ -1,0 +1,60 @@
+@* A picture that grows while C# counts hits: <CloudFrame Lang="Lang" Description="..." Ready="view => view.Grow(...)" Resized="..." />
+   It needs no graphics card, so a page can have more than two. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<div class="picture">
+    <div id="@_id" class="cloud"></div>
+    @ChildContent
+</div>
+
+@code {
+    private readonly string _id = $"cloud-{Guid.NewGuid():N}";
+
+    private CloudView? _view;
+    private bool _isGone;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>What a screen reader says about the picture.</summary>
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = "";
+
+    /// <summary>What lies on the picture, for example a plane of the class "above".</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Called once, when the picture can grow.</summary>
+    [Parameter]
+    public EventCallback<CloudView> Ready { get; set; }
+
+    /// <summary>Called when the picture has another size and has to begin again.</summary>
+    [Parameter]
+    public EventCallback Resized { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        CloudView view = await CloudView.CreateAsync(Navigation, _id, Description, () => _ = Resized.InvokeAsync());
+        if (_isGone)
+        {
+            view.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        _view = view;
+        await Ready.InvokeAsync(view);
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _view?.Dispose();
+    }
+}
