@@ -1,0 +1,549 @@
+@page "/{LangCode:regex(^(en|de)$)}/newton"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Newton fractals", "Newton-Fraktale")"
+          Description="@Lang.Pick(
+              "How a guess becomes better with every step until it is a solution, why a fractal appears between three solutions, and which old friend hides in it. With four experiments.",
+              "Wie eine Schätzung mit jedem Schritt besser wird, bis sie eine Lösung ist, warum zwischen drei Lösungen ein Fraktal entsteht und welche alte Bekannte sich darin versteckt. Mit vier Experimenten.")" />
+
+<h1>@Lang.Pick("Newton fractals", "Newton-Fraktale")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            In an unfamiliar shower, nobody tells you how far to turn the tap. You try, notice that the water is too hot or too cold, and correct.
+            After a few tries it is right.
+        </p>
+        <p>
+            Many problems in mathematics can be solved like this: guess, improve, and again. In this chapter, paths look for something for the first
+            time. And if three goals are waiting for them, a fractal appears.
+        </p>
+    </En>
+    <De>
+        <p>
+            Unter einer fremden Dusche sagt dir niemand, wie weit du den Hahn drehen musst. Du probierst, merkst, dass das Wasser zu heiß oder zu
+            kalt ist, und drehst nach. Nach ein paar Versuchen passt es.
+        </p>
+        <p>
+            So lassen sich auch viele Aufgaben in der Mathematik lösen: raten, verbessern, und wieder von vorn. In diesem Kapitel suchen die Wege zum
+            ersten Mal etwas. Und wenn drei Ziele auf sie warten, entsteht ein Fraktal.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("From a rectangle to a square", "Vom Rechteck zum Quadrat")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            How long are the sides of a square with the area 2? You are looking for a number x with <span class="keep">x · x = 2.</span> A task
+            like this is called an <dfn id="equation">equation</dfn>, and a number that fits is a <dfn id="solution">solution</dfn>.
+        </p>
+        <p>
+            You do not know it yet, so take a guess, for example 3. A rectangle with this width has the area 2 if it is about 0.67 high. One side is
+            too long, the other one too short, and the right length lies in between. So the next guess is the average of both. It gives a new
+            rectangle, and everything begins again.
+        </p>
+    </En>
+    <De>
+        <p>
+            Wie lang sind die Seiten eines Quadrats mit der Fläche 2? Du suchst eine Zahl x mit <span class="keep">x · x = 2.</span> So eine
+            Aufgabe heißt <dfn id="equation">Gleichung</dfn>, und eine Zahl, die passt, ist eine <dfn id="solution">Lösung</dfn>.
+        </p>
+        <p>
+            Noch kennst du sie nicht, also rate, zum Beispiel 3. Ein Rechteck mit dieser Breite hat die Fläche 2, wenn es etwa 0,67 hoch ist. Eine
+            Seite ist zu lang, die andere zu kurz, und die richtige Länge liegt dazwischen. Deine nächste Schätzung ist deshalb der Mittelwert von
+            beiden. Damit bekommst du ein neues Rechteck, und alles beginnt von vorn.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><RectangleDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Next step” until all digits are right.</strong> How many are right after each step?</li>
+            <li><strong>Drag the corner and begin with the worst guess, 4.</strong> How many more steps does it take?</li>
+        </En>
+        <De>
+            <li><strong>Drück auf „Nächster Schritt“, bis alle Ziffern stimmen.</strong> Wie viele stimmen nach jedem Schritt?</li>
+            <li><strong>Zieh an der Ecke und beginn mit der schlechtesten Schätzung, der 4.</strong> Wie viele Schritte mehr brauchst du?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            At first the steps feel their way. But as soon as the guess is good, each step about doubles the number of right digits: 4, then 7, then
+            13, and then all 24. And the worst guess costs you only one step more.
+        </p>
+        <p>
+            Heron of Alexandria wrote this rule down almost 2000 years ago. In 1669, Isaac Newton described how to improve guesses for many other
+            equations as well. Today this is called <dfn id="newton-method">Newton’s method</dfn>.
+        </p>
+    </En>
+    <De>
+        <p>
+            Am Anfang tasten sich die Schritte heran. Aber sobald die Schätzung gut ist, verdoppelt jeder Schritt ungefähr die Zahl der richtigen
+            Ziffern: 4, dann 7, dann 13, und dann alle 24. Und die schlechteste Schätzung kostet dich nur einen Schritt mehr.
+        </p>
+        <p>
+            Heron von Alexandria schrieb diese Regel vor fast 2000 Jahren auf. Isaac Newton beschrieb 1669, wie sich Schätzungen auch bei vielen
+            anderen Gleichungen verbessern lassen. Heute heißt das <dfn id="newton-method">Newton-Verfahren</dfn>.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Three solutions, three colours", "Drei Lösungen, drei Farben")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            An equation can have several solutions. For <span class="keep">z² = 1</span> there are two: 1 and also −1, because −1 times −1 is 1. Which
+            one will you find? That depends on your first guess, the start.
+        </p>
+        <p>
+            Newton’s method works with complex numbers, too, so every point of the plane can be a start. In this experiment, its path runs until it is
+            closer to a solution than a thousandth. Then the start gets a dot in the colour of this solution.
+        </p>
+    </En>
+    <De>
+        <p>
+            Eine Gleichung kann mehrere Lösungen haben. Bei <span class="keep">z² = 1</span> sind es zwei: die 1 und auch die −1, denn −1 mal −1
+            ist 1. Welche findest du? Das hängt von deiner ersten Schätzung ab, dem Start.
+        </p>
+        <p>
+            Das Newton-Verfahren funktioniert auch mit komplexen Zahlen, also kann jeder Punkt der Ebene ein Start sein. In diesem Experiment läuft sein
+            Weg, bis er näher als ein Tausendstel an einer Lösung ist. Dann bekommt der Start einen Tupfer in der Farbe dieser Lösung.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><SolutionsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag the start around.</strong> Which starts find the yellow solution, and which ones the blue one?</li>
+            <li><strong>Press “Colour all starts”.</strong> Were you right?</li>
+            <li>
+                <strong>Press “Clear” and choose <span class="keep">z³ = 1.</span></strong> How will three solutions share the plane? Take a guess first, and then colour all starts
+                with smaller and smaller dots.
+            </li>
+        </En>
+        <De>
+            <li><strong>Zieh den Start herum.</strong> Welche Starts finden die gelbe Lösung und welche die blaue?</li>
+            <li><strong>Drück auf „Alle Starts färben“.</strong> Hattest du recht?</li>
+            <li>
+                <strong>Drück auf „Leeren“ und wähl <span class="keep">z³ = 1.</span></strong> Wie werden sich drei Lösungen die Ebene teilen? Rate zuerst, und färb dann alle Starts
+                mit immer kleineren Punkten.
+            </li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            With two solutions, every start finds the one that is closer. The border is a straight line. Whoever starts exactly on it stays on it for
+            ever and finds nothing.
+        </p>
+        <p>
+            You know the solutions of <span class="keep">z³ = 1</span> from <ChapterLink Lang="Lang" Slug="multiplying" />: 1 and the two numbers at
+            120° and 240°. With them, you could expect three pieces like those of a cake. But wherever two colours are about to touch, the
+            third one pushes in between. Then it touches both of them, and there the same thing happens again. It never ends, and so all three
+            colours meet at every point of the border. The border is a fractal.
+        </p>
+        <p>
+            The mathematician Arthur Cayley solved the case with two solutions in 1879. The case with three seemed very difficult to him. He had no
+            computer that could have shown him this picture.
+        </p>
+    </En>
+    <De>
+        <p>
+            Bei zwei Lösungen findet jeder Start die, die näher liegt. Die Grenze ist eine gerade Linie. Wer genau auf ihr startet, bleibt für immer
+            auf ihr und findet nichts.
+        </p>
+        <p>
+            Die Lösungen von <span class="keep">z³ = 1</span> kennst du aus <ChapterLink Lang="Lang" Slug="multiplying" />: die 1 und die beiden Zahlen
+            bei 120° und 240°. Da könntest du drei Stücke wie bei einer Torte erwarten. Aber überall, wo sich zwei Farben gerade berühren wollen,
+            drängt sich die dritte dazwischen. Dann berührt sie die beiden anderen, und dort passiert dasselbe wieder. Das hört nie auf, und so
+            treffen sich an jedem Punkt der Grenze alle drei Farben. Die Grenze ist ein Fraktal.
+        </p>
+        <p>
+            Der Mathematiker Arthur Cayley löste 1879 den Fall mit zwei Lösungen. Der Fall mit dreien kam ihm sehr schwierig vor. Er hatte keinen
+            Computer, der ihm dieses Bild hätte zeigen können.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Your own solutions", "Deine eigenen Lösungen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Now every pixel is a start, and you decide where the solutions are. Drag the yellow, the blue and the pink ring wherever you like: there is
+            always an equation that has exactly these three solutions.
+        </p>
+        <p>
+            The darker a colour, the more steps the path needs. The white ring is a start whose path you can see.
+        </p>
+    </En>
+    <De>
+        <p>
+            Jetzt ist jedes Pixel ein Start, und du bestimmst, wo die Lösungen liegen. Zieh den gelben, den blauen und den rosa Ring, wohin du willst: Es
+            gibt immer eine Gleichung, die genau diese drei Lösungen hat.
+        </p>
+        <p>
+            Je dunkler eine Farbe ist, desto mehr Schritte braucht der Weg. Der weiße Ring ist ein Start, dessen Weg du siehst.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><OwnDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag one of the solutions slowly.</strong> What happens to the border?</li>
+            <li><strong>Press “Row”.</strong> The blue solution lies between the other two. Do yellow and pink still meet?</li>
+            <li><strong>Press “Black spots”.</strong> What does the path do? Drag the start out of the black spot and back in.</li>
+            <li><strong>Now press the plus button four times.</strong> Do you know this black shape?</li>
+        </En>
+        <De>
+            <li><strong>Zieh langsam an einer der Lösungen.</strong> Was passiert mit der Grenze?</li>
+            <li><strong>Drück auf „Reihe“.</strong> Die blaue Lösung liegt zwischen den beiden anderen. Treffen sich Gelb und Rosa trotzdem?</li>
+            <li><strong>Drück auf „Schwarze Flecken“.</strong> Was macht der Weg? Zieh den Start aus dem schwarzen Fleck heraus und wieder hinein.</li>
+            <li><strong>Drück jetzt viermal auf den Plus-Knopf.</strong> Kennst du diese schwarze Form?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            A start in a black spot finds nothing, no matter how long you wait. Its path ends in a loop and visits the same stops again and
+            again. So Newton’s method can fail, and not only on a thin line but in whole areas.
+        </p>
+        <p>
+            And the black shape looks almost exactly like a Julia set from <ChapterLink Lang="Lang" Slug="julia" />, the one called “3 stops”. That one
+            came from squaring and adding c. What is it doing here?
+        </p>
+    </En>
+    <De>
+        <p>
+            Ein Start in einem schwarzen Fleck findet nichts, egal wie lange du wartest. Sein Weg endet in einer Schleife und besucht immer wieder
+            dieselben Stopps. Das Newton-Verfahren kann also scheitern, und zwar nicht nur auf einer dünnen Linie, sondern in ganzen Flächen.
+        </p>
+        <p>
+            Und die schwarze Form sieht fast genauso aus wie eine Julia-Menge aus <ChapterLink Lang="Lang" Slug="julia" />, nämlich die mit dem Namen
+            „3 Stopps“. Die kam vom Quadrieren und Addieren von c. Was macht sie hier?
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("An old friend", "Eine alte Bekannte")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="mandelbrot" />, one map showed all Julia sets, and a single path decided about each point: the one from 0.
+            Here, too, there is a path that decides. It begins in the middle of the three solutions, at the average of the three numbers. If it finds a
+            solution, the whole picture has no black spot. Only if it finds none can there be any.
+        </p>
+        <p>
+            So you can draw a map again. The yellow solution stays at −1 and the blue one at 1. Every point of the map is a place for the pink one, and
+            its colour says what the path from the middle finds.
+        </p>
+    </En>
+    <De>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="mandelbrot" /> zeigte eine Karte alle Julia-Mengen, und über jeden Punkt entschied ein einziger Weg: der ab
+            der 0. Auch hier gibt es einen Weg, der entscheidet. Er beginnt in der Mitte zwischen den drei Lösungen, beim Mittelwert der drei Zahlen.
+            Findet er eine Lösung, gibt es im ganzen Bild keinen schwarzen Fleck. Nur wenn er keine findet, kann es welche geben.
+        </p>
+        <p>
+            Also kannst du wieder eine Karte zeichnen. Die gelbe Lösung bleibt bei −1 und die blaue bei 1. Jeder Punkt der Karte ist ein Ort für die rosa
+            Lösung, und seine Farbe sagt, was der Weg ab der Mitte findet.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><SpotDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag the pink ring from one colour into another.</strong> What does the path from the middle do?</li>
+            <li><strong>Press “To the black spot”.</strong> Who is waiting there?</li>
+            <li>
+                <strong>Drag the ring from the heart into the circle above it, and then into one of the two bulbs at the sides.</strong> How many stops do the
+                loops have?
+            </li>
+        </En>
+        <De>
+            <li><strong>Zieh den rosa Ring von einer Farbe in eine andere.</strong> Was macht der Weg ab der Mitte?</li>
+            <li><strong>Drück auf „Zum schwarzen Fleck“.</strong> Wer wartet dort?</li>
+            <li>
+                <strong>Zieh den Ring aus dem Herzen in den Kreis darüber und dann in eine der beiden Knospen an den Seiten.</strong> Wie viele Stopps haben
+                die Schleifen?
+            </li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            There it is, standing upright and complete: the Mandelbrot set. James Curry, Lucy Garnett and Dennis Sullivan came across it in 1983, when
+            they had a computer draw a map like this one.
+        </p>
+        <p>
+            Even the numbers fit. In chapter 7 there was one stop in the heart, two in the circle and three in these bulbs. Here there are 3, 6
+            and 9, always three times as many. For near such a black spot, three steps of Newton’s method together do almost the same as squaring once and
+            adding c.
+        </p>
+        <p>
+            So the Mandelbrot set does not belong to a single rule. It turns up in many places where a step is repeated again and again.
+        </p>
+    </En>
+    <De>
+        <p>
+            Da steht sie, aufrecht und vollständig: die Mandelbrot-Menge. James Curry, Lucy Garnett und Dennis Sullivan stießen 1983 auf sie, als sie
+            einen Computer so eine Karte zeichnen ließen.
+        </p>
+        <p>
+            Sogar die Zahlen passen. In Kapitel 7 gab es im Herzen einen Stopp, im Kreis zwei und in diesen Knospen drei. Hier sind es 3, 6 und 9,
+            also immer dreimal so viele. Denn nahe bei so einem schwarzen Fleck bewirken drei Schritte des Newton-Verfahrens zusammen fast dasselbe wie
+            einmal quadrieren und c addieren.
+        </p>
+        <p>
+            Die Mandelbrot-Menge gehört also nicht zu einer einzigen Regel. Sie taucht an vielen Orten auf, an denen sich ein Schritt immer wiederholt.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>The equation is <span class="keep">z² = 1,</span> and the start is <span class="keep">−0.1 + 2i.</span> Which solution does the path find?</En>
+                <De>Die Gleichung ist <span class="keep">z² = 1,</span> und der Start ist <span class="keep">−0,1 + 2i.</span> Welche Lösung findet der Weg?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        It finds −1, because this one is a little closer. With two solutions, all that counts is on which side of the straight border the start lies.
+                    </En>
+                    <De>
+                        Er findet die −1, denn die liegt ein kleines bisschen näher. Bei zwei Lösungen zählt nur, auf welcher Seite der geraden Grenze der Start
+                        liegt.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>In a picture with three solutions, you draw a tiny circle around a point where yellow meets pink. Is there any blue in it?</En>
+                <De>In einem Bild mit drei Lösungen zeichnest du einen winzigen Kreis um einen Punkt, an dem Gelb auf Rosa trifft. Ist darin auch Blau?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        Yes, always. Nowhere on the border do only two colours meet. However small the circle is, you will find all three of them in it if you
+                        enlarge it enough.
+                    </En>
+                    <De>
+                        Ja, immer. Nirgends an der Grenze treffen sich nur zwei Farben. So klein der Kreis auch ist, du findest alle drei darin, wenn du ihn genug
+                        vergrößerst.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>In chapter 7, a bulb between the circle and the bulb with 3 stops had the number 5. How many stops does the loop have here if the ring lies in this bulb?</En>
+                <De>In Kapitel 7 hatte eine Knospe zwischen dem Kreis und der Knospe mit 3 Stopps die Zahl 5. Wie viele Stopps hat die Schleife hier, wenn der Ring in dieser Knospe liegt?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        It has 15, because <span class="keep">3 · 5 = 15.</span> Three steps of Newton’s method count here as one step of the old rule. If you want to
+                        check it, enlarge the spot further before you drag the ring.
+                    </En>
+                    <De>
+                        Sie hat 15, denn <span class="keep">3 · 5 = 15.</span> Drei Schritte des Newton-Verfahrens zählen hier so viel wie ein Schritt der alten
+                        Regel. Willst du nachsehen, vergrößere den Fleck noch weiter, bevor du den Ring ziehst.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<p>
+    <L Lang="Lang">
+        <En>Three sections for the curious: the rule for the next step, why the right digits double, and why the middle decides. All of them can stay closed.</En>
+        <De>Drei Abschnitte für Neugierige: die Regel für den nächsten Schritt, warum sich die richtigen Ziffern verdoppeln und warum die Mitte entscheidet. Alle dürfen zubleiben.</De>
+    </L>
+</p>
+<Fold Title="@Lang.Pick("The rule for the next step", "Die Regel für den nächsten Schritt")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                For the square with the area 2, the next guess is the average of the width x and the height 2/x:
+            </En>
+            <De>
+                Beim Quadrat mit der Fläche 2 ist die nächste Schätzung der Mittelwert aus der Breite x und der Höhe 2/x:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msub><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo>
+        <mfrac><mn>1</mn><mn>2</mn></mfrac><mo>·</mo><mrow><mo>(</mo><msub><mi>x</mi><mi>n</mi></msub><mo>+</mo><mfrac><mn>2</mn><msub><mi>x</mi><mi>n</mi></msub></mfrac><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                For <span class="keep">z³ = 1,</span> imagine a box with the volume 1 that is to become a cube. Two of its edges have the length z, so the third one has 1/z². The next guess is
+                the average of all three edges:
+            </En>
+            <De>
+                Bei <span class="keep">z³ = 1</span> kannst du dir eine Schachtel mit dem Rauminhalt 1 vorstellen, die ein Würfel werden soll. Zwei ihrer Kanten haben die Länge z, also hat die
+                dritte 1/z². Die nächste Schätzung ist der Mittelwert aller drei Kanten:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msub><mi>z</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo>
+        <mfrac><mn>1</mn><mn>3</mn></mfrac><mo>·</mo><mrow><mo>(</mo><msub><mi>z</mi><mi>n</mi></msub><mo>+</mo><msub><mi>z</mi><mi>n</mi></msub><mo>+</mo><mfrac><mn>1</mn><msubsup><mi>z</mi><mi>n</mi><mn>2</mn></msubsup></mfrac><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                This also works with complex numbers. Dividing by a number undoes what multiplying by it does: it turns the arrow back and takes back the stretching.
+                Only dividing by 0 is impossible, and so no step leads on from 0.
+            </En>
+            <De>
+                Das geht auch mit komplexen Zahlen. Durch eine Zahl zu teilen macht rückgängig, was das Malnehmen mit ihr tut: Es dreht den Pfeil zurück und nimmt die
+                Streckung zurück. Nur durch 0 kannst du nicht teilen, und deshalb führt von der 0 kein Schritt weiter.
+            </De>
+        </L>
+    </p>
+    <p>
+        <L Lang="Lang">
+            <En>
+                If you put the solutions at a, b and c yourself, this page uses a form of the rule that needs nothing else:
+            </En>
+            <De>
+                Legst du die Lösungen a, b und c selbst fest, benutzt diese Seite eine Form der Regel, die sonst nichts braucht:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msub><mi>z</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>z</mi><mi>n</mi></msub><mo>−</mo>
+        <mfrac><mn>1</mn><mrow>
+            <mfrac><mn>1</mn><mrow><msub><mi>z</mi><mi>n</mi></msub><mo>−</mo><mi>a</mi></mrow></mfrac><mo>+</mo>
+            <mfrac><mn>1</mn><mrow><msub><mi>z</mi><mi>n</mi></msub><mo>−</mo><mi>b</mi></mrow></mfrac><mo>+</mo>
+            <mfrac><mn>1</mn><mrow><msub><mi>z</mi><mi>n</mi></msub><mo>−</mo><mi>c</mi></mrow></mfrac>
+        </mrow></mfrac>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                In textbooks you will find the rule for any equation <span class="keep">f(z) = 0.</span> There, f′ says how fast f changes:
+            </En>
+            <De>
+                In Lehrbüchern findest du die Regel für eine beliebige Gleichung <span class="keep">f(z) = 0.</span> Dort sagt f′, wie schnell sich f ändert:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msub><mi>z</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>z</mi><mi>n</mi></msub><mo>−</mo>
+        <mfrac><mrow><mi>f</mi><mo>(</mo><msub><mi>z</mi><mi>n</mi></msub><mo>)</mo></mrow><mrow><msup><mi>f</mi><mo>′</mo></msup><mo>(</mo><msub><mi>z</mi><mi>n</mi></msub><mo>)</mo></mrow></mfrac>
+    </math>
+</Fold>
+<Fold Title="@Lang.Pick("Why the right digits double", "Warum sich die richtigen Ziffern verdoppeln")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                Let e be the error of the guess x, that is, what it has more than the right length. If you put this into the rule for the rectangle, the error of the
+                next guess is:
+            </En>
+            <De>
+                Nenn e den Fehler der Schätzung x, also das, was sie mehr hat als die richtige Länge. Setzt du das in die Regel für das Rechteck ein, ist der Fehler der
+                nächsten Schätzung:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msub><mi>e</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mfrac><msubsup><mi>e</mi><mi>n</mi><mn>2</mn></msubsup><mrow><mn>2</mn><mo>·</mo><msub><mi>x</mi><mi>n</mi></msub></mrow></mfrac>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                So the error is squared in every step. A thousandth becomes less than a millionth, and this in turn less than a millionth of a millionth. The
+                number of zeros after the point doubles, and with it the number of right digits.
+            </En>
+            <De>
+                Der Fehler wird also in jedem Schritt quadriert. Aus einem Tausendstel wird weniger als ein Millionstel und daraus weniger als ein Millionstel von einem
+                Millionstel. Die Zahl der Nullen nach dem Komma verdoppelt sich, und mit ihr die Zahl der richtigen Ziffern.
+            </De>
+        </L>
+    </p>
+</Fold>
+<Fold Title="@Lang.Pick("Why the middle decides", "Warum die Mitte entscheidet")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                Look at a tiny piece of the plane and let every point in it take one step. Almost everywhere, the piece is only turned and stretched. But at a few
+                places it is folded over itself, as squaring does it at 0. With three solutions there are four such places: the solutions themselves, and the middle
+                <span class="keep">(a + b + c)/3.</span>
+            </En>
+            <De>
+                Schau dir ein winziges Stück der Ebene an und lass jeden Punkt darin einen Schritt machen. Fast überall wird das Stück nur gedreht und gestreckt. Aber an
+                ein paar Stellen legt es sich doppelt übereinander, so wie beim Quadrieren an der 0. Bei drei Lösungen gibt es vier solche Stellen: die Lösungen selbst
+                und die Mitte <span class="keep">(a + b + c)/3.</span>
+            </De>
+        </L>
+    </p>
+    <p>
+        <L Lang="Lang">
+            <En>
+                About a hundred years ago, Pierre Fatou proved: if a loop draws the paths of a whole area to itself, then also the path from at least one of these
+                places. The solutions stay where they are. So only the middle is left, and if its path finds a solution, there is no such loop.
+            </En>
+            <De>
+                Pierre Fatou bewies vor ungefähr hundert Jahren: Zieht eine Schleife die Wege einer ganzen Fläche an sich, dann auch den Weg ab mindestens einer dieser
+                Stellen. Die Lösungen bleiben, wo sie sind. Übrig ist also nur die Mitte, und wenn ihr Weg eine Lösung findet, gibt es keine solche Schleife.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>Newton’s method makes a better guess out of a guess. Close to a solution, each step about doubles the number of right digits.</li>
+            <li>With three solutions, every start gets the colour of the one it finds. All three colours meet at every point of the border.</li>
+            <li>Some starts find nothing, because their paths end in a loop. The black spots look like Julia sets, and the map that belongs to them contains the Mandelbrot set.</li>
+            <li>
+                So far, every pixel asked what becomes of its own path. In <ChapterLink Lang="Lang" Slug="clouds" />, a single point jumps millions of times
+                and paints the whole picture alone.
+            </li>
+        </En>
+        <De>
+            <li>Das Newton-Verfahren macht aus einer Schätzung eine bessere. Nahe bei einer Lösung verdoppelt jeder Schritt ungefähr die Zahl der richtigen Ziffern.</li>
+            <li>Bei drei Lösungen bekommt jeder Start die Farbe der Lösung, die er findet. An jedem Punkt der Grenze treffen sich alle drei Farben.</li>
+            <li>Manche Starts finden nichts, weil ihr Weg in einer Schleife endet. Die schwarzen Flecken sehen aus wie Julia-Mengen, und die Karte dazu enthält die Mandelbrot-Menge.</li>
+            <li>
+                Bisher fragte jedes Pixel, was aus seinem eigenen Weg wird. In <ChapterLink Lang="Lang" Slug="clouds" /> springt ein einziger Punkt
+                millionenfach und malt das ganze Bild allein.
+            </li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="newton" />

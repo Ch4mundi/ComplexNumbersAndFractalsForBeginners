@@ -1,0 +1,161 @@
+@* "Where to put the pink solution?": a map on which every point is a place for the third solution, with a flight to a black spot. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="spot" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: where to put the pink solution?", "Experiment: Wohin mit der rosa Lösung?")">
+    <FractalFrame Lang="Lang" Rule="Solutions.Spot.Rule" Colouring="Search.Colouring" Ready="BeginAsync" Changed="Follow" Broken="() => _isBroken = true"
+                  Description="@Lang.Pick("A map: every pixel is a place for the pink solution. Its colour says which solution the path from the middle finds. If it finds none, the pixel is black.", "Eine Landkarte: Jedes Pixel ist ein Ort für die rosa Lösung. Seine Farbe sagt, welche Lösung der Weg ab der Mitte findet. Findet er keine, ist das Pixel schwarz.")">
+        <div id="@PlaneId" class="plane above"></div>
+    </FractalFrame>
+
+    <div class="presets" role="group" aria-label="@Lang.Pick("Fly to", "Flieg zu")">
+        <button type="button" @onclick="() => Fly(isToTheSpot: true)">@Lang.Pick("To the black spot", "Zum schwarzen Fleck")</button>
+        <button type="button" class="quiet" @onclick="() => Fly(isToTheSpot: false)">@Lang.Pick("Whole map", "Ganze Karte")</button>
+    </div>
+
+    <dl class="stations">
+        <div style="--station: var(--arrow-3)"><dt>@Lang.Pick("Pink solution", "Rosa Lösung")</dt><dd>@PlaneNumber.Write(Lang, _pink, Decimals)</dd></div>
+    </dl>
+
+    <p class="reading" role="status" style="--lines-narrow: 3" aria-busy="@(_isFlying ? "true" : "false")">
+        @if (_isBroken)
+        {
+            @JuliaDemo.NoCard(Lang)
+        }
+        else
+        {
+            <DemoLoading Lang="Lang" IsReady="_isReady">@_search.Sentence(Lang, isFromTheMiddle: true)</DemoLoading>
+        }
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "spot-plane";
+
+    private Complex _pink = new(1.2, 1.9);
+    private Search _search = Solutions.Spot.PathFor(new Complex(1.2, 1.9));
+    private bool _isReady;
+    private bool _isBroken;
+    private bool _isGone;
+    private bool _isFlying;
+    private bool _isOurMove; // the picture changes because of the flight, not because of the visitor
+    private FractalView? _view;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _ring;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    // Never fewer than the number needs, also after the visitor has zoomed out again.
+    private int Decimals => Math.Max(Track.DecimalsIn(_view?.View?.Width ?? 4), _pink == Solutions.Spot.Heart ? 3 : 2);
+
+    private async Task BeginAsync(FractalView view)
+    {
+        Motion motion = await Motion.CreateAsync(Navigation);
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, view.Area, Lang.Pick(
+            "The yellow solution at −1, the blue one at 1, a ring for the pink one, and the path that begins in the middle of the three.",
+            "Die gelbe Lösung bei −1, die blaue bei 1, ein Ring für die rosa Lösung und der Weg, der in der Mitte zwischen den dreien beginnt."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        (_view, _plane, _motion) = (view, plane, motion);
+        Draw();
+        _ring = plane.AddHandle(Solutions.Names(Lang)[2], _pink, Colour.Arrow3, Track.InPicture(() => _view.View?.Width ?? 1), place =>
+        {
+            Take(place);
+            StateHasChanged();
+        });
+        _isReady = true;
+    }
+
+    private void Fly(bool isToTheSpot)
+    {
+        if (_view?.View is not { } view || _motion is null)
+        {
+            return;
+        }
+
+        Area whole = Solutions.Spot.Whole;
+        View end = isToTheSpot ? View.Around(whole.XMin, whole.YMin, whole.XMax, whole.YMax, _view.Size) : _view.Home;
+        if (isToTheSpot)
+        {
+            Take(Solutions.Spot.Heart);
+            _ring?.MoveTo(_pink);
+        }
+
+        // On the way out, everything is in sight at the end. On the way in, the destination has to be.
+        Flight flight = new(isToTheSpot && !Flight.IsInSight(view, end) ? _view.Home : view, end);
+        _isFlying = true;
+        _motion.Run(flight.Seconds, share =>
+        {
+            _isFlying = share < 1;
+            _isOurMove = true;
+            if (share == 1 && !isToTheSpot)
+            {
+                _view.GoHome();
+            }
+            else
+            {
+                _view.LookAt(flight.On(share));
+            }
+
+            _isOurMove = false;
+        });
+    }
+
+    private void Follow(FractalView view)
+    {
+        _plane?.Show(view.Area);
+        Draw();
+        if (!_isOurMove && _isFlying)
+        {
+            _motion?.Stop();
+            _isFlying = false;
+        }
+    }
+
+    private void Take(Complex pink)
+    {
+        (_pink, _search) = (pink, Solutions.Spot.PathFor(pink));
+        Draw();
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawPath("way", _search.Path, Colour.Chalk, PathStyle.LineAndDots, thickness: 1.5);
+        Label("yellow", Solutions.Spot.Others[0], "−1");
+        Label("blue", Solutions.Spot.Others[1], "1");
+        Label("middle", _search.Path[0], Lang.Pick("Middle", "Mitte"));
+    }
+
+    // The name of a place outside would lie at the edge of the picture, as if the place were there.
+    private void Label(string name, Complex place, string label)
+    {
+        if (_view!.Area is var area && place.Real > area.XMin && place.Real < area.XMax && place.Imaginary > area.YMin && place.Imaginary < area.YMax)
+        {
+            _plane!.DrawLabel(name, place, label, Colour.Chalk);
+        }
+        else
+        {
+            _plane!.Remove(name);
+        }
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

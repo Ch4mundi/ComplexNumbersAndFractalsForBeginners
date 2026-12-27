@@ -1,0 +1,125 @@
+@* "Your own solutions": a picture from the graphics card with three solutions to drag, and a start with its path. *@
+@using Fractals.Core
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="own" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: your own solutions", "Experiment: Deine eigenen Lösungen")">
+    <FractalFrame Lang="Lang" Rule="_rule" Colouring="Search.Colouring" Ready="BeginAsync" Changed="Follow" Broken="() => _isBroken = true"
+                  Description="@Lang.Pick("A Newton picture: every pixel is a start and has the colour of the solution that its path finds. If it finds none, the pixel is black.", "Ein Newton-Bild: Jedes Pixel ist ein Start und hat die Farbe der Lösung, die sein Weg findet. Findet er keine, ist das Pixel schwarz.")">
+        <div id="@PlaneId" class="plane above"></div>
+    </FractalFrame>
+
+    <div class="presets" role="group" aria-label="@Lang.Pick("Examples", "Beispiele")">
+        @foreach (Solutions.Example example in Solutions.Examples)
+        {
+            bool isShown = example.Places.SequenceEqual(_rule.Solutions);
+            <button type="button" class="@(isShown ? "" : "quiet")" aria-pressed="@(isShown ? "true" : "false")" @onclick="() => Show(example)">@Lang.Pick(example.NameEn, example.NameDe)</button>
+        }
+    </div>
+
+    <p class="reading" role="status" style="--lines-narrow: 3">
+        @if (_isBroken)
+        {
+            @JuliaDemo.NoCard(Lang)
+        }
+        else
+        {
+            <DemoLoading Lang="Lang" IsReady="_isReady">@_search.Sentence(Lang)</DemoLoading>
+        }
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "own-plane";
+
+    private readonly Handle?[] _rings = new Handle?[3];
+    private NewtonRule _rule = new(Solutions.Examples[0].Places, Solutions.Frame);
+    private Complex _start = Solutions.Examples[0].Start;
+    private Search _search = Search.From(Solutions.Examples[0].Start, Solutions.Examples[0].Places);
+    private bool _isReady;
+    private bool _isBroken;
+    private bool _isGone;
+    private FractalView? _view;
+    private Plane? _plane;
+    private Handle? _handle;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private async Task BeginAsync(FractalView view)
+    {
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, view.Area, Lang.Pick(
+            "Three rings for the solutions, one ring for the start, and the path that begins there.",
+            "Drei Ringe für die Lösungen, ein Ring für den Start und der Weg, der dort beginnt."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        (_view, _plane) = (view, plane);
+        Track track = Track.InPicture(() => _view.View?.Width ?? 1);
+        Draw();
+        for (int i = 0; i < 3; i++)
+        {
+            int number = i;
+            _rings[i] = plane.AddHandle(Solutions.Names(Lang)[i], _rule.Solutions[i], Solutions.Rings[i], track, place =>
+            {
+                Complex[] places = [.. _rule.Solutions];
+                places[number] = place;
+                Take(places, _start);
+                StateHasChanged();
+            });
+        }
+
+        _handle = plane.AddHandle("Start", _start, Colour.Chalk, track, place =>
+        {
+            Take(_rule.Solutions, place);
+            StateHasChanged();
+        });
+        _isReady = true;
+    }
+
+    private void Show(Solutions.Example example)
+    {
+        Take(example.Places, example.Start);
+        _handle?.MoveTo(example.Start);
+        for (int i = 0; i < 3; i++)
+        {
+            _rings[i]?.MoveTo(example.Places[i]);
+        }
+
+        _view?.GoHome(); // the rings could be outside
+    }
+
+    private void Take(IReadOnlyList<Complex> solutions, Complex start)
+    {
+        if (solutions != _rule.Solutions)
+        {
+            _rule = _rule with { Solutions = solutions };
+        }
+
+        (_start, _search) = (start, Search.From(start, solutions));
+        Draw();
+    }
+
+    private void Follow(FractalView view) => _plane?.Show(view.Area);
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawPath("way", _search.Path, Colour.Chalk, PathStyle.LineAndDots, thickness: 1.5);
+        _plane.DrawLabel("start", _start, "Start", Colour.Chalk);
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _plane?.Dispose();
+    }
+}

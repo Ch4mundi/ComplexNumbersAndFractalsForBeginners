@@ -188,15 +188,15 @@ public class ChapterSevenTests
     {
         View home = View.Around(-2.1, -1.2, 0.7, 1.2, size);
         double width = home.Width / View.DeepestZoom;
-        View start = Dive.Start(home, home), end = Dive.On(start, width, 1);
-        Assert.That(start, Is.EqualTo(home));
-        Assert.That(end, Is.EqualTo(new View(Dive.Bottom.X, Dive.Bottom.Y, width)));
+        Flight flight = Dive.To(home, home, width);
+        Assert.That(flight.Start, Is.EqualTo(home));
+        Assert.That(flight.On(1), Is.EqualTo(new View(Dive.Bottom.X, Dive.Bottom.Y, width)));
 
-        View before = Dive.On(start, width, 0);
+        View before = flight.On(0);
         Assert.That(new[] { before.X.High, before.Y.High, before.Width }, Is.EqualTo(new[] { home.X.High, home.Y.High, home.Width }).Within(1e-12));
         for (int i = 1; i <= 100; i++)
         {
-            View view = Dive.On(start, width, i / 100.0);
+            View view = flight.On(i / 100.0);
             Assert.That(view.Width / before.Width, Is.EqualTo(Math.Pow(View.DeepestZoom, -0.01)).Within(1e-9), "as fast at the end as at the beginning");
             Assert.That(Math.Abs((view.X - Dive.Bottom.X).High), Is.LessThan(0.5 * view.Width), "the destination never leaves the picture");
             Assert.That(Math.Abs((view.Y - Dive.Bottom.Y).High), Is.LessThan(0.5 * view.Width * size.Height / size.Width));
@@ -209,8 +209,8 @@ public class ChapterSevenTests
     {
         View home = new(-0.7, 0, 4);
         View close = new(-0.7434, 0.1311, 0.001), elsewhere = new(0.3, 0.02, 0.001);
-        Assert.That(Dive.Start(close, home), Is.EqualTo(close));
-        Assert.That(Dive.Start(elsewhere, home), Is.EqualTo(home));
+        Assert.That(Dive.To(close, home, 1e-6).Start, Is.EqualTo(close));
+        Assert.That(Dive.To(elsewhere, home, 1e-6).Start, Is.EqualTo(home));
     }
 
     [Test]
@@ -225,8 +225,8 @@ public class ChapterSevenTests
         }
 
         View home = new(-0.7, 0, 4);
-        Assert.That(Dive.Seconds(home, home.Width / 1e13), Is.InRange(15, 25));
-        Assert.That(Dive.Seconds(home, home.Width), Is.GreaterThan(0.5), "never a jump");
+        Assert.That(Dive.To(home, home, home.Width / 1e13).Seconds, Is.InRange(15, 25));
+        Assert.That(Dive.To(home, home, home.Width).Seconds, Is.GreaterThan(0.5), "never a jump");
     }
 
     [TestCase(1, "0.07 mm", "0,07 mm")]

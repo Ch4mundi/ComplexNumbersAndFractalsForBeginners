@@ -509,7 +509,7 @@ class Plane {
     }
 
     #drawPath({ points, colour, hasLine, hasDots, thickness }, place) {
-        if (this.#element.classList.contains('above')) {
+        if (['above', 'colourful'].some(name => this.#element.classList.contains(name))) {
             // On a picture, all colours can lie below. A dark edge keeps the path visible.
             this.#pen('--board', thickness + PATH_BORDER);
             this.#trace(points, place);

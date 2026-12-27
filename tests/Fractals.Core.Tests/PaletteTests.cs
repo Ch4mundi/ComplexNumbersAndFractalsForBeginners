@@ -85,6 +85,42 @@ public class PaletteTests
         Assert.That((colouring with { HasBands = true }).At(7, 6.41), Is.EqualTo(Palette.Classic.At(0.55)));
     }
 
+    // The rings of the solutions are yellow, blue and pink. Their pictures have to be told apart, also without telling red from green.
+    [Test]
+    public void The_three_solutions_have_different_colours()
+    {
+        Assert.That(Palette.ForSolutions.Select(palette => palette.At(0.18)), Is.EqualTo(new[]
+        {
+            ((byte)0xff, (byte)0xc0, (byte)0x43), ((byte)0x58, (byte)0xa9, (byte)0xf8), ((byte)0xf2, (byte)0x70, (byte)0x9c),
+        }));
+        for (double place = 0; place < 0.4; place += 0.05)
+        {
+            foreach (double[,] eye in new[] { WithoutRed, WithoutGreen })
+            {
+                double[][] seen = [.. Palette.ForSolutions.Select(palette => Seen(eye, palette.At(place)))];
+                Assert.That(new[] { Difference(seen[0], seen[1]), Difference(seen[1], seen[2]), Difference(seen[0], seen[2]) }, Has.All.GreaterThan(6), $"{place:0.00}");
+            }
+        }
+    }
+
+    [Test]
+    public void A_solution_only_gets_darker_with_more_steps()
+    {
+        Colouring colouring = new(Palette.Classic, Density: 0.1, Shift: -0.1);
+        for (int solution = 0; solution < 3; solution++)
+        {
+            double before = 1;
+            for (int steps = 0; steps <= 1000; steps++)
+            {
+                double brightness = Brightness(colouring.At(new Found(solution, steps, steps)));
+                Assert.That(brightness, Is.LessThan(before + 0.004), $"solution {solution}, {steps} steps"); // a byte has only 256 steps
+                before = brightness;
+            }
+
+            Assert.That(before, Is.LessThan(0.25));
+        }
+    }
+
     private static double Brightness((byte, byte, byte) colour) => Lab(Light(colour)).L;
 
     // 100 is the distance from black to white. 2 is hardly visible.

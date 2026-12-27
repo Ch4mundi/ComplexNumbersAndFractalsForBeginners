@@ -332,6 +332,15 @@ public class ShellTests
             : @"(?i)\b(simply|obviously|of course|clearly|trivial|easy|tricks?|magic\w*|demos?)\b"));
     }
 
+    [TestCaseSource(nameof(VisitorPages))]
+    public async Task ApostrophesAreCurlyLikeTheQuotationMarks(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string text = Regex.Replace(Matches(await ReadHtml(response), "(?s)<main[^>]*>(.*)</main>").Single(), "<[^>]*>", " ");
+
+        Assert.That(Matches(text, @"(\w*\w['""]\w+)"), Is.Empty);
+    }
+
     [Test]
     public async Task EveryNewWordIsInTheGlossaryAndTheOtherWayRound()
     {

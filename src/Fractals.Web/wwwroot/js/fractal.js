@@ -1,5 +1,5 @@
 // A fractal, drawn by the graphics card in two steps. First it counts for every pixel how many steps the orbit takes until it
-// flees, and writes the numbers into a texture. Then a second, very short program turns numbers into colours. So colours can change
+// flees, or finds a solution, and writes the numbers into a texture. Then a second, very short program turns numbers into colours. So colours can change
 // without counting again, and a new picture can grow in the background while the old one follows the hand.
 //
 // C# knows where the view is, with 32 digits (Interop/FractalView.cs). This file only knows pixels: it reports what the visitor
@@ -25,6 +25,8 @@ const NOTE_PAUSE = 1000; // ms until the same explanation is given again
 
 const ORBIT_WIDTH = 1024; // points in one row of the texture
 const STAYS_INSIDE = '-1000.'; // in place of a number of steps, which can be a little below 0
+const DARKEST = '.95'; // Palette.Darkest: a solution never gets bright again, however many steps it takes
+const STEP_BITS = 24; // the lower part of the first number. The upper part is the number of a solution, or 0
 
 const VERTEX_SHADER = `#version 300 es
 void main() { // one triangle that covers the whole picture
@@ -32,7 +34,9 @@ void main() { // one triangle that covers the whole picture
 }`;
 
 // The twin of Escape.cs and Differences.cs. It is translated once for every rule, so no pixel has to ask which rule it is.
-const countShader = ({ power, fold, isJulia, hasDifferences }) => `#version 300 es
+const countShader = rule => rule.solutions > 0 ? searchShader(rule) : fleeShader(rule);
+
+const fleeShader = ({ power, fold, isStart, hasDifferences }) => `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
@@ -64,8 +68,8 @@ vec2 reference(int m) { return texelFetch(orbit, ivec2(m & ${ORBIT_WIDTH - 1}, m
 
 void main() {
     vec2 fromCentre = (gl_FragCoord.xy * coarseness - halfSize) * pixelStep;
-    vec2 c = ${isJulia ? 'juliaC' : 'centre + fromCentre'};
-    vec2 z = ${isJulia ? 'centre + fromCentre' : 'vec2(0.)'};
+    vec2 c = ${isStart ? 'juliaC' : 'centre + fromCentre'};
+    vec2 z = ${isStart ? 'centre + fromCentre' : 'vec2(0.)'};
     int steps = 0;
     ${hasDifferences ? `
     vec2 dc = fromReference + fromCentre, d = vec2(0.), r = vec2(0.);
@@ -101,6 +105,55 @@ void main() {
     result = uvec2(uint(steps), floatBitsToUint(smoothSteps));
 }`;
 
+// The twin of Newton.cs: which solution a path finds, and after how many steps.
+const searchShader = ({ isStart, solutions }) => `#version 300 es
+precision highp float;
+precision highp int;
+
+uniform vec2 centre;
+uniform vec2 halfSize;
+uniform float pixelStep;
+uniform float coarseness;
+uniform int limit;
+uniform vec2 solutions[${solutions}];
+
+out uvec2 result; // the number of the solution, beginning with 1, above the ${STEP_BITS} bits for the steps, and the steps with decimals
+
+const int MOST_STEPS = 1 << 20;
+const float NEAR = 1e-3, NOISE = 1e-6, SMALLEST_SUM = 1e-12;
+
+void main() {
+    vec2 point = centre + (gl_FragCoord.xy * coarseness - halfSize) * pixelStep;
+    vec2 places[${solutions}];
+    vec2 middle = vec2(0.);
+    for (int i = 0; i < ${solutions}; i++) {
+        places[i] = ${isStart ? '' : `i == ${solutions - 1} ? point : `}solutions[i];
+        middle += places[i] / ${solutions}.;
+    }
+
+    vec2 z = ${isStart ? 'point' : 'middle'}, before = z;
+    for (int steps = 0; steps < MOST_STEPS; steps++) {
+        if (steps >= limit) break;
+        vec2 sum = vec2(0.);
+        for (int i = 0; i < ${solutions}; i++) {
+            vec2 way = z - places[i];
+            float square = dot(way, way);
+            if (square < NEAR * NEAR) {
+                float first = distance(before, places[i]);
+                float smoothSteps = steps == 0 ? 0. : float(steps - 1) + log(first / NEAR) / log(first / max(sqrt(square), NOISE));
+                result = uvec2(uint(i + 1) << ${STEP_BITS} | uint(steps), floatBitsToUint(smoothSteps));
+                return;
+            }
+            sum += vec2(way.x, -way.y) / square;
+        }
+        float size = dot(sum, sum);
+        if (size < SMALLEST_SUM * SMALLEST_SUM) break;
+        before = z;
+        z -= vec2(sum.x, -sum.y) / size;
+    }
+    result = uvec2(uint(limit), floatBitsToUint(${STAYS_INSIDE}));
+}`;
+
 // The twin of Colouring.cs. The picture may be an old one, which is then drawn where its points lie in the new view.
 const COLOUR_SHADER = `#version 300 es
 precision highp float;
@@ -115,6 +168,7 @@ uniform float coarseness;
 uniform vec2 numbers;     // how many columns and rows of numbers there are
 uniform float density;
 uniform float shift;
+uniform float strips;     // how many rows the palette has: one for fleeing, and one for each solution
 uniform bool hasBands;
 uniform vec3 inside;
 uniform float atLeast;    // so many steps at least where the card has given up, or less than 0 if these points stay inside
@@ -122,15 +176,17 @@ uniform vec3 beyond;      // where there is no picture yet
 
 out vec4 colour;
 
-vec3 colourAt(ivec2 at) {
-    uvec2 n = texelFetch(counts, clamp(at, ivec2(0), ivec2(numbers) - 1), 0).xy;
+vec3 colourAt(ivec2 pixel) {
+    uvec2 n = texelFetch(counts, clamp(pixel, ivec2(0), ivec2(numbers) - 1), 0).xy;
     float smoothSteps = uintBitsToFloat(n.y);
     if (smoothSteps == ${STAYS_INSIDE}) {
         if (atLeast < 0.) return inside;
         smoothSteps = atLeast;
     }
-    float steps = hasBands ? float(n.x) : smoothSteps;
-    return textureLod(palette, vec2(sqrt(max(0., steps + 2.)) * density + shift, .5), 0.).rgb;
+    float steps = hasBands ? float(n.x & ${(1 << STEP_BITS) - 1}u) : smoothSteps;
+    float strip = float(n.x >> ${STEP_BITS});
+    float at = sqrt(max(0., steps + 2.)) * density + shift;
+    return textureLod(palette, vec2(strip > 0. ? min(at, ${DARKEST}) : at, (strip + .5) / strips), 0.).rgb;
 }
 
 void main() {
@@ -181,12 +237,14 @@ export function create(id, description, sharpness, resized, moved, zoomed, noted
 
 /**
  * Says what to draw from now on. "fold" is 0, 1 for making both parts positive, 2 for mirroring. "allFlee" says that no point stays
- * inside, even if some take longer than the limit. "factor", "right" and "up" say where the previous view lies within this one.
+ * inside, even if some take longer than the limit. "solutions" are x, y, x, y, ... for a Newton picture, and otherwise empty. "isStart" says
+ * that every point is the start of a path. "factor", "right" and "up" say where the previous view lies within this one.
  */
-export function show(id, power, fold, isJulia, hasDifferences, centreX, centreY, pixelStep, limit, allFlee, juliaX, juliaY, fromX, fromY, factor, right, up) {
+export function show(id, power, fold, isStart, hasDifferences, centreX, centreY, pixelStep, limit, allFlee, juliaX, juliaY, solutions, fromX, fromY,
+    factor, right, up) {
     fractals.get(id)?.show({
-        rule: { power, fold, isJulia, hasDifferences }, centre: [centreX, centreY], pixelStep, limit, atLeast: allFlee ? limit : -1,
-        juliaC: [juliaX, juliaY], fromReference: [fromX, fromY],
+        rule: { power, fold, isStart, hasDifferences, solutions: solutions.length / 2 }, centre: [centreX, centreY], pixelStep, limit, atLeast: allFlee ? limit : -1,
+        juliaC: [juliaX, juliaY], solutions, fromReference: [fromX, fromY],
     }, factor, right, up);
 }
 
@@ -195,9 +253,9 @@ export function setOrbit(id, bytes) {
     fractals.get(id)?.setOrbit(new Float32Array(bytes.slice().buffer));
 }
 
-/** "strip" are the colours of the palette: red, green, blue and 255 of each. */
-export function paint(id, strip, density, shift, hasBands) {
-    fractals.get(id)?.paint({ strip: strip.slice(), density, shift, hasBands });
+/** "strips" are the colours: red, green, blue and 255 of each. The first row is for fleeing, the others for the solutions. */
+export function paint(id, strips, rows, density, shift, hasBands) {
+    fractals.get(id)?.paint({ strips: strips.slice(), rows, density, shift, hasBands });
 }
 
 /** Zooms around the middle, in a short movement. */
@@ -210,7 +268,7 @@ export function finished(id) {
     return fractals.get(id)?.finished() ?? Promise.resolve();
 }
 
-/** What the card has counted at some pixels, for tests: steps, the same with decimals, steps, ... Pixels count from the upper left. */
+/** What the card has counted at some pixels, for tests: solution, steps, steps with decimals, solution, ... Pixels count from the upper left. */
 export function read(id, columns, rows) {
     return fractals.get(id)?.read(columns, rows) ?? [];
 }
@@ -373,7 +431,8 @@ class Fractal {
                 loaded = rows[i];
                 gl.readPixels(0, this.#height - 1 - loaded, this.#width, 1, gl.RGBA_INTEGER, gl.UNSIGNED_INT, numbers);
             }
-            result.push(numbers[4 * column], new Float32Array(numbers.buffer, 4 * (4 * column + 1), 1)[0]);
+            const first = numbers[4 * column];
+            result.push(first >>> STEP_BITS, first & (1 << STEP_BITS) - 1, new Float32Array(numbers.buffer, 4 * (4 * column + 1), 1)[0]);
         });
         return result;
     }
@@ -467,7 +526,7 @@ class Fractal {
         const { target, coarseness, columns, rows, done, atLeast, program: { program, places } } = this.#coming;
         const suitable = Math.max(SMALLEST_HEIGHT, Math.floor(this.#portion / columns));
         const height = rows - done < 1.3 * suitable ? rows - done : suitable; // no tiny rest at the end
-        const { centre, pixelStep, limit, juliaC, fromReference } = this.#wanted;
+        const { centre, pixelStep, limit, juliaC, solutions, fromReference } = this.#wanted;
 
         const begin = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
@@ -481,6 +540,9 @@ class Fractal {
         gl.uniform1f(places.coarseness, coarseness);
         gl.uniform1i(places.limit, limit);
         gl.uniform2f(places.juliaC, ...juliaC);
+        if (solutions.length > 0) {
+            gl.uniform2fv(places['solutions[0]'], solutions);
+        }
         gl.uniform1i(places.orbit, 0);
         gl.uniform1i(places.orbitEnd, this.#orbit.length / 2 - 1);
         gl.uniform2f(places.fromReference, ...fromReference);
@@ -566,7 +628,7 @@ class Fractal {
     #paintPicture() {
         const gl = this.#gl;
         const { program, places } = this.#program(COLOUR_SHADER, true);
-        const { density, shift, hasBands } = this.#colours;
+        const { rows: strips, density, shift, hasBands } = this.#colours;
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.viewport(0, 0, this.#width, this.#height);
         gl.useProgram(program);
@@ -575,6 +637,7 @@ class Fractal {
         gl.uniform2f(places.halfSize, this.#width / 2, this.#height / 2);
         gl.uniform1f(places.density, density);
         gl.uniform1f(places.shift, shift);
+        gl.uniform1f(places.strips, strips);
         gl.uniform1i(places.hasBands, hasBands);
         gl.uniform3f(places.inside, 0, 0, 0);
         gl.uniform3f(places.beyond, ...this.#boardColour());
@@ -675,7 +738,8 @@ class Fractal {
         const gl = this.#gl;
         if (this.#textures && this.#colours) {
             gl.bindTexture(gl.TEXTURE_2D, this.#textures.palette);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.#colours.strip.length / 4, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.#colours.strip);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.#colours.strips.length / 4 / this.#colours.rows, this.#colours.rows, 0, gl.RGBA,
+                gl.UNSIGNED_BYTE, this.#colours.strips);
         }
     }
 

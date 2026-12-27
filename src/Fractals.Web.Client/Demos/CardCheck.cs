@@ -16,20 +16,29 @@ public sealed class CardCheck : IDisposable
     private const double SmoothTolerance = 0.01;
     private const int LongOrbit = 40;
 
+    // In place of the decimals, for a point that stays or finds nothing (js/fractal.js).
+    private const double StaysInside = -1000;
+
     // See KnownPictureTests: a good orbit gets 90 % and 81 % right, and the second one with too few digits 44 %.
     private const double LeastDeep = 0.85;
     private const double LeastDeepest = 0.72;
 
-    // Every rule the app can draw, and for each a view that looks different when it is mirrored or upside down.
-    private static readonly (string Name, FractalRule Rule, View View)[] Shallow =
+    // Every rule the app can draw, and for each a view that looks different when it is mirrored or upside down. None goes deep: five times
+    // closer to the black spot of the Newton map, the last digit decides in every tenth pixel, and a good card would seem to be wrong.
+    private static readonly (string Name, PictureRule Rule, View View)[] Shallow =
     [
-        ("Mandelbrot", new(Family.Mandelbrot), new(-0.6, 0.35, 2.2)),
-        ("Julia", new(Family.Mandelbrot, new Complex(-0.8, 0.156)), new(0.3, 0.2, 2.4)),
-        ("z³", new(Family.WithPower(3)), new(0.3, 0.45, 2)),
-        ("z⁵", new(Family.WithPower(5)), new(0.35, 0.4, 2)),
-        ("Burning Ship", new(Family.BurningShip), new(-0.4, -0.5, 3)),
-        ("Tricorn", new(Family.Tricorn), new(-0.4, 0.5, 2.4)),
+        ("Mandelbrot", new FractalRule(Family.Mandelbrot), new(-0.6, 0.35, 2.2)),
+        ("Julia", new FractalRule(Family.Mandelbrot, new Complex(-0.8, 0.156)), new(0.3, 0.2, 2.4)),
+        ("z³", new FractalRule(Family.WithPower(3)), new(0.3, 0.45, 2)),
+        ("z⁵", new FractalRule(Family.WithPower(5)), new(0.35, 0.4, 2)),
+        ("Burning Ship", new FractalRule(Family.BurningShip), new(-0.4, -0.5, 3)),
+        ("Tricorn", new FractalRule(Family.Tricorn), new(-0.4, 0.5, 2.4)),
+        ("Newton", new NewtonRule([new(-0.9, -0.6), new(1, -0.4), new(0.2, 1.1)], default), new(0.2, 0.1, 3)),
+        ("Newton, map", new NewtonRule([-1, 1, 0], default, IsMap: true), new(0.05, 2.9, 0.5)),
     ];
+
+    /// <summary>So many pictures are compared: these, and a deep one.</summary>
+    public static int Pictures => Shallow.Length + 1;
 
     private readonly FractalView _view;
 
@@ -56,7 +65,7 @@ public sealed class CardCheck : IDisposable
     public async Task<IReadOnlyList<(string Name, double Share)>> CountsWrongAsync()
     {
         List<(string, double)> wrong = [];
-        foreach ((string name, FractalRule rule, View view) in Shallow)
+        foreach ((string name, PictureRule rule, View view) in Shallow)
         {
             _view.Show(rule);
             _view.SetLimit(view.StepLimit); // Julia pictures get more steps, but after so many, only the last digit decides how many it takes
@@ -100,17 +109,31 @@ public sealed class CardCheck : IDisposable
         return [.. _view.Read(KnownPicture.Pixels).Select(pixel => pixel.Steps)];
     }
 
-    private static double ShareRight((int Steps, double Smooth)[] counted, FractalRule rule, View view)
+    private static double ShareRight(Counted[] counted, PictureRule rule, View view)
     {
         int right = KnownPicture.Pixels.Zip(counted).Count(pair =>
         {
-            ((int column, int row), (int steps, double smooth)) = pair;
+            ((int column, int row), Counted card) = pair;
             (TwoDoubles x, TwoDoubles y) = view.At(column + 0.5, row + 0.5, KnownPicture.Size);
-            Complex point = new(x.High, y.High);
-            (Complex start, Complex c) = rule.JuliaC is { } fixedC ? (point, fixedC) : (0, point);
-            return steps == Escape.Count(rule.Family, start, c, view.StepLimit)
-                && (steps >= LongOrbit || Math.Abs(smooth - Escape.Smooth(rule.Family, start, c, view.StepLimit)!.Value) < SmoothTolerance);
+            Counted library = Count(rule, new Complex(x.High, y.High), view.StepLimit);
+            return (card.Solution, card.Steps) == (library.Solution, library.Steps)
+                && (card.Steps >= LongOrbit || Math.Abs(card.Smooth - library.Smooth) < SmoothTolerance);
         });
         return right / (double)KnownPicture.Pixels.Count;
+    }
+
+    // What the library says about a point, in the form in which the card says it.
+    private static Counted Count(PictureRule rule, Complex point, int limit)
+    {
+        switch (rule)
+        {
+            case NewtonRule newton:
+                return newton.Find(point, limit) is { } found ? new(found.Solution + 1, found.Steps, found.Smooth) : new(0, limit, StaysInside);
+            case FractalRule { JuliaC: var juliaC, Family: var family }:
+                (Complex start, Complex c) = juliaC is { } fixedC ? (point, fixedC) : (0, point);
+                return new(0, Escape.Count(family, start, c, limit), Escape.Smooth(family, start, c, limit) ?? StaysInside);
+            default:
+                throw new NotSupportedException($"There is nothing to compare for {rule.GetType().Name}.");
+        }
     }
 }

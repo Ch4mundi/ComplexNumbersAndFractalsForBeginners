@@ -280,7 +280,7 @@
         IReadOnlyList<(string Name, double Share)> wrong = await _card.CountsWrongAsync();
         string card = _card.CardName is { Length: > 0 } name ? name : Lang.Pick("Name unknown", "Name unbekannt");
         return wrong.Count == 0
-            ? (true, $"{card}. {Lang.Pick("Seven pictures agree with C#.", "Sieben Bilder stimmen mit C# überein.")}")
+            ? (true, $"{card}. {Lang.Pick($"{CardCheck.Pictures} pictures agree with C#.", $"{CardCheck.Pictures} Bilder stimmen mit C# überein.")}")
             : (false, $"{card}. {Lang.Pick("Wrong", "Falsch")}: {string.Join("; ", wrong.Select(picture => $"{picture.Name} ({Percent(picture.Share)})"))}.");
     }
 

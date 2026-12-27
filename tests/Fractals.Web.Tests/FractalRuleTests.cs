@@ -1,5 +1,6 @@
 using System.Numerics;
 using Fractals.Core;
+using Fractals.Web.Client.Demos;
 using Fractals.Web.Client.Interop;
 
 namespace Fractals.Web.Tests;
@@ -78,6 +79,39 @@ public class FractalRuleTests
         Assert.That(Pixel(25, 20), Is.EqualTo(new byte[] { 0, 0, 0, 255 }));
 
         byte[] Pixel(int column, int row) => pixels[(4 * (50 * row + column))..(4 * (50 * row + column) + 4)];
+    }
+
+    // Newton pictures: every point is a start, or the place of the last solution.
+    [Test]
+    public void ANewtonPictureAndItsMap()
+    {
+        Complex[] solutions = [-1, 1, new(0.2, 1.1)];
+        NewtonRule picture = new(solutions, new Area(-2, -1, 2, 1)), map = picture with { IsMap = true };
+        Complex place = new(0.6, -0.9);
+
+        Assert.That(picture.Find(place, 100), Is.EqualTo(Newton.Find(place, 100, solutions)));
+        Assert.That(map.Find(place, 100), Is.EqualTo(Newton.Find(place / 3, 100, -1, 1, place)));
+        Assert.That(solutions[2], Is.EqualTo(new Complex(0.2, 1.1)), "the map must not change the list");
+
+        Colouring colouring = new(Palette.Classic, Density: 0.1, Shift: -0.1);
+        Assert.That(picture.ColourAt(place, 100, colouring), Is.EqualTo(colouring.At(picture.Find(place, 100)!.Value)));
+        Assert.That((picture with { Solutions = Solutions.Examples[2].Places }).ColourAt(0, 300, colouring), Is.Null, "black");
+    }
+
+    // While the visitor drags a solution, the view stays. Another kind of picture begins with its own.
+    [Test]
+    public void WhichPicturesKeepTheView()
+    {
+        FractalRule julia = new(Family.Mandelbrot, 0), mandelbrot = new(Family.Mandelbrot);
+        NewtonRule newton = new([1, -1, 0], new Area(-2, -1, 2, 1));
+
+        Assert.That(julia.IsLike(new FractalRule(Family.Mandelbrot, 1)), Is.True);
+        Assert.That(julia.IsLike(mandelbrot), Is.False);
+        Assert.That(julia.IsLike(new FractalRule(Family.WithPower(3), 0)), Is.False);
+        Assert.That(newton.IsLike(newton with { Solutions = [1, -1, 2] }), Is.True);
+        Assert.That(newton.IsLike(newton with { IsMap = true }), Is.False);
+        Assert.That(newton.IsLike(julia), Is.False);
+        Assert.That(julia.IsLike(newton), Is.False);
     }
 
     // The starts beside the points of dust take longer than any limit. They must not look as if they stayed.

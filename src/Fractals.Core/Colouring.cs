@@ -16,5 +16,11 @@ public sealed record Colouring(Palette Palette, double Density = 0.12, double Sh
     /// <param name="steps">The result of <see cref="Escape.Count"/>.</param>
     /// <param name="smooth">The result of <see cref="Escape.Smooth"/>.</param>
     public (byte Red, byte Green, byte Blue) At(int steps, double smooth) =>
-        Palette.At(Math.Sqrt(Math.Max(0, (HasBands ? steps : smooth) + 2)) * Density + Shift);
+        Palette.At(Place(steps, smooth));
+
+    /// <summary>The colour of a start that finds a solution. The palette is then that of the solution. All others are black.</summary>
+    public (byte Red, byte Green, byte Blue) At(Found found) =>
+        Palette.ForSolutions[found.Solution].At(Math.Min(Place(found.Steps, found.Smooth), Palette.Darkest));
+
+    private double Place(int steps, double smooth) => Math.Sqrt(Math.Max(0, (HasBands ? steps : smooth) + 2)) * Density + Shift;
 }

@@ -1,0 +1,136 @@
+@* "Which solution wins?": the visitor drags a start and sees the path to a solution. Each start leaves a dot in the colour of the solution
+   that was found. Then all starts at once. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="solutions" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: which solution wins?", "Experiment: Welche Lösung gewinnt?")">
+    <div id="@PlaneId" class="plane colourful" style="--shape: 1"></div>
+
+    <fieldset class="choice">
+        <legend>@Lang.Pick("Equation", "Gleichung")</legend>
+        @foreach ((string name, IReadOnlyList<Complex> solutions) in s_equations)
+        {
+            <label><input type="radio" name="solutions-equation" checked="@(solutions == _solutions)" @onchange="() => Choose(solutions)" />@name</label>
+        }
+    </fieldset>
+
+    <div class="presets">
+        <button type="button" disabled="@_picture.IsFinest" @onclick="() => _picture.Refine()">@(_picture.IsColoured ? Lang.Pick("Smaller dots", "Kleinere Punkte") : Lang.Pick("Colour all starts", "Alle Starts färben"))</button>
+        <button type="button" class="quiet" @onclick="Clear">@Lang.Pick("Clear", "Leeren")</button>
+    </div>
+
+    <p class="reading" role="status" style="--lines-narrow: 3">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@_search.Sentence(Lang)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "solutions-plane";
+
+    private static readonly (string Name, IReadOnlyList<Complex> Solutions)[] s_equations = [("z² = 1", Search.OfSquare), ("z³ = 1", Search.OfCube)];
+
+    private readonly StartsPicture _picture;
+    private IReadOnlyList<Complex> _solutions = Search.OfSquare;
+    private Complex _start = new(0.4, -1.5);
+    private Search _search;
+    private bool _isReady;
+    private bool _isGone;
+    private Plane? _plane;
+    private Motion? _motion;
+
+    public SolutionsDemo()
+    {
+        _picture = new StartsPicture(Search.Colours, Draw);
+        _search = Search.From(_start, _solutions);
+        Choose(_solutions);
+    }
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        Motion motion = await Motion.CreateAsync(Navigation);
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-2.2, -2.2, 2.2, 2.2), Lang.Pick(
+            "The plane of numbers with the solutions of the equation and the path from the start. Each start has the colour of the solution that its path finds.",
+            "Die Ebene der Zahlen mit den Lösungen der Gleichung und dem Weg ab dem Start. Jeder Start hat die Farbe der Lösung, die sein Weg findet.")));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        (_plane, _picture.Motion, _motion) = (plane, motion, motion);
+        Draw();
+        Area reach = new(-Starts.Reach, -Starts.Reach, Starts.Reach, Starts.Reach);
+        plane.AddHandle("Start", _start, Colour.Chalk, Track.Free(Starts.Snap, reach), place =>
+        {
+            _start = place;
+            Try();
+            Draw();
+            StateHasChanged();
+        });
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Try()
+    {
+        _search = Search.From(_start, _solutions);
+        _picture.Try(_start);
+    }
+
+    private void Choose(IReadOnlyList<Complex> solutions)
+    {
+        _solutions = solutions;
+        _picture.Follow(start => Search.Kind(start, solutions));
+        Try();
+        Draw();
+    }
+
+    private void Clear()
+    {
+        _picture.Clear();
+        Try();
+        Draw();
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _picture.Draw(_plane);
+        _plane.ShowGrid(_picture.IsColoured && !_picture.IsGrowing ? Grid.None : Grid.Plane);
+        _plane.DrawPath("way", _search.Path, Colour.Chalk, PathStyle.LineAndDots, thickness: 1.5);
+        for (int i = 0; i < 3; i++)
+        {
+            if (i < _solutions.Count)
+            {
+                // On its own colour, a dot could not be seen.
+                _plane.DrawLabel($"solution-{i}", _solutions[i], PlaneNumber.Write(Lang, _solutions[i]), _picture.IsColoured ? Colour.Chalk : Solutions.Rings[i]);
+            }
+            else
+            {
+                _plane.Remove($"solution-{i}");
+            }
+        }
+
+        _plane.DrawLabel("start", _start, "Start", Colour.Chalk);
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}

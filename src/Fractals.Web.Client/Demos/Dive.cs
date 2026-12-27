@@ -6,9 +6,6 @@ namespace Fractals.Web.Client.Demos;
 /// <summary>The way down into the Mandelbrot set, to a place where the whole shape can be seen again after 10 trillion times.</summary>
 public static class Dive
 {
-    private const double SecondsPerDoubling = 0.45;
-    private const double Shortest = 1;
-
     // The thickness of a hair in metres.
     private const double Hair = 0.00007;
 
@@ -27,31 +24,15 @@ public static class Dive
         ["Valley", "Seahorse tail", "Spiral", "Two eyes", "Wreath", "Bottom"],
         ["Tal", "Seepferdchenschwanz", "Spirale", "Zwei Augen", "Kranz", "Grund"]);
 
-    /// <summary>Where a flight begins: here, or at the beginning if the way down cannot be seen from here.</summary>
-    /// <param name="view">What is seen now.</param>
+    /// <summary>The flight to the bottom, or to a place above it.</summary>
+    /// <param name="view">What is seen now. If the way down cannot be seen from here, the flight starts at the beginning.</param>
     /// <param name="home">The view at the beginning.</param>
-    public static View Start(View view, View home)
+    /// <param name="width">The width of the view at the end.</param>
+    public static Flight To(View view, View home, double width)
     {
-        (double right, double up) = Offset(view);
-        return Math.Max(Math.Abs(right), Math.Abs(up)) < 0.5 ? view : home;
+        View end = new(Bottom.X, Bottom.Y, width);
+        return new Flight(Flight.IsInSight(view, end) ? view : home, end);
     }
-
-    /// <summary>What is seen on the way.</summary>
-    /// <param name="start">Where the flight begins.</param>
-    /// <param name="width">The width of the view at its end.</param>
-    /// <param name="share">How much of the way is done, from 0 to 1.</param>
-    /// <remarks>Every second enlarges by the same factor, and the destination moves evenly to the middle of the picture.</remarks>
-    public static View On(View start, double width, double share)
-    {
-        (double right, double up) = Offset(start);
-        double now = share >= 1 ? width : start.Width * Math.Pow(width / start.Width, share);
-        double rest = (1 - share) * now;
-        return new View(Bottom.X + right * rest, Bottom.Y + up * rest, now);
-    }
-
-    /// <summary>How long the flight takes.</summary>
-    public static double Seconds(View start, double width) =>
-        Math.Max(Shortest, SecondsPerDoubling * Math.Abs(Math.Log2(width / start.Width)));
 
     /// <summary>What the zoom means: how thick a hair would be.</summary>
     /// <param name="lang">The language of the page.</param>
@@ -76,7 +57,4 @@ public static class Dive
         double rounded = Math.Round(value / unit) * unit;
         return rounded < 100 ? lang.Format(rounded, "0.####") : lang.Count((long)Math.Round(rounded));
     }
-
-    // How far the middle of the view is away from the way down, in widths of the view.
-    private static (double Right, double Up) Offset(View view) => ((view.X - Bottom.X).High / view.Width, (view.Y - Bottom.Y).High / view.Width);
 }

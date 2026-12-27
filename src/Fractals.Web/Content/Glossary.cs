@@ -178,6 +178,21 @@ public static class Glossary
             WordDe: "π (Pi)",
             TextEn: "The length of a half circle with the radius 1, about 3.14159. Its digits go on forever and never repeat in a fixed pattern.",
             TextDe: "Die Länge eines Halbkreises mit dem Radius 1, ungefähr 3,14159. Die Ziffern gehen immer weiter, ohne sich je in einem festen Muster zu wiederholen."),
+        new("newton", "equation",
+            WordEn: "equation",
+            WordDe: "Gleichung",
+            TextEn: "A task in which two sides have to be equal, for example z² = 1. You are looking for the numbers for which this is true.",
+            TextDe: "Eine Aufgabe, bei der zwei Seiten gleich sein sollen, zum Beispiel z² = 1. Gesucht sind die Zahlen, für die das stimmt."),
+        new("newton", "solution",
+            WordEn: "solution",
+            WordDe: "Lösung",
+            TextEn: "A number that fits an equation. For z² = 1 there are two of them, 1 and −1, and for z³ = 1 there are three.",
+            TextDe: "Eine Zahl, die zu einer Gleichung passt. Bei z² = 1 gibt es zwei davon, 1 und −1, und bei z³ = 1 sind es drei."),
+        new("newton", "newton-method",
+            WordEn: "Newton’s method",
+            WordDe: "Newton-Verfahren",
+            TextEn: "A rule that turns a guess for the solution of an equation into a better one. Repeated again and again, it leads from most starts to a solution.",
+            TextDe: "Eine Regel, die aus einer Schätzung für die Lösung einer Gleichung eine bessere macht. Immer wieder angewendet, führt sie von den meisten Starts zu einer Lösung."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

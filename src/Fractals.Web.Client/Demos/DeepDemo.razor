@@ -78,14 +78,13 @@
             return;
         }
 
-        View start = Dive.Start(view, _view.Home);
-        double width = _view.Home.Width / Dive.Zooms[place];
+        Flight flight = Dive.To(view, _view.Home, _view.Home.Width / Dive.Zooms[place]);
         (_place, _isFlying) = (place, true);
-        _motion.Run(Dive.Seconds(start, width), share =>
+        _motion.Run(flight.Seconds, share =>
         {
             _isFlying = share < 1;
             _isOurMove = true;
-            _view.LookAt(Dive.On(start, width, share), Dive.Bottom);
+            _view.LookAt(flight.On(share), Dive.Bottom);
             _isOurMove = false;
         });
     }

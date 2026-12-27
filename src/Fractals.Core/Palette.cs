@@ -35,6 +35,20 @@ public sealed class Palette
     /// <summary>All palettes, in the order in which they are offered.</summary>
     public static IReadOnlyList<Palette> All { get; } = [Classic, Embers, Lagoon, Blossom, Chalk];
 
+    /// <summary>
+    /// One for each solution in a Newton picture: yellow, blue and pink like the rings on it, bright beside the solution and darker with every
+    /// step.
+    /// </summary>
+    public static IReadOnlyList<Palette> ForSolutions { get; } =
+    [
+        new("solution-1", (0, "#ffe2a3"), (0.18, "#ffc043"), (0.45, "#9c6410"), (0.75, "#1d1404"), (0.96, "#1d1404")),
+        new("solution-2", (0, "#b4d8ff"), (0.18, "#58a9f8"), (0.45, "#1f5a9e"), (0.75, "#071526"), (0.96, "#071526")),
+        new("solution-3", (0, "#ffbad1"), (0.18, "#f2709c"), (0.45, "#96305a"), (0.75, "#220a14"), (0.96, "#220a14")),
+    ];
+
+    /// <summary>The place of the darkest colour in the palettes for solutions. Beyond it, they would begin again with the brightest one.</summary>
+    public const double Darkest = 0.95;
+
     /// <summary>A short name for addresses.</summary>
     public string Key { get; }
 

@@ -46,6 +46,26 @@ public class TrackTests
         Assert.That((place - new Complex(expectedX, expectedY)).Magnitude, Is.LessThan(1e-12));
     }
 
+    // In a picture that can be enlarged, a step is always about a pixel, and the number has as many decimals as it needs.
+    [TestCase(4, 0.01, 2)]
+    [TestCase(40, 0.01, 2)]
+    [TestCase(1.7, 0.001, 3)]
+    [TestCase(0.12, 0.0001, 4)]
+    [TestCase(0.0005, 0.000001, 6)]
+    public void TheStepsBecomeSmallerWithTheZoom(double width, double step, int decimals)
+    {
+        Assert.That(Track.StepIn(width), Is.EqualTo(step).Within(1e-15));
+        Assert.That(Track.DecimalsIn(width), Is.EqualTo(decimals));
+
+        Track track = Track.InPicture(() => width);
+        Area all = new(-1, -1, 1, 1);
+        Complex place = track.Nearest(new Complex(0.1234567891, -0.1), all);
+        Assert.That(place, Is.EqualTo(new Complex(Math.Round(0.1234567891, decimals), -0.1)));
+        Assert.That((track.Step(place, 1, -2, all) - place - step * new Complex(5, -10)).Magnitude, Is.LessThan(1e-12));
+        Assert.That(track.Nearest(new Complex(3, -3), all), Is.EqualTo(new Complex(1, -1)), "a ring never leaves the picture");
+        Assert.That(track.Describe(Lang.De, place), Is.EqualTo($"{Lang.De.Format(place.Real, "0.######")}\u00A0−\u00A00,1i"));
+    }
+
     [Test]
     public void AmongPlacesTheHandleTakesTheNearestAndAKeyTheNext()
     {

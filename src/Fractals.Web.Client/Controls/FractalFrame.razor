@@ -38,7 +38,7 @@
     public string Description { get; set; } = "";
 
     [Parameter, EditorRequired]
-    public FractalRule Rule { get; set; } = new(Family.Mandelbrot);
+    public PictureRule Rule { get; set; } = new FractalRule(Family.Mandelbrot);
 
     [Parameter]
     public Colouring Colouring { get; set; } = new(Palette.Classic);

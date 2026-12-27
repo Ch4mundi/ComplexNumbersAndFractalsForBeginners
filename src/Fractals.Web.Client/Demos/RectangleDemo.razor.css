@@ -1,0 +1,40 @@
+/* From the slowest guess, 4, it takes seven steps. The place for all of them is there from the beginning, so nothing below moves. */
+.guesses {
+    align-self: start;
+    display: grid;
+    align-content: start;
+    min-height: 17.25rem;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+caption {
+    display: block;
+    padding-bottom: var(--space-xs);
+    color: var(--chalk-soft);
+    font-size: var(--text-s);
+    text-align: left;
+}
+
+tr {
+    display: flex;
+    gap: var(--space-s);
+    line-height: 1.6;
+}
+
+th {
+    min-width: 1ch;
+    color: var(--chalk-soft);
+    font-weight: 400;
+}
+
+td {
+    padding: 0;
+    color: var(--chalk-soft);
+    white-space: nowrap;
+}
+
+b {
+    color: var(--arrow-1);
+    font-weight: 600;
+}

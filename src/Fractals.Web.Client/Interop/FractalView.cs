@@ -8,15 +8,39 @@ using Microsoft.AspNetCore.Components;
 namespace Fractals.Web.Client.Interop;
 
 /// <summary>What a fractal view shows.</summary>
+public abstract record PictureRule
+{
+    /// <summary>The part of the plane that can be seen at the beginning.</summary>
+    public abstract Area Home { get; }
+
+    /// <summary>True for a picture in which nothing is black, even if some points take longer than the limit.</summary>
+    public virtual bool IsDust => false;
+
+    /// <summary>True for the Mandelbrot set, the only one that can be drawn as <see cref="Differences"/>, and so to 10 trillion times.</summary>
+    public virtual bool CanGoDeep => false;
+
+    /// <summary>After so many steps the search ends.</summary>
+    public virtual int StepLimit(View view) => view.StepLimit;
+
+    /// <summary>The smallest width for which the seven digits of the graphics card are enough.</summary>
+    public virtual double Deepest(PictureSize size) => View.DeepestWithoutDifferences(size);
+
+    /// <summary>True if the visitor should keep the same view when this replaces the other one.</summary>
+    public abstract bool IsLike(PictureRule other);
+
+    /// <summary>The colour of a point, or null if it is black. The graphics card does the same.</summary>
+    public abstract (byte Red, byte Green, byte Blue)? ColourAt(Complex point, int limit, Colouring colouring);
+}
+
+/// <summary>A picture of the Mandelbrot family: the colours say how fast a path flees.</summary>
 /// <param name="Family">The rule for one step.</param>
 /// <param name="JuliaC">
 /// The number that is added in every step. Then this is a Julia picture, in which every point is the start of an orbit. Without it,
 /// it is a Mandelbrot picture: every orbit starts at 0, and the point is the number that is added.
 /// </param>
-public sealed record FractalRule(Family Family, Complex? JuliaC = null)
+public sealed record FractalRule(Family Family, Complex? JuliaC = null) : PictureRule
 {
-    /// <summary>The part of the plane that can be seen at the beginning.</summary>
-    public Area Home
+    public override Area Home
     {
         get
         {
@@ -37,18 +61,66 @@ public sealed record FractalRule(Family Family, Complex? JuliaC = null)
         }
     }
 
-    /// <summary>True for a Julia picture that is dust, in which nothing is black. Following the path from 0 takes a moment.</summary>
-    public bool IsDust => JuliaC is { } c && JuliaSet.IsDust(Family, c);
+    /// <summary>True for a Julia picture that is dust. Following the path from 0 takes a moment.</summary>
+    public override bool IsDust => JuliaC is { } c && JuliaSet.IsDust(Family, c);
+
+    public override bool CanGoDeep => JuliaC is null && Family == Family.Mandelbrot;
 
     /// <summary>
     /// After so many steps the search ends. In a Julia picture that is dust, whole areas can take hundreds of steps, and with too few all
     /// of them would get the same colour.
     /// </summary>
-    public int StepLimit(View view) => view.StepLimit + (JuliaC is null ? 0 : 700);
+    public override int StepLimit(View view) => view.StepLimit + (JuliaC is null ? 0 : 700);
 
-    /// <summary>True for the Mandelbrot set, the only one that can be drawn as <see cref="Differences"/>, and so to 10 trillion times.</summary>
-    public bool CanGoDeep => JuliaC is null && Family == Family.Mandelbrot;
+    public override bool IsLike(PictureRule other) => other is FractalRule rule && rule.Family == Family && rule.JuliaC is null == JuliaC is null;
+
+    public override (byte Red, byte Green, byte Blue)? ColourAt(Complex point, int limit, Colouring colouring)
+    {
+        (Complex start, Complex c) = JuliaC is { } fixedC ? (point, fixedC) : (0, point);
+        return Escape.Smooth(Family, start, c, limit) is { } smooth
+            ? colouring.At(colouring.HasBands ? Escape.Count(Family, start, c, limit) : 0, smooth)
+            : null;
+    }
 }
+
+/// <summary>A Newton picture: the colours say which solution a path finds. Black is what finds none.</summary>
+/// <param name="Solutions">The solutions of the equation, three at most.</param>
+/// <param name="Frame">The part of the plane that can be seen at the beginning.</param>
+/// <param name="IsMap">
+/// Without it, every point is the start of a path. With it, every point is the place of the last solution, and the path starts in the middle
+/// of all solutions, because this one start decides whether there is something black in the picture for this place.
+/// </param>
+public sealed record NewtonRule(IReadOnlyList<Complex> Solutions, Area Frame, bool IsMap = false) : PictureRule
+{
+    public override Area Home => Frame;
+
+    // Four times as wide as for numbers up to 2: up to 8, neighbouring floats lie four times as far apart.
+    public override double Deepest(PictureSize size) => 4 * View.DeepestWithoutDifferences(size);
+
+    public override bool IsLike(PictureRule other) => other is NewtonRule rule && rule.IsMap == IsMap && rule.Frame == Frame;
+
+    /// <summary>What the path finds that belongs to this point.</summary>
+    public Found? Find(Complex point, int limit)
+    {
+        Complex[] solutions = [.. Solutions];
+        if (!IsMap)
+        {
+            return Newton.Find(point, limit, solutions);
+        }
+
+        solutions[^1] = point;
+        return Newton.Find(Newton.Middle(solutions), limit, solutions);
+    }
+
+    public override (byte Red, byte Green, byte Blue)? ColourAt(Complex point, int limit, Colouring colouring) =>
+        Find(point, limit) is { } found ? colouring.At(found) : null;
+}
+
+/// <summary>What the graphics card has counted for one pixel.</summary>
+/// <param name="Solution">In a Newton picture the number of the solution that was found, beginning with 1. Otherwise 0.</param>
+/// <param name="Steps">The number of steps, or the limit if nothing has happened until then.</param>
+/// <param name="Smooth">The same with decimals, or -1000 instead of the limit.</param>
+public readonly record struct Counted(int Solution, int Steps, double Smooth);
 
 /// <summary>Something that a fractal view wants to have explained to the visitor.</summary>
 public enum FractalNote
@@ -86,7 +158,7 @@ public sealed partial class FractalView : IDisposable
     private readonly Action _changed;
     private readonly Action<FractalNote> _noted;
 
-    private FractalRule _rule = new(Family.Mandelbrot);
+    private PictureRule _rule = new FractalRule(Family.Mandelbrot);
     private bool _allFlee;
     private Colouring? _colouring;
     private PictureSize _size;
@@ -104,7 +176,7 @@ public sealed partial class FractalView : IDisposable
     public bool IsSupported { get; private set; }
 
     /// <summary>The fractal that is shown.</summary>
-    public FractalRule Rule => _rule;
+    public PictureRule Rule => _rule;
 
     /// <summary>What can be seen now. Null as long as the element has no size.</summary>
     public View? View => _view;
@@ -140,7 +212,7 @@ public sealed partial class FractalView : IDisposable
     public View Home => View.Around(_rule.Home.XMin, _rule.Home.YMin, _rule.Home.XMax, _rule.Home.YMax, _size);
 
     // The smallest width. The start is wider in a wide window, and the zoom that the visitor reads must end at the same number everywhere.
-    private double Deepest => _rule.CanGoDeep ? Home.Width / View.DeepestZoom : View.DeepestWithoutDifferences(_size);
+    private double Deepest => _rule.CanGoDeep ? Home.Width / View.DeepestZoom : _rule.Deepest(_size);
 
     /// <summary>Loads the JavaScript and prepares the graphics card.</summary>
     /// <param name="navigation">The service that knows the base address of the app.</param>
@@ -158,11 +230,11 @@ public sealed partial class FractalView : IDisposable
         return view;
     }
 
-    /// <summary>Shows a fractal. If only the number c of a Julia picture has changed, the view stays where it is.</summary>
+    /// <summary>Shows a fractal. If only something like the number c of a Julia picture has changed, the view stays where it is.</summary>
     /// <param name="rule">The fractal.</param>
-    public void Show(FractalRule rule)
+    public void Show(PictureRule rule)
     {
-        bool isSameKind = rule.Family == _rule.Family && rule.JuliaC is null == _rule.JuliaC is null;
+        bool isSameKind = rule.IsLike(_rule);
         _rule = rule;
         _allFlee = rule.IsDust;
         if (isSameKind)
@@ -181,7 +253,7 @@ public sealed partial class FractalView : IDisposable
         if (colouring != _colouring)
         {
             _colouring = colouring;
-            Paint(_id, colouring.Palette.Strip(PaletteSize), colouring.Density, colouring.Shift, colouring.HasBands);
+            Paint(_id, StripsOf(colouring.Palette), 1 + Palette.ForSolutions.Count, colouring.Density, colouring.Shift, colouring.HasBands);
         }
     }
 
@@ -225,13 +297,13 @@ public sealed partial class FractalView : IDisposable
     /// <summary>Fulfilled when the picture is complete and sharp.</summary>
     public Task FinishedAsync() => IsSupported ? Finished(_id) : Task.CompletedTask;
 
-    /// <summary>What the graphics card has counted at some pixels: the steps, and the same with decimals or -1000 for a point that stays inside. For tests.</summary>
+    /// <summary>What the graphics card has counted at some pixels. For tests.</summary>
     /// <param name="pixels">Column and row, counted from the upper left corner. Those of one row should follow each other.</param>
     /// <returns>Empty if the picture is not finished.</returns>
-    public (int Steps, double Smooth)[] Read(IReadOnlyCollection<(int Column, int Row)> pixels)
+    public Counted[] Read(IReadOnlyCollection<(int Column, int Row)> pixels)
     {
         double[] numbers = Read(_id, [.. pixels.Select(pixel => pixel.Column)], [.. pixels.Select(pixel => pixel.Row)]);
-        return [.. numbers.Chunk(2).Select(pair => ((int)pair[0], pair[1]))];
+        return [.. numbers.Chunk(3).Select(pixel => new Counted((int)pixel[0], (int)pixel[1], pixel[2]))];
     }
 
     /// <summary>Calculates a small picture of the beginning in C#, for browsers that cannot use the graphics card.</summary>
@@ -277,7 +349,7 @@ public sealed partial class FractalView : IDisposable
         // The widest view is four times as wide as the beginning. Going there step by step must not move the picture to the side.
         factor = Math.Max(factor, _view.Width / (4 * Home.Width));
         View closer = _view.ZoomAround(factor, right, down, _size, Deepest);
-        if (factor > 1 && closer.Width > _view.Width * 0.9999)
+        if (factor > 1 && _view.Width < Deepest * 1.0001) // not compared with the closer view: a gentle zoom begins with steps that hardly change anything
         {
             _noted(FractalNote.Deepest);
         }
@@ -333,10 +405,17 @@ public sealed partial class FractalView : IDisposable
             fromReference = ((_view.X - reference.X).High, (_view.Y - reference.Y).High);
         }
 
-        Complex c = _rule.JuliaC ?? 0;
+        // Power, fold, whether the point is a start, c, and the solutions. Without solutions, it is a picture of the Mandelbrot family.
+        (int Power, Fold Fold, bool IsStart, Complex C, IReadOnlyList<Complex> Solutions) rule = _rule switch
+        {
+            FractalRule family => (family.Family.Power, family.Family.Fold, family.JuliaC is not null, family.JuliaC ?? 0, []),
+            NewtonRule newton => (0, Fold.None, !newton.IsMap, 0, newton.Solutions),
+            _ => throw new NotSupportedException($"The graphics card has no program for {_rule.GetType().Name}."),
+        };
         (double factor, double right, double up) = (_sent ?? _view).Within(_view, _size);
-        Show(_id, _rule.Family.Power, (int)_rule.Family.Fold, _rule.JuliaC is not null, _rule.CanGoDeep, _view.X.High, _view.Y.High,
-            _view.PixelStep(_size), Limit, _allFlee, c.Real, c.Imaginary, fromReference.X, fromReference.Y, factor, right, up);
+        Show(_id, rule.Power, (int)rule.Fold, rule.IsStart, _rule.CanGoDeep, _view.X.High, _view.Y.High, _view.PixelStep(_size), Limit, _allFlee,
+            rule.C.Real, rule.C.Imaginary, [.. rule.Solutions.SelectMany(solution => new[] { solution.Real, solution.Imaginary })],
+            fromReference.X, fromReference.Y, factor, right, up);
         _sent = _view;
     }
 
@@ -362,6 +441,10 @@ public sealed partial class FractalView : IDisposable
         return _reference;
     }
 
+    // The colours for the steps until a path flees, and then those of each solution.
+    private static byte[] StripsOf(Palette palette) =>
+        [.. palette.Strip(PaletteSize), .. Palette.ForSolutions.SelectMany(solution => solution.Strip(PaletteSize))];
+
     [JSImport("create", "fractal")]
     private static partial bool Create(string id, string description, double sharpness,
         [JSMarshalAs<JSType.Function<JSType.Number, JSType.Number>>] Action<int, int> resized,
@@ -370,14 +453,14 @@ public sealed partial class FractalView : IDisposable
         [JSMarshalAs<JSType.Function<JSType.String>>] Action<string> noted);
 
     [JSImport("show", "fractal")]
-    private static partial void Show(string id, int power, int fold, bool isJulia, bool hasDifferences, double centreX, double centreY,
-        double pixelStep, int limit, bool allFlee, double juliaX, double juliaY, double fromX, double fromY, double factor, double right, double up);
+    private static partial void Show(string id, int power, int fold, bool isStart, bool hasDifferences, double centreX, double centreY,
+        double pixelStep, int limit, bool allFlee, double juliaX, double juliaY, double[] solutions, double fromX, double fromY, double factor, double right, double up);
 
     [JSImport("setOrbit", "fractal")]
     private static partial void SetOrbit(string id, [JSMarshalAs<JSType.MemoryView>] Span<byte> points);
 
     [JSImport("paint", "fractal")]
-    private static partial void Paint(string id, [JSMarshalAs<JSType.MemoryView>] Span<byte> strip, double density, double shift, bool hasBands);
+    private static partial void Paint(string id, [JSMarshalAs<JSType.MemoryView>] Span<byte> strips, int rows, double density, double shift, bool hasBands);
 
     [JSImport("glide", "fractal")]
     private static partial void Glide(string id, double factor);

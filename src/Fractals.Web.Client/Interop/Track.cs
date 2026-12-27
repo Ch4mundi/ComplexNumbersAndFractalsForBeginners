@@ -29,6 +29,16 @@ public abstract record Track
     /// <param name="within">Only this part of it, for example so that the sum of two numbers can be seen, too.</param>
     public static Track Free(double snap = 0, Area? within = null) => new FreeTrack(snap, within);
 
+    /// <summary>Everywhere in a picture that can be enlarged. The further the visitor goes in, the smaller are the steps.</summary>
+    /// <param name="width">How much of the plane fits between the left and the right edge now.</param>
+    public static Track InPicture(Func<double> width) => new PictureTrack(width);
+
+    /// <summary>The steps in a picture of this width: a hundredth at the beginning, and about a pixel or two further down.</summary>
+    public static double StepIn(double width) => Math.Min(0.01, Math.Pow(10, Math.Floor(Math.Log10(width / 300))));
+
+    /// <summary>So many decimals tell two neighbouring steps in a picture of this width apart.</summary>
+    public static int DecimalsIn(double width) => (int)Math.Round(-Math.Log10(StepIn(width)));
+
     /// <summary>Everywhere inside a circle, and on it.</summary>
     /// <param name="radius">Its radius.</param>
     /// <param name="snap">Only multiples of this. It must not be 0.</param>
@@ -102,7 +112,8 @@ public abstract record Track
     }
 
     private sealed record FreeTrack(double SnapStep, Area? Within) : Track
-    {        public override bool IsFlat => true;
+    {
+        public override bool IsFlat => true;
 
         public override Complex Nearest(Complex pointer, Area visible)
         {
@@ -124,6 +135,26 @@ public abstract record Track
         private Area Limit(Area visible) => Within is not { } area ? visible : new Area(
             Math.Max(visible.XMin, area.XMin), Math.Max(visible.YMin, area.YMin),
             Math.Min(visible.XMax, area.XMax), Math.Min(visible.YMax, area.YMax));
+    }
+
+    private sealed record PictureTrack(Func<double> Width) : Track
+    {
+        private const int KeySteps = 5;
+
+        public override bool IsFlat => true;
+
+        public override Complex Nearest(Complex pointer, Area visible)
+        {
+            double step = StepIn(Width());
+            return new Complex(
+                Snap(pointer.Real, visible.XMin, visible.XMax, step),
+                Snap(pointer.Imaginary, visible.YMin, visible.YMax, step));
+        }
+
+        public override Complex Step(Complex place, int right, int up, Area visible) =>
+            Nearest(place + KeySteps * StepIn(Width()) * new Complex(right, up), visible);
+
+        public override string Describe(Lang lang, Complex place) => PlaneNumber.Write(lang, place, DecimalsIn(Width()));
     }
 
     private sealed record DiscTrack(double Radius, double SnapStep, Complex Centre, int KeySteps, Complex? Magnet, Area? Within) : Track

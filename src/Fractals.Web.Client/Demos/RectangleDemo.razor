@@ -1,0 +1,127 @@
+@* "From a rectangle to a square": the visitor guesses a width, and each step makes a better guess out of it. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="rectangle" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: from a rectangle to a square", "Experiment: Vom Rechteck zum Quadrat")">
+    <div class="pair">
+        <div id="@PlaneId" class="plane" style="--shape: @Number(_area.XMax - _area.XMin) / @Number(_area.YMax - _area.YMin)"></div>
+        <table class="guesses">
+            <caption>@Lang.Pick("Width after each step. The right digits are yellow.", "Breite nach jedem Schritt. Die richtigen Ziffern sind gelb.")</caption>
+            <tbody>
+                @foreach ((int step, decimal width) in _rectangle.Widths.Index())
+                {
+                    (string right, string wrong) = Rectangle.Split(Lang, width);
+                    <tr>
+                        <th scope="row">@step</th>
+                        <td><b>@right</b>@wrong</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="presets">
+        <button type="button" disabled="@_rectangle.IsDone" @onclick="Improve">@Lang.Pick("Next step", "Nächster Schritt")</button>
+        <button type="button" class="quiet" disabled="@(_rectangle.Steps == 0)" @onclick="() => Guess(_rectangle.Widths[0])">@Lang.Pick("Back to the guess", "Zurück zur Schätzung")</button>
+    </div>
+
+    <p class="reading" role="status" style="--lines-narrow: 3">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@_rectangle.Sentence(Lang)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "rectangle-plane";
+
+    // From the corner at 0 to the widest guess, 4, and to the highest one, 2. The numbers beside the sides need some space.
+    private static readonly Area _area = new(-0.7, -0.5, 4.3, 2.4);
+
+    private Rectangle _rectangle = new(3);
+    private double _width = 3; // what is drawn now, on the way to the last guess
+    private bool _isReady;
+    private bool _isGone;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _corner;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        Motion motion = await Motion.CreateAsync(Navigation);
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, _area, Lang.Pick(
+            "A rectangle with the area 2. Its upper right corner can be moved. The more steps there are, the more it looks like a square.",
+            "Ein Rechteck mit der Fläche 2. Seine Ecke rechts oben lässt sich bewegen. Je mehr Schritte es gibt, desto mehr gleicht es einem Quadrat."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        (_plane, _motion) = (plane, motion);
+        Complex[] corners = [.. Rectangle.Guesses.Select(width => Rectangle.Corner((double)width))];
+        _corner = plane.AddHandle(Lang.Pick("Corner", "Ecke"), corners[Rectangle.Guesses.Index().First(guess => guess.Item == _rectangle.Width).Index], Colour.Arrow1,
+            Track.Among(corners), corner =>
+            {
+                Guess(Rectangle.Guesses[Array.IndexOf(corners, corner)]);
+                StateHasChanged();
+            }, corner => Lang.Pick($"Width {Side(corner.Real)}, height {Side(corner.Imaginary)}", $"Breite {Side(corner.Real)}, Höhe {Side(corner.Imaginary)}"));
+        Draw();
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    private void Guess(decimal width)
+    {
+        _motion?.Stop();
+        (_rectangle, _width) = (new Rectangle(width), (double)width);
+        Draw();
+    }
+
+    private void Improve()
+    {
+        _motion?.Finish();
+        double from = _width;
+        _rectangle.Improve();
+        double to = (double)_rectangle.Width;
+        _motion?.Run(0.7, share =>
+        {
+            _width = from + share * (to - from);
+            Draw();
+        });
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        Complex corner = Rectangle.Corner(_width);
+        Complex first = Rectangle.Corner((double)_rectangle.Widths[0]);
+        _plane.DrawPath("guess", new[] { first.Imaginary * Complex.ImaginaryOne, first, first.Real }, Colour.ChalkSoft, thickness: 1);
+        _plane.DrawShape("rectangle", new[] { 0, corner.Real, corner, corner.Imaginary * Complex.ImaginaryOne }, Colour.Arrow1);
+        _plane.DrawLabel("width", new Complex(corner.Real / 2, -0.22), Side(corner.Real), Colour.Chalk, hasDot: false);
+        _plane.DrawLabel("height", new Complex(-0.32, corner.Imaginary / 2), Side(corner.Imaginary), Colour.Chalk, hasDot: false);
+        _corner?.MoveTo(corner);
+    }
+
+    private string Side(double length) => Lang.Format(length, "0.##");
+
+    private static string Number(double value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+}
