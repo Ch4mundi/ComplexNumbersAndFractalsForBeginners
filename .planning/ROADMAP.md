@@ -77,13 +77,14 @@ Plans:
 ### Phase 5: Fractal Generator
 **Goal**: The visitor makes an image that nobody has seen before, saves it and shares it.
 **Depends on**: Phase 4
-**Plans**: 4 plans (shared design first: `phases/05-generator/05-DESIGN.md`)
+**Plans**: 5 plans (shared design: `phases/05-generator/05-DESIGN.md`)
 
 Plans:
-- [ ] 05-01: One description for every fractal (kind, settings, view, colours) that can be written into an address and read back; catalogue with ready-made images
-- [ ] 05-02: The workbench: choose a kind, change every setting live, drag c and other points in the picture, colours, full screen, undo, "surprise me"
-- [ ] 05-03: Own formulas: a parser in C# that gives clear messages and translates into the language of the graphics card. It passes on only what it knows, and limits length and depth, because links can bring formulas from strangers
-- [ ] 05-04: Save as PNG up to 4096 pixels, share as a link, and chapter 11: the text around the workbench in both languages, published
+- [ ] 05-01: Recipe and link: one description for every picture of all six kinds (kind, numbers, view, colours), written into a link and read back; 30 ready-made pictures, undo, "surprise me". Only C#
+- [ ] 05-02: The workbench: page, layout on computer and phone, Mandelbrot family, Newton and 3D, the small picture with "Swap", colours, the address
+- [ ] 05-03: Copies and clouds: both with zoom, own colours, full screen
+- [ ] 05-04: Own formulas: a parser in C# that gives clear messages and translates into the language of the graphics card. It passes on only what it knows, and limits length and depth, because links can bring formulas from strangers
+- [ ] 05-05: Save as PNG up to 4096 pixels, share, and chapter 11: the text around the workbench in both languages, three pictures to rebuild, published. Links from chapters 4 to 10 into the generator
 
 ### Phase 6: Polish and Ship
 **Goal**: v1.0 is live and reachable from the menu.
@@ -106,6 +107,7 @@ Plans:
 | 2026-12-25 | Own formulas, translated by C# | Owner |
 | 2026-12-25 | Mandelbrot set up to 10^13, drawn as differences to a precise orbit from C# | Owner chose the depth. C# for every pixel was measured first: 10 to 20 seconds per picture instead of about 30 ms, and at 10^13 less exact |
 | 2026-12-25 | No three.js and no other JavaScript packages | 3D fractals consist of no triangles; a shader of our own draws them |
+| 2026-12-28 | A picture is a recipe; five plans instead of four for the generator; three pictures to rebuild instead of three questions | Owner approved the design with its clickable sketch |
 
 ## Progress
 
@@ -115,5 +117,5 @@ Plans:
 | 2. Complex Numbers | 3/3 | Complete | 2026-12-26 |
 | 3. Repetition | 4/4 | Complete | 2026-12-27 |
 | 4. More Fractals | 3/3 | Complete | 2026-12-27 |
-| 5. Fractal Generator | 0/4 | Not started | - |
+| 5. Fractal Generator | 0/5 | In progress | - |
 | 6. Polish and Ship | 0/4 | Not started | - |
