@@ -3,7 +3,10 @@ using Microsoft.AspNetCore.Components;
 
 namespace Fractals.Web.Client.Interop;
 
-/// <summary>The part of the address behind the #, in which the workbench keeps the recipe of its picture.</summary>
+/// <summary>
+/// What the workbench needs from the page around it: the part of the address behind the #, in which it keeps the recipe of its picture, and the full
+/// screen.
+/// </summary>
 /// <remarks>Create it in OnAfterRenderAsync and dispose it together with the component.</remarks>
 public sealed partial class WorkbenchPage : IDisposable
 {
@@ -31,6 +34,14 @@ public sealed partial class WorkbenchPage : IDisposable
     /// <summary>On a phone, the row with the kinds is wider than the screen. This brings the chosen one into view.</summary>
     public void Reveal(string id) => RevealIn(id);
 
+    /// <summary>Lets an element fill the screen. Its class has to give it the size.</summary>
+    /// <param name="id">The id of the element.</param>
+    /// <param name="left">Called when this is over: after <see cref="Reduce"/>, with the Escape key, or in any other way that the browser knows.</param>
+    public void Enlarge(string id, Action left) => EnlargeElement(id, left);
+
+    /// <summary>Goes back from the full screen.</summary>
+    public void Reduce() => ReduceElement();
+
     public void Dispose() => End();
 
     [JSImport("begin", "workbench")]
@@ -44,6 +55,12 @@ public sealed partial class WorkbenchPage : IDisposable
 
     [JSImport("reveal", "workbench")]
     private static partial void RevealIn(string id);
+
+    [JSImport("enlarge", "workbench")]
+    private static partial void EnlargeElement(string id, [JSMarshalAs<JSType.Function>] Action left);
+
+    [JSImport("reduce", "workbench")]
+    private static partial void ReduceElement();
 
     [JSImport("end", "workbench")]
     private static partial void End();

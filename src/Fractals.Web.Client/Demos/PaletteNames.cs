@@ -20,12 +20,19 @@ public static class PaletteNames
     public static string Ring(this Palette solution) => Css(solution.At(0.18));
 
     /// <summary>The colours side by side, for CSS.</summary>
-    public static string Ribbon(this Palette palette)
+    /// <param name="palette">The palette.</param>
+    /// <param name="end">The last place on its circle that is shown.</param>
+    public static string Ribbon(this Palette palette, double end = 1)
     {
         const int Parts = 12;
-        IEnumerable<string> colours = Enumerable.Range(0, Parts + 1).Select(i => Css(palette.At((double)i / Parts)));
+        IEnumerable<string> colours = Enumerable.Range(0, Parts + 1).Select(i => Css(palette.At(end * i / Parts)));
         return $"linear-gradient(90deg, {string.Join(", ", colours)})";
     }
 
-    private static string Css((byte Red, byte Green, byte Blue) colour) => $"#{colour.Red:x2}{colour.Green:x2}{colour.Blue:x2}";
+    /// <summary>One field beside the other, for CSS.</summary>
+    public static string Fields(IReadOnlyList<string> colours) =>
+        $"linear-gradient(90deg, {string.Join(", ", colours.Select((colour, i) => $"{colour} {100 * i / colours.Count}% {100 * (i + 1) / colours.Count}%"))})";
+
+    /// <summary>A colour as CSS writes it: "#2b74cf".</summary>
+    public static string Css((byte Red, byte Green, byte Blue) colour) => $"#{colour.Red:x2}{colour.Green:x2}{colour.Blue:x2}";
 }

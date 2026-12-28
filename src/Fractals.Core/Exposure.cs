@@ -38,13 +38,15 @@ public static class Exposure
     /// <param name="shades">The colours, dark at 0 and bright at <see cref="Palette.Brightest"/>.</param>
     /// <param name="tone">How bright a pixel becomes.</param>
     /// <param name="pixels">Gets one number for each pixel, with red in the lowest eight bits, then green, blue and 255.</param>
-    public static void Develop(HitMap map, Palette shades, Tone tone, Span<int> pixels)
+    /// <param name="strength">2 makes everything twice as bright.</param>
+    /// <param name="fog">So much is added everywhere, also where nothing has been hit. Below 0, thin veils disappear.</param>
+    public static void Develop(HitMap map, Palette shades, Tone tone, Span<int> pixels, double strength = 1, double fog = 0)
     {
         double[] brightness = Brightness(map.Counts, tone);
         var colours = new int[Classes];
         for (int i = 0; i < Classes; i++)
         {
-            (byte red, byte green, byte blue) = shades.At(brightness[i] * Palette.Brightest);
+            (byte red, byte green, byte blue) = shades.At(Math.Clamp(strength * brightness[i] + fog, 0, 1) * Palette.Brightest);
             colours[i] = red | green << 8 | blue << 16 | 255 << 24;
         }
 
@@ -61,7 +63,9 @@ public static class Exposure
     /// <param name="blue">The hits for blue.</param>
     /// <param name="tone">How bright each of the three becomes.</param>
     /// <param name="pixels">As in <see cref="Develop"/>.</param>
-    public static void DevelopThree(HitMap red, HitMap green, HitMap blue, Tone tone, Span<int> pixels)
+    /// <param name="strength">As in <see cref="Develop"/>.</param>
+    /// <param name="fog">As in <see cref="Develop"/>.</param>
+    public static void DevelopThree(HitMap red, HitMap green, HitMap blue, Tone tone, Span<int> pixels, double strength = 1, double fog = 0)
     {
         int[] reds = Shades(red, tone, 0), greens = Shades(green, tone, 8), blues = Shades(blue, tone, 16);
         ReadOnlySpan<int> r = red.Counts, g = green.Counts, b = blue.Counts;
@@ -70,7 +74,8 @@ public static class Exposure
             pixels[i] = reds[ClassOf(r[i])] | greens[ClassOf(g[i])] | blues[ClassOf(b[i])] | 255 << 24;
         }
 
-        static int[] Shades(HitMap map, Tone tone, int shift) => [.. Brightness(map.Counts, tone).Select(value => (int)Math.Round(255 * value) << shift)];
+        int[] Shades(HitMap map, Tone tone, int shift) =>
+            [.. Brightness(map.Counts, tone).Select(value => (int)Math.Round(255 * Math.Clamp(strength * value + fog, 0, 1)) << shift)];
     }
 
     // For each class the brightness from 0 to 1.

@@ -9,11 +9,12 @@
 //
 //   for f in <folder>/*.pam; do cwebp -quiet -q 80 -m 6 -sharp_yuv $f -o src/Fractals.Web/wwwroot/images/generator/$(basename $f .pam).webp; done
 //
-// Run it again after a change in ReadyMade.cs. Copies, clouds and own formulas follow as soon as the app itself can draw them.
+// Run it again after a change in ReadyMade.cs. Own formulas follow as soon as the app itself can draw them.
 
 using System.Numerics;
 using System.Text;
 using Fractals.Core;
+using Fractals.Core.Drawn;
 using Fractals.Core.Recipes;
 
 const int Fineness = 4; // so many points in each direction for one pixel, or the edge would flicker
@@ -30,8 +31,8 @@ foreach (ReadyMade picture in ReadyMade.All)
     }
 }
 
-// The colour at a place of the fine picture, or null for the kinds that this tool cannot draw yet. Beside a body there is no colour: the board, which
-// is not equally dark for everybody, shines through.
+// The colour at a place of the fine picture, or null for the kinds that this tool cannot draw yet. Beside a body and between copies there is no colour:
+// the board shines through.
 Func<double, double, (byte, byte, byte)?>? ColoursOf(Recipe recipe)
 {
     View view = recipe.SeenIn(fine);
@@ -51,6 +52,19 @@ Func<double, double, (byte, byte, byte)?>? ColoursOf(Recipe recipe)
         case BodyMotif motif:
             Photo photo = new(motif.Body, motif.Steps, motif.Knife ?? Photo.NoKnife, view, fine);
             return (right, down) => photo.At(right, down) is { } seen ? recipe.Colours.At(seen) : null;
+        case Motif motif when DrawnPicture.IsFor(motif):
+            DrawnPicture drawn = DrawnPicture.Of(motif, view, fine);
+            while (drawn.GoOn())
+            {
+            }
+
+            var pixels = new int[fine.Width * fine.Height];
+            int width = drawn.Develop(recipe.Colours, pixels).Width;
+            return width != fine.Width ? throw new InvalidOperationException($"{motif.Kind} is not finished.") : (right, down) =>
+            {
+                int pixel = pixels[(int)down * width + (int)right];
+                return pixel == 0 ? null : ((byte)pixel, (byte)(pixel >> 8), (byte)(pixel >> 16));
+            };
         default:
             return null;
     }

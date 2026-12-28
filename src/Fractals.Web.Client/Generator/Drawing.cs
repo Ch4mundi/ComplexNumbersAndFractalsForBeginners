@@ -1,20 +1,21 @@
 using System.Numerics;
 using Fractals.Core;
+using Fractals.Core.Drawn;
 using Fractals.Core.Recipes;
 using Fractals.Web.Client.Interop;
 
 namespace Fractals.Web.Client.Generator;
 
-/// <summary>From a recipe to what the graphics card draws.</summary>
+/// <summary>From a recipe to what is drawn, and to the rings on it.</summary>
 public static class Drawing
 {
     // A ring is placed with doubles, and further down its place would no longer be right to the pixel.
     private const double SmallestWidthForRings = 1e-9;
 
-    /// <summary>True for the kinds that the workbench can show. The others follow in the next plans.</summary>
-    public static bool CanDraw(Kind kind) => kind is Kind.Mandelbrot or Kind.Newton or Kind.Space;
+    /// <summary>True for the kinds that the workbench can show. The last one follows in the next plan.</summary>
+    public static bool CanDraw(Kind kind) => kind is not Kind.Own;
 
-    /// <summary>What the graphics card has to draw.</summary>
+    /// <summary>What the graphics card has to draw, for all motifs that C# does not draw itself (<see cref="DrawnPicture.IsFor"/>).</summary>
     public static PictureRule RuleFor(Motif motif) => motif switch
     {
         FamilyMotif { IsJulia: true } family => new FractalRule(family.Family, family.C ?? 0),
@@ -36,6 +37,22 @@ public static class Drawing
 
     /// <summary>True if the picture is a map, and its ring can be seen and dragged.</summary>
     public static bool HasRingForC(Recipe recipe) => recipe.Motif is FamilyMotif { IsJulia: false } && recipe.Seen.Width >= SmallestWidthForRings;
+
+    /// <summary>
+    /// The recipe with other numbers. Its beginning may be larger or smaller then, and the present view has to stay close to it. Otherwise, the link would
+    /// lead to a view that nobody can reach.
+    /// </summary>
+    public static Recipe With(this Recipe recipe, Motif motif)
+    {
+        Recipe next = recipe with { Motif = motif };
+        if (next.View is not { } view)
+        {
+            return next;
+        }
+
+        View near = view.Near(next.Home);
+        return next with { View = near with { Width = Math.Max(near.Width, next.Home.Width / motif.DeepestZoom) } };
+    }
 
     /// <summary>The recipe with another c.</summary>
     public static Recipe WithC(this Recipe recipe, Complex? c) => recipe with

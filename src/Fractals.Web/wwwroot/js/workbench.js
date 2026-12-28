@@ -1,11 +1,12 @@
-// The address of the workbench (Interop/WorkbenchPage.cs). The recipe of the picture stands behind the #, so that the address of the page
-// is always a link to this picture.
+// The page around the workbench (Interop/WorkbenchPage.cs): its address and the full screen. The recipe of the picture stands behind the #, so
+// that the address of the page is always a link to this picture.
 
 const PAUSE = 500; // milliseconds. Safari allows only a hundred changes of the address in thirty seconds
 
 let listeners = null;
 let waiting = null; // the text that has not been written yet
 let timer = 0;
+let whole = null; // while a picture fills the screen: how to put everything back, and whom to tell
 
 /** "changed" gets the text behind the # whenever somebody else than write() has changed it. */
 export function begin(changed) {
@@ -49,7 +50,73 @@ export function reveal(id) {
     }
 }
 
+/**
+ * Lets an element fill the screen, or at least the window: an iPhone gives the whole screen only to films. "left" is called when that is over,
+ * no matter by which way. The element gets its new size from its class.
+ */
+export function enlarge(id, left) {
+    const element = document.getElementById(id);
+    if (!element || whole) {
+        return;
+    }
+
+    const room = element.parentElement;
+    room.style.minHeight = `${room.getBoundingClientRect().height}px`; // so that the page does not move meanwhile
+    const others = [];
+    for (let inside = element; inside !== document.body; inside = inside.parentElement) {
+        for (const other of inside.parentElement.children) {
+            if (other !== inside && !other.inert) {
+                other.inert = true; // nobody can see it, so neither the Tab key nor a screen reader may reach it
+                others.push(other);
+            }
+        }
+    }
+
+    const listener = new AbortController();
+    const { signal } = listener;
+    whole = {
+        putBack() {
+            whole = null;
+            listener.abort();
+            room.style.minHeight = '';
+            others.forEach(other => { other.inert = false; });
+            document.documentElement.classList.remove('has-whole');
+        },
+        left,
+    };
+    document.documentElement.classList.add('has-whole');
+    document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) {
+            leave();
+        }
+    }, { signal });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            reduce();
+        }
+    }, { signal });
+    element.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); // the window is large enough
+}
+
+/** The way back from enlarge(). */
+export function reduce() {
+    if (document.fullscreenElement) {
+        document.exitFullscreen().catch(leave);
+    } else {
+        leave();
+    }
+}
+
+function leave() {
+    if (whole) {
+        const { putBack, left } = whole;
+        putBack();
+        left();
+    }
+}
+
 export function end() {
+    whole?.putBack(); // the visitor has gone "back" in full screen
     listeners?.abort();
     listeners = null;
     clearTimeout(timer);

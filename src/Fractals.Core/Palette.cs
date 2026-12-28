@@ -17,6 +17,7 @@ public sealed class Palette : IEquatable<Palette>
 
     private readonly (double Position, Lab Colour)[] _stops;
     private IReadOnlyList<Palette>? _forSolutions;
+    private Palette? _forACloud;
 
     private Palette(string key, params (double Position, string Colour)[] stops)
         : this(key, [.. stops.Select(stop => (stop.Position, Lab.Parse(stop.Colour)))])
@@ -59,7 +60,8 @@ public sealed class Palette : IEquatable<Palette>
 
     /// <summary>
     /// One for each solution in a Newton picture, bright beside the solution and darker with every step. For <see cref="Classic"/> they are
-    /// yellow, blue and pink like the rings in chapter 8. The other palettes take five of their own colours that differ as much as possible.
+    /// yellow, blue and pink like the rings in chapter 8. The other palettes take five of their own colours that differ as much as possible. If the
+    /// visitor has chosen the colours, the first one belongs to the first solution, and so on.
     /// </summary>
     public IReadOnlyList<Palette> ForSolutions => _forSolutions ??= this == Classic ? s_rings : [.. Different(MostSolutions).Select(FromBrightToDark)];
 
@@ -72,6 +74,30 @@ public sealed class Palette : IEquatable<Palette>
         new("cloud-4", (0, "#000000"), (0.08, "#061a1b"), (0.4, "#0d6a6c"), (0.68, "#57cbb0"), (Brightest, "#f4fbe9")),
         new("cloud-5", (0, "#000000"), (0.08, "#15171b"), (Brightest, "#f7f7f3")),
     ];
+
+    /// <summary>
+    /// This palette for a picture that counts hits. Each of the known ones has its own in <see cref="ForClouds"/>. If the visitor has chosen the
+    /// colours, they follow each other from the darkest to the brightest one, after black.
+    /// </summary>
+    public Palette ForACloud => _forACloud ??= Key switch
+    {
+        "classic" => ForClouds[0],
+        "embers" => new("cloud-6", (0, "#000000"), (0.08, "#1c0a12"), (0.4, "#8c1722"), (0.68, "#ea5a1c"), (Brightest, "#ffe9a8")),
+        "lagoon" => ForClouds[3],
+        "blossom" => ForClouds[2],
+        "chalk" => ForClouds[4],
+        _ => new("cloud-own",
+        [
+            (0, new Lab(0, 0, 0)),
+            .. _stops.OrderBy(stop => stop.Colour.Brightness).Select((stop, i) => (Brightest * (i + 1) / _stops.Length, stop.Colour)),
+        ]),
+    };
+
+    /// <summary>True if the visitor has chosen the colours.</summary>
+    public bool IsOwn => !All.Contains(this);
+
+    /// <summary>The colours that are given, without those between them.</summary>
+    public IReadOnlyList<(byte Red, byte Green, byte Blue)> Colours => [.. _stops.Select(stop => stop.Colour.ToRgb())];
 
     /// <summary>The place of the brightest colour in the palettes for clouds. Beyond it, they would begin again with black.</summary>
     public const double Brightest = 0.95;
@@ -136,18 +162,24 @@ public sealed class Palette : IEquatable<Palette>
     private List<Lab> Different(int count)
     {
         const int Places = 60;
-        const double Dimmest = 0.58, Whitest = 0.97;
+        const double Dimmest = 0.58, Whitest = 0.97, ClearlyDifferent = 0.12;
         Lab[] all = [.. Enumerable.Range(0, Places).Select(i => LabAt((double)i / Places))];
         (double least, double most) = (all.Min(colour => colour.Brightness), all.Max(colour => colour.Brightness));
         double stretch = most > least ? (Whitest - Dimmest) / (most - least) : 0;
         Lab[] offered = [.. all.Select(colour => colour with { Brightness = Dimmest + stretch * (colour.Brightness - least) })];
-        List<Lab> chosen = [offered.MaxBy(colour => colour.Colourfulness)];
+        List<Lab> chosen = [];
         while (chosen.Count < count)
         {
-            chosen.Add(offered.MaxBy(colour => chosen.Min(colour.DifferenceTo)));
+            // What the visitor has chosen comes first, unless nobody could tell it from a colour before it.
+            Lab? own = IsOwn && chosen.Count < _stops.Length ? Bright(_stops[chosen.Count].Colour) : null;
+            chosen.Add(own is { } colour && chosen.All(before => colour.DifferenceTo(before) > ClearlyDifferent)
+                ? colour
+                : offered.MaxBy(other => chosen.Count == 0 ? other.Colourfulness : chosen.Min(other.DifferenceTo)));
         }
 
         return chosen;
+
+        static Lab Bright(Lab colour) => colour with { Brightness = Math.Max(Dimmest, colour.Brightness) };
     }
 
     // As s_rings, for any colour.

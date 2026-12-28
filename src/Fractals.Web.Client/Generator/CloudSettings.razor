@@ -1,0 +1,60 @@
+@* The settings for clouds: by which rule the point jumps, its four numbers, and how bright the hits become. *@
+@using Fractals.Core.Recipes
+
+<label class="field">
+    <span class="name">@Lang.Pick("Rule", "Regel")</span>
+    <select @bind:get="@Names.Clouds.Index().First(rule => rule.Item == Motif.Attractor?.Rule).Index" @bind:set="Choose">
+        @for (int i = 0; i < Names.Clouds.Count; i++)
+        {
+            <option value="@i">@Names.Clouds[i].Name()</option>
+        }
+    </select>
+</label>
+
+@if (Motif.Attractor is { } attractor)
+{
+    <Slider Lang="Lang" Label="a" Min="-CloudMotif.Largest" Max="CloudMotif.Largest" Step="0.01" Format="0.00" Value="attractor.A" ValueChanged="@(a => Take(attractor with { A = Exact(a) }, "a"))" />
+    <Slider Lang="Lang" Label="b" Min="-CloudMotif.Largest" Max="CloudMotif.Largest" Step="0.01" Format="0.00" Value="attractor.B" ValueChanged="@(b => Take(attractor with { B = Exact(b) }, "b"))" />
+    <Slider Lang="Lang" Label="c" Min="-CloudMotif.Largest" Max="CloudMotif.Largest" Step="0.01" Format="0.00" Value="attractor.C" ValueChanged="@(c => Take(attractor with { C = Exact(c) }, "c"))" />
+    <Slider Lang="Lang" Label="d" Min="-CloudMotif.Largest" Max="CloudMotif.Largest" Step="0.01" Format="0.00" Value="attractor.D" ValueChanged="@(d => Take(attractor with { D = Exact(d) }, "d"))" />
+}
+
+<div class="field">
+    <p class="name" id="tone">@Lang.Pick("Brightness", "Helligkeit")</p>
+    <div class="either" role="group" aria-labelledby="tone">
+        <button type="button" aria-pressed="@(Motif.Tone == Tone.Veils ? "true" : "false")" @onclick="() => Take(Tone.Veils)">@Lang.Pick("Veils", "Schleier")</button>
+        <button type="button" aria-pressed="@(Motif.Tone == Tone.Glow ? "true" : "false")" @onclick="() => Take(Tone.Glow)">@Lang.Pick("Glow", "Leuchten")</button>
+    </div>
+</div>
+
+<CloudProgress Lang="Lang" View="View" IsBuddhabrot="Motif.Attractor is null" />
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public Recipe Recipe { get; set; } = default!;
+
+    /// <summary>Where the cloud grows.</summary>
+    [Parameter]
+    public DrawnView? View { get; set; }
+
+    [Parameter]
+    public EventCallback<Change> Changed { get; set; }
+
+    private CloudMotif Motif => (CloudMotif)Recipe.Motif;
+
+    // Another rule has its details somewhere else, so it shows its beginning.
+    private Task Choose(int number)
+    {
+        AttractorRule? rule = Names.Clouds[number];
+        return Changed.InvokeAsync(new(Recipe with { Motif = new CloudMotif(rule is { } known ? CloudMotif.UsualAttractor(known) : null), View = null }));
+    }
+
+    private Task Take(Attractor attractor, string what) => Changed.InvokeAsync(new(Recipe.With(Motif with { Attractor = attractor }), what));
+
+    private Task Take(Tone tone) => Changed.InvokeAsync(new(Recipe with { Motif = Motif with { Tone = tone } }));
+
+    private static double Exact(double value) => Math.Round(value, 2) + 0.0;
+}

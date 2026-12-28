@@ -25,8 +25,16 @@ var {
     text-decoration-thickness: 0.06em;
 }
 
-sup {
+.and {
+    margin: 0 0.3em;
+    color: var(--chalk-soft);
+    font: 1rem/1 var(--font-ui);
+}
+
+sup,
+sub {
     font-size: 0.65em;
+    line-height: 0; /* or the line would become higher than without them */
 }
 
 @media (max-width: 60rem) {

@@ -19,8 +19,16 @@ public sealed record ColourScale((double Min, double Max) Density, (double Min, 
     /// <summary>The colour says how close a path comes to 0. With a number below 0, the colours follow each other the other way round.</summary>
     private static readonly ColourScale s_bodies = new((-1.5, 1.5), (0, 1), IsCircle: true, HasBands: false);
 
+    /// <summary>The colours follow the way through the picture once.</summary>
+    private static readonly ColourScale s_copies = new((0.05, 2), (0, 1), IsCircle: true, HasBands: false);
+
+    /// <summary>Black is where nothing is, and every hit makes it brighter.</summary>
+    private static readonly ColourScale s_clouds = new((0.3, 2), (-0.3, 0.3), IsCircle: false, HasBands: false);
+
     public static ColourScale For(Kind kind) => kind switch
     {
+        Kind.Copies => s_copies,
+        Kind.Clouds => s_clouds,
         Kind.Newton => s_solutions,
         Kind.Space => s_bodies,
         _ => s_steps,

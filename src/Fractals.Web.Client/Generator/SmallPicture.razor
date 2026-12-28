@@ -53,7 +53,7 @@
 
     private async Task AddPlaneAsync()
     {
-        Plane plane = await Plane.CreateAsync(Navigation, _planeId, new PlaneOptions(Lang, _view!.Area, Label, Grid.None));
+        Plane plane = await Plane.CreateAsync(Navigation, _planeId, new PlaneOptions(Lang, _view!.Area, Label, Grid.None, IsMovable: true));
         if (_isGone)
         {
             plane.Dispose(); // the visitor has chosen something else while it was loading

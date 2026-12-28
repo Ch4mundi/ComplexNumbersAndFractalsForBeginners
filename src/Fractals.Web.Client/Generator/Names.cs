@@ -29,6 +29,26 @@ public static class Names
         _ => $"z{Raised(family.Power)} + c",
     };
 
+    public static string Name(this Pattern pattern, Lang lang) => pattern switch
+    {
+        Pattern.Dragon => lang.Pick("Dragon curve", "Drachenkurve"),
+        Pattern.Snowflake => lang.Pick("Snowflake", "Schneeflocke"),
+        Pattern.Triangle => lang.Pick("Triangle", "Dreieck"),
+        Pattern.Fern => lang.Pick("Fern", "Farn"),
+        Pattern.Tree => lang.Pick("Tree", "Baum"),
+        _ => throw new ArgumentOutOfRangeException(nameof(pattern), pattern, "This pattern has no name yet."),
+    };
+
+    /// <summary>All rules for clouds, in the order in which they are offered. Null means the Buddhabrot.</summary>
+    public static IReadOnlyList<AttractorRule?> Clouds { get; } = [AttractorRule.Clifford, AttractorRule.DeJong, null];
+
+    public static string Name(this AttractorRule? rule) => rule switch
+    {
+        AttractorRule.Clifford => "Clifford",
+        AttractorRule.DeJong => "de Jong",
+        _ => "Buddhabrot",
+    };
+
     /// <summary>The name of a <see cref="ReadyMade"/> picture.</summary>
     public static string Name(this ReadyMade picture, Lang lang) => picture.Key switch
     {
@@ -67,6 +87,27 @@ public static class Names
 
     /// <summary>The letters of the solutions in the equation, and beside their rings.</summary>
     public static string Letter(int solution) => "abcde"[solution].ToString();
+
+    /// <summary>The letters of the rings on a picture of copies, as they stand in its rule.</summary>
+    public static IReadOnlyList<string> Letters(Pattern pattern) => pattern switch
+    {
+        Pattern.Triangle => ["a", "b", "c"],
+        Pattern.Tree => ["v", "w"],
+        _ => ["w"],
+    };
+
+    /// <summary>What the visitor reads who wants to go deeper than possible into a picture that C# draws.</summary>
+    public static string Deepest(Motif motif, Lang lang) => motif switch
+    {
+        CloudMotif { Attractor: null } => lang.Pick(
+            "Deeper is not possible here. Too few paths would pass by, and the picture would only be sand.",
+            "Tiefer geht es hier nicht. Es kämen zu wenige Wege vorbei, und das Bild wäre nur Sand."),
+        CloudMotif => lang.Pick(
+            "Deeper is not possible here. The point would land in the picture too rarely, and it would only be sand.",
+            "Tiefer geht es hier nicht. Der Punkt würde zu selten im Bild landen, und es wäre nur Sand."),
+        CopiesMotif { Pattern: Pattern.Tree } => lang.Pick("100 times: deeper is not possible here.", "Hundertfach: Tiefer geht es hier nicht."),
+        _ => lang.Pick("1 billion times: deeper is not possible here.", "Milliardenfach: Tiefer geht es hier nicht."),
+    };
 
     private static string Raised(int power) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[power].ToString();
 }

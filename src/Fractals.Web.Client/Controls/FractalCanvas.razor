@@ -6,9 +6,9 @@
 @inject NavigationManager Navigation
 
 <div class="picture">
-    <div id="@_id" class="fractal" inert="@IsStill"></div>
+    <div id="@_id" class="fractal @(IsHidden ? "hidden" : "")" inert="@IsStill"></div>
     @ChildContent
-    <p class="note @(_note is null ? "" : "shown")" role="status">@NoteText</p>
+    <p class="note @(NoteText == "" ? "" : "shown")" role="status">@NoteText</p>
 </div>
 
 @code {
@@ -19,8 +19,11 @@
     private CancellationTokenSource? _still;
 
     private FractalView? _view;
-    private FractalNote? _note;
+    private FractalNote? _note; // for a few seconds
+    private string? _deepest;
     private int _notes;
+    private bool _isLost;
+    private bool _isBroken;
 
     [Parameter, EditorRequired]
     public Lang Lang { get; set; }
@@ -32,6 +35,10 @@
     /// <summary>True if the visitor cannot move the picture, and neither the mouse nor the Tab key stops at it.</summary>
     [Parameter]
     public bool IsStill { get; set; }
+
+    /// <summary>True as long as another picture takes its place. Only the explanations stay.</summary>
+    [Parameter]
+    public bool IsHidden { get; set; }
 
     /// <summary>Something that lies on the picture, see <see cref="FractalFrame.ChildContent"/>.</summary>
     [Parameter]
@@ -58,20 +65,22 @@
     public Func<PictureSize, View>? Seen { get; set; }
 
     /// <summary>False as long as the graphics card belongs to somebody else.</summary>
-    public bool CanMove => _view is { IsSupported: true } && _note is not FractalNote.Lost;
+    public bool CanMove => _view is { IsSupported: true } && !_isLost;
 
     private string NoteText => _note switch
     {
         FractalNote.Wheel => Lang.Pick("Click on the picture first. Then the wheel zooms.", "Klick erst auf das Bild. Dann zoomt das Mausrad."),
         FractalNote.Finger => Lang.Pick("Move the picture with two fingers.", "Beweg das Bild mit zwei Fingern."),
+        FractalNote.Deepest when _deepest is not null => _deepest,
         FractalNote.Deepest when _view!.Rule.CanGoDeep => Lang.Pick("10 trillion times: deeper is not possible here.", "10-Billionen-fach: Tiefer geht es hier nicht."),
         FractalNote.Deepest => Lang.Pick(
             "Deeper is not possible here. The numbers in the graphics card have only seven digits.",
             "Tiefer geht es hier nicht. Die Zahlen in der Grafikkarte haben nur sieben Stellen."),
-        FractalNote.Lost => Lang.Pick(
+        _ when IsHidden => "",
+        _ when _isLost => Lang.Pick(
             "The browser needs the graphics card for something else. The picture comes back by itself.",
             "Der Browser braucht die Grafikkarte gerade für etwas anderes. Das Bild kommt von selbst zurück."),
-        FractalNote.Broken => Lang.Pick(
+        _ when _isBroken => Lang.Pick(
             "This picture cannot be moved, because this browser cannot draw it with the graphics card.",
             "Dieses Bild lässt sich nicht bewegen, weil dieser Browser es nicht mit der Grafikkarte zeichnen kann."),
         _ => "",
@@ -102,6 +111,15 @@
         {
             OnNoted(FractalNote.Broken);
         }
+    }
+
+    /// <summary>Explains something about the picture that has taken the place of this one.</summary>
+    /// <param name="note">What the visitor has tried.</param>
+    /// <param name="deepest">The sentence for <see cref="FractalNote.Deepest"/>.</param>
+    public void Explain(FractalNote note, string deepest)
+    {
+        _deepest = deepest;
+        ShowNoteAsync(note);
     }
 
     /// <summary>
@@ -139,28 +157,42 @@
 
     private async void OnNoted(FractalNote note)
     {
+        switch (note)
+        {
+            case FractalNote.Lost or FractalNote.Restored:
+                _isLost = note is FractalNote.Lost;
+                StateHasChanged();
+                await Changed.InvokeAsync(_view); // the buttons around the picture look at CanMove
+                break;
+            case FractalNote.Broken:
+                _isBroken = true;
+                StateHasChanged();
+                await Broken.InvokeAsync();
+                if (!IsHidden)
+                {
+                    await DrawStillAsync();
+                }
+
+                break;
+            default:
+                _deepest = null;
+                ShowNoteAsync(note);
+                break;
+        }
+    }
+
+    private async void ShowNoteAsync(FractalNote note)
+    {
         int number = ++_notes;
-        _note = note is FractalNote.Restored ? null : note;
+        _note = note;
         StateHasChanged();
         try
         {
-            if (note is FractalNote.Broken)
+            await Task.Delay(NoteTime, _stop.Token);
+            if (number == _notes)
             {
-                await Broken.InvokeAsync();
-                await DrawStillAsync();
-            }
-            else if (note is FractalNote.Lost or FractalNote.Restored)
-            {
-                await Changed.InvokeAsync(_view); // the buttons around the picture look at CanMove
-            }
-            else if (note is FractalNote.Wheel or FractalNote.Finger or FractalNote.Deepest)
-            {
-                await Task.Delay(NoteTime, _stop.Token);
-                if (number == _notes)
-                {
-                    _note = null;
-                    StateHasChanged();
-                }
+                _note = null;
+                StateHasChanged();
             }
         }
         catch (OperationCanceledException)

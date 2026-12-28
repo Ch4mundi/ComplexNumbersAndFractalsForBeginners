@@ -1,0 +1,75 @@
+@* The settings for pictures made of copies: which one, how often it is copied, and what bends it. Most of it is done with the rings on the picture. *@
+@using Fractals.Core.Recipes
+
+<label class="field">
+    <span class="name">@Lang.Pick("Picture", "Bild")</span>
+    <select @bind:get="Motif.Pattern" @bind:set="Choose">
+        @foreach (Pattern pattern in Enum.GetValues<Pattern>())
+        {
+            <option value="@pattern">@pattern.Name(Lang)</option>
+        }
+    </select>
+</label>
+
+<Slider Lang="Lang" Label="@Lang.Pick("Steps", "Schritte")" Min="0" Max="@ToThePixel" Step="1" Colour="Colour.Arrow2"
+        Text="@(Motif.Steps is { } steps ? Lang.Count(steps) : Lang.Pick("down to the pixel", "bis zum Pixel"))"
+        Value="@(Motif.Steps ?? ToThePixel)" ValueChanged="@(notch => Change(Motif with { Steps = notch >= ToThePixel ? null : (int)notch }, "steps"))" />
+
+@if (Motif.Pattern == Pattern.Fern)
+{
+    <Slider Lang="Lang" Label="@Lang.Pick("Length of w", "Länge von w")" Min="@ShortestForFern" Max="@CopiesMotif.LongestForFern" Step="0.01" Format="0.00"
+            Value="@Math.Round(W.Magnitude, 3)" ValueChanged="@(length => Bend(length, Degrees, "length"))" />
+    <Slider Lang="Lang" Label="@Lang.Pick("Direction of w", "Richtung von w")" Min="@(-MostDegrees)" Max="@MostDegrees" Step="0.5" Colour="Colour.Arrow3"
+            Text="@($"{Lang.Format(Degrees, "0.#")}°")" Value="@Degrees" ValueChanged="@(degrees => Bend(W.Magnitude, degrees, "direction"))" />
+}
+else
+{
+    <p class="said">@Hint</p>
+}
+
+<button type="button" class="quiet" disabled="@Motif.Numbers.SequenceEqual(Usual)" @onclick="@(() => Change(Motif with { Numbers = Usual }, null))">@Lang.Pick("The usual shape", "Die übliche Form")</button>
+
+@code {
+    /// <summary>The right end of the slider for the steps, beyond the largest number.</summary>
+    private const int ToThePixel = CopiesMotif.MostSteps + 1;
+
+    private const double ShortestForFern = 0.2;
+    private const double MostDegrees = 60;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public Recipe Recipe { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<Change> Changed { get; set; }
+
+    private CopiesMotif Motif => (CopiesMotif)Recipe.Motif;
+
+    private IReadOnlyList<Complex> Usual => CopiesMotif.UsualNumbers(Motif.Pattern);
+
+    private Complex W => Motif.Numbers[0];
+
+    private double Degrees => Math.Round(double.RadiansToDegrees(W.Phase), 1) + 0.0;
+
+    private string Hint => Motif.Pattern switch
+    {
+        Pattern.Triangle => Lang.Pick("Drag the three corners in the picture.", "Zieh die drei Ecken im Bild."),
+        Pattern.Tree => Lang.Pick("Drag the ends of the first two branches.", "Zieh die Enden der ersten beiden Äste."),
+        Pattern.Snowflake => Lang.Pick("Drag the tip of the first tooth.", "Zieh die Spitze des ersten Zackens."),
+        _ => Lang.Pick("Drag the tip of the first bend.", "Zieh die Spitze des ersten Knicks."),
+    };
+
+    // Another picture has its details somewhere else, so it shows its beginning.
+    private Task Choose(Pattern pattern) => Changed.InvokeAsync(new(Recipe with { Motif = new CopiesMotif(pattern, Motif.Steps), View = null }));
+
+    // Rounded, so that the link stays short.
+    private Task Bend(double length, double degrees, string what)
+    {
+        Complex w = Polar.At(degrees, Math.Min(length, CopiesMotif.LongestForFern));
+        return Change(Motif with { Numbers = [new Complex(Math.Round(w.Real, 4) + 0.0, Math.Round(w.Imaginary, 4) + 0.0)] }, what);
+    }
+
+    private Task Change(CopiesMotif motif, string? what) => Changed.InvokeAsync(new(Recipe.With(motif), what));
+}

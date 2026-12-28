@@ -82,6 +82,11 @@ html {
     text-size-adjust: 100%;
 }
 
+/* A picture of the generator fills the window. */
+html.has-whole {
+    overflow: hidden;
+}
+
 body {
     margin: 0;
     background: var(--paper);

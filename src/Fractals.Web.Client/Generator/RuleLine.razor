@@ -33,6 +33,49 @@
             </span>
             <span>@Lang.Pick("Every point looks for a solution.", "Jeder Punkt sucht eine Lösung.")</span>
             break;
+        case CopiesMotif { Pattern: Pattern.Dragon }:
+            <span class="formula"><var>z</var> → <var>w</var>·<var>z</var> <span class="and">@And</span> <span class="factor"><var>z</var> → (<var>w</var> − 1)·<var>z</var> + 1</span></span>
+            <span>@Lang.Pick("Two copies make the whole curve.", "Zwei Kopien ergeben die ganze Kurve.")</span>
+            break;
+        case CopiesMotif { Pattern: Pattern.Snowflake }:
+            <span class="formula">0, <sup>1</sup>⁄<sub>3</sub>, <var>w</var>, <sup>2</sup>⁄<sub>3</sub>, 1</span>
+            <span>@Lang.Pick("Four lines along these places replace every line from 0 to 1.", "Vier Striche über diese Stellen ersetzen jeden Strich von 0 bis 1.")</span>
+            break;
+        case CopiesMotif { Pattern: Pattern.Triangle }:
+            <span class="formula">
+                <var>z</var> → @foreach (string corner in Names.Letters(Pattern.Triangle))
+                {
+                    <span class="factor">@(corner == "a" ? "" : ", ")(<var>z</var> + <var>@corner</var>)/2</span>
+                }
+            </span>
+            <span>@Lang.Pick("Three copies, each halfway to a corner.", "Drei Kopien, jede auf halbem Weg zu einer Ecke.")</span>
+            break;
+        case CopiesMotif { Pattern: Pattern.Fern } fern:
+            <span class="formula"><var>z</var> → <var>w</var>·<var>z</var> + @Lang.Format(Patterns.Shoot.Imaginary, "0.0")<var>i</var></span>
+            <span>@Lang.Pick($"This makes the largest of the four copies, {Number(fern.Numbers[0], "w")}.", $"So entsteht die größte der vier Kopien, {Number(fern.Numbers[0], "w")}.")</span>
+            break;
+        case CopiesMotif { Pattern: Pattern.Tree }:
+            <span class="formula"><var>z</var> → <var>v</var>·<var>z</var> + <var>i</var> <span class="and">@And</span> <span class="factor"><var>z</var> → <var>w</var>·<var>z</var> + <var>i</var></span></span>
+            <span>@Lang.Pick("On the trunk stand two copies of the whole tree.", "Auf dem Stamm stehen zwei Kopien des ganzen Baums.")</span>
+            break;
+        case CloudMotif { Attractor.Rule: AttractorRule.Clifford }:
+            <span class="formula">
+                <span class="factor"><var>x</var> → sin(<var>a</var>·<var>y</var>) + <var>c</var>·cos(<var>a</var>·<var>x</var>),</span>
+                <span class="factor"><var>y</var> → sin(<var>b</var>·<var>x</var>) + <var>d</var>·cos(<var>b</var>·<var>y</var>)</span>
+            </span>
+            <span>@Jumps</span>
+            break;
+        case CloudMotif { Attractor: not null }:
+            <span class="formula">
+                <span class="factor"><var>x</var> → sin(<var>a</var>·<var>y</var>) − cos(<var>b</var>·<var>x</var>),</span>
+                <span class="factor"><var>y</var> → sin(<var>c</var>·<var>x</var>) − cos(<var>d</var>·<var>y</var>)</span>
+            </span>
+            <span>@Jumps</span>
+            break;
+        case CloudMotif:
+            <span class="formula"><var>z</var> → <var>z</var><sup>2</sup> + <var>c</var></span>
+            <span>@Lang.Pick("The stops of all paths that flee.", "Die Stopps aller Wege, die fliehen.")</span>
+            break;
         case BodyMotif { Body: JuliaBody body }:
             <span class="formula"><var>z</var> → <var>z</var><sup>2</sup> + <var>c</var></span>
             <span>@Lang.Pick($"Every point in space is a start, {Number(body.C)}.", $"Jeder Punkt im Raum ist ein Start, {Number(body.C)}.")</span>
@@ -57,11 +100,15 @@
     public static Colour SolutionColour(int number) => Colour.Solution1 + number;
 
     /// <summary>"c = −0.8 + 0.156i", and with "≈" if the number has more decimals than that.</summary>
-    public string Number(Complex c)
+    public string Number(Complex number, string name = "c")
     {
-        Complex rounded = new(Math.Round(c.Real, Decimals), Math.Round(c.Imaginary, Decimals));
-        return $"c\u00A0{(rounded == c ? "=" : "≈")}\u00A0{PlaneNumber.Write(Lang, c, Decimals)}";
+        Complex rounded = new(Math.Round(number.Real, Decimals), Math.Round(number.Imaginary, Decimals));
+        return $"{name}\u00A0{(rounded == number ? "=" : "≈")}\u00A0{PlaneNumber.Write(Lang, number, Decimals)}";
     }
+
+    private string And => Lang.Pick("and", "und");
+
+    private string Jumps => Lang.Pick("This is how one point jumps.", "So springt ein Punkt.");
 
     private string Start(Complex c) => Lang.Pick($"Every point is a start, {Number(c)}.", $"Jeder Punkt ist ein Start, {Number(c)}.");
 

@@ -16,7 +16,11 @@ namespace Fractals.Web.Client.Interop;
 /// </param>
 /// <param name="Description">What there is to see, for people who cannot see it.</param>
 /// <param name="Grid">What lies below the drawings.</param>
-public sealed record PlaneOptions(Lang Lang, Area Area, string Description, Grid Grid = Grid.Plane);
+/// <param name="IsMovable">
+/// It lies on a picture that can be moved and enlarged. There a handle may well be outside, and must stay there: whoever opens a link to a small part
+/// of a picture wants to see that part, and not another picture. Otherwise a handle comes back into sight when the window becomes smaller.
+/// </param>
+public sealed record PlaneOptions(Lang Lang, Area Area, string Description, Grid Grid = Grid.Plane, bool IsMovable = false);
 
 /// <summary>What lies below the drawings.</summary>
 public enum Grid
@@ -68,7 +72,7 @@ public sealed partial class Plane : IDisposable
     {
         await JsModules.LoadAsync(navigation, "plane");
         (double xMin, double yMin, double xMax, double yMax) = options.Area;
-        Create(id, options.Description, options.Lang.Culture().Name, xMin, yMin, xMax, yMax, NameOf(options.Grid));
+        Create(id, options.Description, options.Lang.Culture().Name, xMin, yMin, xMax, yMax, NameOf(options.Grid), options.IsMovable);
         return new Plane(id, options.Lang);
     }
 
@@ -200,7 +204,7 @@ public sealed partial class Plane : IDisposable
 
     [JSImport("create", "plane")]
     private static partial void Create(string id, string description, string locale, double xMin, double yMin, double xMax, double yMax,
-        string grid);
+        string grid, bool isMovable);
 
     [JSImport("updateArrow", "plane")]
     private static partial void UpdateArrow(string id, string name, double fromX, double fromY, double toX, double toY, string colour, string label, bool isFaint);

@@ -47,7 +47,7 @@
         Motion motion = await Motion.CreateAsync(Navigation);
         _view = Closer.Whole(cloud.Size);
         Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, AreaOf(_view, cloud.Size), Lang.Pick(
-            "A ring on the picture. It marks the place that is enlarged.", "Ein Ring auf dem Bild. Er markiert die Stelle, die vergrößert wird."), Grid.None));
+            "A ring on the picture. It marks the place that is enlarged.", "Ein Ring auf dem Bild. Er markiert die Stelle, die vergrößert wird."), Grid.None, IsMovable: true));
         if (_isGone)
         {
             plane.Dispose(); // the visitor has left the page while it was loading

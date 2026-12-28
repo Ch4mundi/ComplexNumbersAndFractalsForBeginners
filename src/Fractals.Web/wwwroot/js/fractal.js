@@ -8,6 +8,8 @@
 // does, and gets back what to draw. Shaders of fractals can take long. One long drawing call would stop the whole computer from
 // drawing, so the work is cut into portions that take about PORTION_TIME each.
 
+import { Gestures } from './gestures.js';
+
 const PORTION_TIME = 30; // ms
 const FIRST_PORTION = 40_000; // pixels, for a card about which nothing is known yet
 const SMALLEST_PORTION = 500;
@@ -19,13 +21,7 @@ const GROWTH_PAUSE = 100; // ms between two looks at a picture that is growing. 
 const LOOKS = 4; // at every pixel of a body at rest, a little beside each other. Otherwise its edges would look like stairs
 const NEW_PLACE = 4; // a view so many times larger or smaller than before says nothing about how long the next portion takes
 
-const ZOOM_PER_WHEEL_PIXEL = 0.0022;
-const ZOOM_PER_PINCH_PIXEL = 0.011; // a trackpad reports two fingers as a wheel with the Ctrl key, in much smaller steps
-const FASTEST_ZOOM = 3; // per frame
-const KEY_MOVE = 0.1; // of the width
-const GLIDE_TIME = 260; // ms for a zoom with a button
-const NOTE_PAUSE = 1000; // ms until the same explanation is given again
-
+const MOST_PIXELS = 3840 * 2160; // even if a screen has more: each of them needs about 30 bytes on the card
 const ORBIT_WIDTH = 1024; // points in one row of the texture
 const STAYS_INSIDE = '-1000.'; // in place of a number of steps, which can be a little below 0
 const BRIGHTEST = '.001', DARKEST = '.95'; // as in Palette.cs: a solution only gets darker, however many steps it takes
@@ -473,11 +469,7 @@ class Fractal {
     #timer = 0;
     #waiting = []; // whoever waits for the finished picture
 
-    #drag = [0, 0]; // what the visitor has done since the last frame
-    #zoom = { factor: 1, x: 0, y: 0 };
-    #gliding = null;
-    #isActive = false; // clicked, so the wheel belongs to the picture
-    #lastNote = 0;
+    #gestures;
 
     constructor(element, canvas, gl, sharpness, tell) {
         [this.#element, this.#canvas, this.#gl, this.#sharpness, this.#tell] = [element, canvas, gl, sharpness, tell];
@@ -496,7 +488,7 @@ class Fractal {
             this.#request();
         }, { signal });
         matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.#request(), { signal });
-        this.#listen(signal);
+        this.#gestures = new Gestures(element, canvas, signal, tell, () => this.#request());
         this.#resizeObserver = new ResizeObserver(() => {
             if (!element.isConnected) {
                 dispose(element.id); // the page has changed
@@ -505,6 +497,8 @@ class Fractal {
                 this.#frame = 0;
                 this.#hasNews = true;
                 this.#makeFrame(performance.now()); // at once, or there would be a black flash
+            } else {
+                this.#request(); // it has been hidden for a while
             }
         });
     }
@@ -528,7 +522,7 @@ class Fractal {
             [old.factor, old.right, old.up] = [old.factor * factor, old.right * factor + right, old.up * factor + up];
         }
         const now = performance.now();
-        const isMoving = !isNewPlace && (this.#gliding || now - this.#lastChange < 2 * REST);
+        const isMoving = !isNewPlace && (this.#gestures.isGliding || now - this.#lastChange < 2 * REST);
         this.#lastChange = now;
         this.#sharpenAt = isMoving ? now + REST : now; // a single change need not wait
         this.#isStale = true;
@@ -547,15 +541,12 @@ class Fractal {
         this.#request();
     }
 
-    glide(factor, x = this.#width / 2, y = this.#height / 2) {
-        const rest = Math.log(factor) + (this.#gliding?.rest ?? 0);
-        const isShort = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        this.#gliding = { rest, x, y, end: performance.now() + (isShort ? 0 : GLIDE_TIME), last: performance.now() };
-        this.#request();
+    glide(factor) {
+        this.#gestures.glide(factor);
     }
 
     stay() {
-        this.#gliding = null;
+        this.#gestures.stay();
     }
 
     finished() {
@@ -614,7 +605,7 @@ class Fractal {
     }
 
     #makeFrame(now) {
-        this.#reportGestures(now); // C# answers with show()
+        this.#gestures.report(now); // C# answers with show()
         if (this.#isLost || !this.#wanted || !this.#colours) {
             return;
         }
@@ -630,7 +621,7 @@ class Fractal {
                 return;
             }
         }
-        if (this.#gliding) {
+        if (this.#gestures.isGliding) {
             this.#request();
         } else if (now < this.#sharpenAt) {
             // C# may move the view in the next frame. If this one only asked for a frame then, it would come one too late, and only every second
@@ -961,12 +952,13 @@ class Fractal {
         return entry;
     }
 
-    // ---------------------------------------------------------------- the visitor
+    // ---------------------------------------------------------------- the size
 
     /** Returns true if the size has changed. */
     #resize() {
-        const ratio = this.#sharpness > 0 ? this.#sharpness : Math.min(devicePixelRatio, 2);
-        const [width, height] = [Math.round(this.#canvas.clientWidth * ratio), Math.round(this.#canvas.clientHeight * ratio)];
+        const [clientWidth, clientHeight] = [this.#canvas.clientWidth, this.#canvas.clientHeight];
+        const ratio = this.#sharpness > 0 ? this.#sharpness : Math.min(devicePixelRatio, 2, Math.sqrt(MOST_PIXELS / Math.max(1, clientWidth * clientHeight)));
+        const [width, height] = [Math.round(clientWidth * ratio), Math.round(clientHeight * ratio)];
         if (width === 0 || height === 0 || (width === this.#width && height === this.#height)) {
             return false;
         }
@@ -985,147 +977,5 @@ class Fractal {
             this.#resize();
             this.#watchResolution();
         }, { once: true, signal: this.#listeners.signal });
-    }
-
-    #reportGestures(now) {
-        const [right, down] = this.#drag;
-        if (right !== 0 || down !== 0) {
-            this.#drag = [0, 0];
-            this.#tell.moved(right, down);
-        }
-        if (this.#gliding) {
-            // The same share of what is left in the same time, and all of it at the end.
-            const { rest, x, y, end, last } = this.#gliding;
-            const step = now >= end ? rest : rest * Math.min(1, Math.max(0, 2 * (now - last) / (end - last)));
-            this.#gliding = now >= end ? null : { rest: rest - step, x, y, end, last: now };
-            this.#zoomBy(Math.exp(step), x, y);
-        }
-        const { factor, x, y } = this.#zoom;
-        if (factor !== 1) {
-            this.#zoom = { factor: 1, x, y };
-            this.#tell.zoomed(Math.min(FASTEST_ZOOM, Math.max(1 / FASTEST_ZOOM, factor)), x, y);
-        }
-    }
-
-    #zoomBy(factor, x, y) {
-        this.#zoom = { factor: this.#zoom.factor * factor, x, y };
-        this.#request();
-    }
-
-    #explain(what) {
-        const now = performance.now();
-        if (now - this.#lastNote > NOTE_PAUSE) {
-            this.#lastNote = now;
-            this.#tell.noted(what);
-        }
-    }
-
-    #moveBy(right, down) {
-        this.#drag = [this.#drag[0] + right, this.#drag[1] + down];
-        this.#request();
-    }
-
-    /** Where something happened, in pixels of the picture. */
-    #placeOf({ clientX, clientY }) {
-        const { left, top, width } = this.#canvas.getBoundingClientRect();
-        const ratio = this.#width / width;
-        return [(clientX - left) * ratio, (clientY - top) * ratio];
-    }
-
-    #listen(signal) {
-        const canvas = this.#canvas;
-        const on = (type, listener, more = {}) => canvas.addEventListener(type, listener, { signal, ...more });
-
-        // The mouse drags. Fingers are below: with one finger the visitor scrolls the page.
-        let held = null;
-        on('pointerdown', event => {
-            if (event.button === 0 && event.pointerType !== 'touch') {
-                this.#isActive = true;
-                canvas.setPointerCapture(event.pointerId);
-                canvas.classList.add('held');
-                held = this.#placeOf(event);
-                this.#gliding = null;
-            }
-        });
-        on('pointermove', event => {
-            if (held) {
-                const place = this.#placeOf(event);
-                this.#moveBy(place[0] - held[0], place[1] - held[1]);
-                held = place;
-            }
-        });
-        on('lostpointercapture', () => {
-            held = null;
-            canvas.classList.remove('held');
-        });
-        on('dblclick', event => this.glide(2, ...this.#placeOf(event)));
-
-        // The wheel scrolls the page until the picture has been clicked, and again after the page has been scrolled elsewhere.
-        let isOver = false;
-        const around = this.#element.parentElement; // with whatever lies on the picture, for example a ring to drag
-        around.addEventListener('pointerenter', () => { isOver = true; }, { signal });
-        around.addEventListener('pointerleave', () => { isOver = false; }, { signal });
-        window.addEventListener('scroll', () => { this.#isActive &&= isOver; }, { signal, passive: true });
-        around.addEventListener('wheel', event => {
-            if (!this.#isActive && !event.ctrlKey) {
-                this.#explain('wheel');
-                return;
-            }
-            event.preventDefault();
-            this.#gliding = null;
-            const pixels = event.deltaY * [1, 16, this.#canvas.clientHeight][event.deltaMode];
-            this.#zoomBy(Math.exp(-pixels * (event.ctrlKey ? ZOOM_PER_PINCH_PIXEL : ZOOM_PER_WHEEL_PIXEL)), ...this.#placeOf(event));
-        }, { signal, passive: false });
-
-        // Two fingers move and zoom. The point between them stays between them.
-        let fingers = null;
-        const grip = ([a, b]) => {
-            const [[ax, ay], [bx, by]] = [this.#placeOf(a), this.#placeOf(b)];
-            return { x: (ax + bx) / 2, y: (ay + by) / 2, distance: Math.max(1, Math.hypot(bx - ax, by - ay)) };
-        };
-        on('touchstart', event => {
-            fingers = event.touches.length === 2 ? grip(event.touches) : null;
-            if (fingers) {
-                event.preventDefault(); // otherwise the browser zooms the page
-                this.#gliding = null;
-            }
-        }, { passive: false });
-        on('touchmove', event => {
-            if (!fingers) {
-                this.#explain('finger');
-                return;
-            }
-            if (event.cancelable) {
-                event.preventDefault();
-            }
-            const now = grip(event.touches);
-            this.#moveBy(now.x - fingers.x, now.y - fingers.y);
-            this.#zoomBy(now.distance / fingers.distance, now.x, now.y);
-            fingers = now;
-        }, { passive: false });
-        for (const type of ['touchend', 'touchcancel']) {
-            on(type, event => { fingers = event.touches.length === 2 ? grip(event.touches) : null; });
-        }
-
-        on('keydown', event => {
-            if (event.ctrlKey || event.altKey || event.metaKey) {
-                return; // belongs to the browser
-            }
-            const step = this.#width * KEY_MOVE;
-            const action = {
-                ArrowRight: () => this.#moveBy(-step, 0),
-                ArrowLeft: () => this.#moveBy(step, 0),
-                ArrowUp: () => this.#moveBy(0, step),
-                ArrowDown: () => this.#moveBy(0, -step),
-                '+': () => this.glide(2),
-                '=': () => this.glide(2), // the same key without Shift
-                '-': () => this.glide(1 / 2),
-                0: () => this.#tell.noted('home'),
-            }[event.key];
-            if (action) {
-                event.preventDefault();
-                action();
-            }
-        });
     }
 }

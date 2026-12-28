@@ -191,8 +191,11 @@ public sealed record CopiesMotif(Pattern Pattern, IReadOnlyList<Complex> Numbers
     /// <summary>The largest length for the w of the fern. With 1, it would never end.</summary>
     public const double LongestForFern = 0.9;
 
-    // A copy that is hardly smaller would need thousands of steps until nothing can be seen of it.
-    private const double Longest = 0.95;
+    /// <summary>A copy that is hardly smaller than the whole would need thousands of steps until nothing can be seen of it.</summary>
+    public const double LongestCopy = 0.95;
+
+    /// <summary>So far from 0 a corner of the triangle can be dragged.</summary>
+    public const double FarthestCorner = Far;
 
     /// <summary>The trunk of the tree. The fern has a <see cref="Patterns.Shoot"/>.</summary>
     public static Complex Trunk => Complex.ImaginaryOne;
@@ -249,6 +252,21 @@ public sealed record CopiesMotif(Pattern Pattern, IReadOnlyList<Complex> Numbers
         _ => [.. Numbers.Select(number => new Copy(number, Trunk))],
     };
 
+    /// <summary>True if the way through the picture leads through this copy from its end to its beginning. The first copy has the number 0.</summary>
+    public bool IsBackwards(int copy) => Pattern == Pattern.Dragon && copy == 1;
+
+    /// <summary>
+    /// What a copy looks like if no smaller copies are made of it any more, from corner to corner: a line, for the triangle a filled triangle, for the
+    /// fern its stem, and for the tree its trunk.
+    /// </summary>
+    public Complex[] Outline() => Pattern switch
+    {
+        Pattern.Triangle => [Numbers[0], Numbers[1], Numbers[2], Numbers[0]],
+        Pattern.Fern => [0, Patterns.Shoot / (1 - Numbers[0])],
+        Pattern.Tree => [0, Trunk],
+        _ => [0, 1],
+    };
+
     public bool Equals(CopiesMotif? other) =>
         other is not null && other.Pattern == Pattern && other.Steps == Steps && other.Numbers.SequenceEqual(Numbers);
 
@@ -259,7 +277,7 @@ public sealed record CopiesMotif(Pattern Pattern, IReadOnlyList<Complex> Numbers
     private bool FillsNoMoreThanAnArea()
     {
         double[] sizes = [.. Copies().Select(copy => copy.Turn.Magnitude)];
-        return sizes.Max() <= Longest && sizes.Sum(size => size * size) <= 1 + 1e-9;
+        return sizes.Max() <= LongestCopy + 1e-9 && sizes.Sum(size => size * size) <= 1 + 1e-9;
     }
 }
 
@@ -285,7 +303,8 @@ public sealed record CloudMotif(Attractor? Attractor, Tone Tone) : Motif
         ? new(-Space * reach.Right, -Space * reach.Up, Space * reach.Right, Space * reach.Up)
         : new(-1.9, -1.2, 1.3, 1.2);
 
-    public override double DeepestZoom => 25;
+    /// <summary>In a part of the Buddhabrot, hardly any path would come by, and it would never become smooth.</summary>
+    public override double DeepestZoom => Attractor is null ? 8 : 25;
 
     public override Colouring UsualColours => new(Palette.Classic, Density: 1, Shift: 0);
 

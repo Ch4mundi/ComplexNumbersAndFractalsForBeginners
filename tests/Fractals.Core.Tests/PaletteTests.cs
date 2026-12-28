@@ -144,6 +144,56 @@ public class PaletteTests
         }
     }
 
+    // Whoever chooses red, green and blue for three solutions wants to see them there, and in this order.
+    [Test]
+    public void Own_colours_belong_to_the_solutions_in_their_order()
+    {
+        (byte, byte, byte)[] own = [(0xff, 0x40, 0x30), (0x30, 0xc0, 0x50), (0x40, 0xa0, 0xff)];
+        IReadOnlyList<Palette> solutions = Palette.Of(own).ForSolutions;
+        Assert.That(solutions.Take(3).Select(solution => solution.At(0.18)), Is.EqualTo(own));
+        Assert.That(Palette.Find("000028-ffff00")!.ForSolutions[1].At(0.18), Is.EqualTo(((byte)0xff, (byte)0xff, (byte)0)), "a dark one becomes brighter, the others stay");
+    }
+
+    [Test]
+    public void Clouds_are_black_where_nothing_is_and_get_brighter_with_every_hit()
+    {
+        foreach (Palette palette in SomePalettes)
+        {
+            Palette shades = palette.ForACloud;
+            Assert.That(shades.At(0), Is.EqualTo(((byte)0, (byte)0, (byte)0)), palette.Key);
+            double before = -0.001;
+            for (double place = 0; place <= Palette.Brightest; place += 0.01)
+            {
+                double brightness = Brightness(shades.At(place));
+                Assert.That(brightness, Is.GreaterThan(before - 0.02), $"{palette.Key} at {place:0.00}"); // two colours can be equally bright for the eye, but not for this sum
+                before = Math.Max(before, brightness);
+            }
+        }
+
+        foreach (Palette palette in Palette.All)
+        {
+            Assert.That(Brightness(palette.ForACloud.At(Palette.Brightest)), Is.GreaterThan(0.7), palette.Key);
+        }
+
+        Assert.That(Palette.All.Select(palette => palette.ForACloud).Distinct().Count(), Is.EqualTo(Palette.All.Count));
+        Palette own = Palette.Find("fff020-102080-f04040")!.ForACloud;
+        Assert.That(own.At(Palette.Brightest / 3), Is.EqualTo(((byte)0x10, (byte)0x20, (byte)0x80)), "the darkest one comes first");
+        Assert.That(own.At(Palette.Brightest), Is.EqualTo(((byte)0xff, (byte)0xf0, (byte)0x20)));
+    }
+
+    [Test]
+    public void Own_colours_can_begin_with_those_of_a_palette()
+    {
+        foreach (Palette palette in Palette.All)
+        {
+            Palette own = Palette.Of(palette.Colours);
+            Assert.That(own.IsOwn, palette.Key);
+            Assert.That(palette.IsOwn, Is.False);
+            Assert.That(own.Colours, Is.EqualTo(palette.Colours));
+            Assert.That(Palette.Find(own.Key), Is.EqualTo(own));
+        }
+    }
+
     // The ring of a solution lies on its own area, and its name on the board.
     [Test]
     public void The_colours_of_solutions_can_be_read_on_the_board()

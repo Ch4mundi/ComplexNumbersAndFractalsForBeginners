@@ -34,7 +34,7 @@ Shared by all plans of this phase. A plan may correct it, and then says so here.
 | Mandelbrot family (5 to 7) | Rule: z² to z⁸, Burning Ship, Tricorn. Steps, by default automatic. The small picture | c | 10 trillion for z² + c, otherwise about 25,000 |
 | Newton (8) | 2 to 5 solutions, length of the steps 0.5 to 1.9, spread evenly | every solution | about 6,000 |
 | Copies (4) | Dragon curve, snowflake, triangle, fern, tree. Steps, down to the pixel | the tip, the corners, the ends of the branches. The fern has two sliders | 1 billion, the tree 100 |
-| Clouds (9) | Clifford, de Jong with four sliders; Buddhabrot. Veils or glow | none | 25 |
+| Clouds (9) | Clifford, de Jong with four sliders; Buddhabrot. Veils or glow | none | 25, Buddhabrot 8 |
 | 3D (10) | Mandelbulb with its power, or Julia body with the map for c. Steps, knife, from above | none | 200 |
 | Own formula (new) | The formula, keys for a phone, the small picture. A slider or ring for a and b | c, the start, a, b | about 25,000 |
 

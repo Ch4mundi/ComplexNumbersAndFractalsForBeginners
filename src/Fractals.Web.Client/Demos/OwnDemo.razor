@@ -50,7 +50,7 @@
     {
         Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, view.Area, Lang.Pick(
             "Three rings for the solutions, one ring for the start, and the path that begins there.",
-            "Drei Ringe für die Lösungen, ein Ring für den Start und der Weg, der dort beginnt."), Grid.None));
+            "Drei Ringe für die Lösungen, ein Ring für den Start und der Weg, der dort beginnt."), Grid.None, IsMovable: true));
         if (_isGone)
         {
             plane.Dispose(); // the visitor has left the page while it was loading

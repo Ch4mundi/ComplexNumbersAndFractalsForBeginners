@@ -1,6 +1,7 @@
 @* The fractal generator: the picture, everything that can be changed about it, and the way back.
    There is only one state, the history of recipes. A control never changes anything by itself: it proposes a new recipe, and then everything on
    the page is drawn from this recipe. So "undo", a link and a ready-made picture need no code of their own. *@
+@using Fractals.Core.Drawn
 @using Fractals.Core.Recipes
 @using Fractals.Web.Client.Demos
 @implements IDisposable
@@ -22,14 +23,27 @@
     <div class="work">
         <div class="left">
             <div class="large">
-                <FractalCanvas @ref="_canvas" Lang="Lang" Created="Begin" Ready="AddRingsAsync" Broken="() => _isReady = true" Changed="Follow" Seen="size => Now.SeenIn(size)"
-                               Description="@Lang.Pick("Your picture. The settings beside it say what it shows.", "Dein Bild. Die Einstellungen daneben sagen, was es zeigt.")">
-                    <div id="@PlaneId" class="plane above"></div>
-                </FractalCanvas>
-                @if (!_isReady)
-                {
-                    <p class="loading" role="status">@DemoLoading.Sentence(Lang)</p>
-                }
+                <div id="@StageId" class="stage @(_isWhole ? "whole" : "")">
+                    <FractalCanvas @ref="_canvas" Lang="Lang" Created="BeginAsync" Broken="BeginWithoutCard" Changed="Follow" Seen="size => Now.SeenIn(size)"
+                                   Description="@Description" IsHidden="@IsDrawn">
+                        <div id="@DrawnId" class="drawn" hidden="@(!IsDrawn)"></div>
+                        <div id="@PlaneId" class="plane above"></div>
+                    </FractalCanvas>
+                    @if (!_isReady)
+                    {
+                        <p class="loading" role="status">@DemoLoading.Sentence(Lang)</p>
+                    }
+                    @if (_isWhole)
+                    {
+                        <div class="over">
+                            <button type="button" disabled="@(!CanMove)" aria-label="@Lang.Pick("Zoom out", "Herauszoomen")" @onclick="() => Active?.ZoomBy(0.5)">−</button>
+                            <button type="button" disabled="@(!CanMove)" aria-label="@Lang.Pick("Zoom in", "Hineinzoomen")" @onclick="() => Active?.ZoomBy(2)">+</button>
+                            <button type="button" class="arrow" @ref="_leave" aria-label="@Lang.Pick("Leave full screen", "Vollbild beenden")" title="@Lang.Pick("Leave full screen", "Vollbild beenden")" @onclick="() => _page?.Reduce()">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+                            </button>
+                        </div>
+                    }
+                </div>
             </div>
 
             <RuleLine Lang="Lang" Recipe="Now" />
@@ -42,10 +56,13 @@
                 <button type="button" class="quiet arrow" disabled="@(!_history.CanRedo)" aria-label="@Lang.Pick("Redo", "Wiederherstellen")" title="@Lang.Pick("Redo", "Wiederherstellen")" @onclick="Redo">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12h3" transform="translate(0 -2)" /></svg>
                 </button>
+                <button type="button" class="quiet arrow" @ref="_enter" aria-label="@Lang.Pick("Full screen", "Vollbild")" title="@Lang.Pick("Full screen", "Vollbild")" @onclick="FillTheScreen">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+                </button>
                 <div class="zooming">
                     <p>Zoom&ensp;<strong>@Lang.Large(Zoom)</strong></p>
-                    <button type="button" class="quiet" disabled="@(!CanMove)" aria-label="@Lang.Pick("Zoom out", "Herauszoomen")" @onclick="() => _view?.ZoomBy(0.5)">−</button>
-                    <button type="button" class="quiet" disabled="@(!CanMove)" aria-label="@Lang.Pick("Zoom in", "Hineinzoomen")" @onclick="() => _view?.ZoomBy(2)">+</button>
+                    <button type="button" class="quiet" disabled="@(!CanMove)" aria-label="@Lang.Pick("Zoom out", "Herauszoomen")" @onclick="() => Active?.ZoomBy(0.5)">−</button>
+                    <button type="button" class="quiet" disabled="@(!CanMove)" aria-label="@Lang.Pick("Zoom in", "Hineinzoomen")" @onclick="() => Active?.ZoomBy(2)">+</button>
                     <button type="button" class="quiet" disabled="@(!CanMove)" @onclick="@(() => Change(Now with { View = null }))">@Lang.Pick("Back to the start", "Zum Anfang")</button>
                 </div>
             </div>
@@ -70,6 +87,12 @@
                         break;
                     case NewtonMotif:
                         <NewtonSettings Lang="Lang" Recipe="Now" HasCard="HasCard" Changed="Take" />
+                        break;
+                    case CopiesMotif:
+                        <CopiesSettings Lang="Lang" Recipe="Now" Changed="Take" />
+                        break;
+                    case CloudMotif:
+                        <CloudSettings Lang="Lang" Recipe="Now" View="_drawnView" Changed="Take" />
                         break;
                     case BodyMotif:
                         <SpaceSettings Lang="Lang" Recipe="Now" HasCard="HasCard" Changed="Take" LookFromAbove="LookFromAbove" />
@@ -97,6 +120,8 @@
 </fieldset>
 
 @code {
+    private const string StageId = "generator-stage";
+    private const string DrawnId = "generator-drawn";
     private const string PlaneId = "generator-plane";
     private const int Tabs = 2;
     private const double SecondsUp = 1.6;
@@ -105,10 +130,16 @@
     private readonly Dictionary<Ring, Handle> _rings = [];
     private readonly ElementReference[] _tabs = new ElementReference[Tabs];
 
+    private ElementReference _enter;
+    private ElementReference _leave;
+    private bool _isFocusLost; // the button with the keyboard has gone out of reach
+
     private History _history = new(ReadyMade.All[0].Recipe, TimeProvider.System);
     private int _tab;
     private bool _isReady;
+    private bool _hasLink; // the address says what to begin with
     private bool _isReplaced;
+    private bool _isWhole; // the picture fills the screen
     private bool _isGone;
     private bool _isOurMove; // the picture moves because of a button, not because of the visitor's hand
     private PictureSize _size;
@@ -117,7 +148,9 @@
     private Kind? _revealed;
     private View? _seen;
     private FractalCanvas? _canvas;
-    private FractalView? _view;
+    private FractalView? _view; // drawn by the graphics card
+    private DrawnView? _drawnView; // drawn by C#
+    private IReadOnlyList<Complex>? _loop;
     private Plane? _plane;
     private Motion? _motion;
     private WorkbenchPage? _page;
@@ -128,13 +161,22 @@
     /// <summary>The recipe of the picture that is shown.</summary>
     private Recipe Now => _history.Now;
 
-    private bool CanMove => _canvas is { CanMove: true };
+    /// <summary>True for a kind that C# draws, false for one that needs the graphics card.</summary>
+    private bool IsDrawn => DrawnPicture.IsFor(Now.Motif);
+
+    /// <summary>The view that can be seen. The other one waits behind it.</summary>
+    private MovableView? Active => IsDrawn ? _drawnView : _view;
+
+    private bool CanMove => IsDrawn ? _drawnView is not null : _canvas is { CanMove: true };
+
+    private string Description =>
+        Lang.Pick("Your picture. The settings beside it say what it shows.", "Dein Bild. Die Einstellungen daneben sagen, was es zeigt.");
 
     // Until the picture has begun, nobody knows. Nearly every browser can.
     private bool HasCard => _view is null or { IsSupported: true };
 
     // A still picture does not move by itself, so it is as deep as the recipe says.
-    private double Zoom => _view is { IsSupported: true, View: not null } view ? view.Zoom : Now.Home.Width / Now.Seen.Width;
+    private double Zoom => CanMove && Active is { View: not null } view ? view.Zoom : Now.Home.Width / Now.Seen.Width;
 
     // For the rings, and for the letters in the equation.
     private string SolutionColours => string.Join("; ", Now.Colours.Palette.ForSolutions.Select((solution, i) => $"--solution-{i + 1}: {solution.Ring()}"));
@@ -145,6 +187,12 @@
     {
         if (!firstRender)
         {
+            if (_isFocusLost)
+            {
+                _isFocusLost = false;
+                await (_isWhole ? _leave : _enter).FocusAsync(preventScroll: true);
+            }
+
             return;
         }
 
@@ -158,34 +206,58 @@
         _page = page;
         if (Read(page.Address) is { } recipe)
         {
+            _hasLink = true;
             _history = new History(recipe, TimeProvider.System); // there is nothing before it that could be taken back
         }
 
-        Draw();
-        StateHasChanged();
+        BeginWithoutCard();
+        DrawnView drawn = await DrawnView.CreateAsync(Navigation, DrawnId, Description, FollowDrawn, Explain);
+        if (_isGone)
+        {
+            drawn.Dispose();
+            return;
+        }
+
+        _drawnView = drawn;
+        drawn.Developed += DrawLoop;
+        await BeginAsync(_view);
     }
 
-    private void Begin(FractalView view)
+    /// <summary>Begins as soon as both views are there. Which one is the first depends on the browser.</summary>
+    private async Task BeginAsync(FractalView? view)
     {
         _view = view;
-        Draw();
-    }
+        if (_view is null || _drawnView is null || _motion is not null)
+        {
+            return;
+        }
 
-    private async Task AddRingsAsync()
-    {
-        Motion motion = await Motion.CreateAsync(Navigation);
-        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, _view!.Area, Lang.Pick(
+        _motion = await Motion.CreateAsync(Navigation);
+        Draw();
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Active!.Area, Lang.Pick(
             "Rings for the numbers of this picture, if it has some.",
-            "Ringe für die Zahlen dieses Bildes, falls es welche hat."), Grid.None));
+            "Ringe für die Zahlen dieses Bildes, falls es welche hat."), Grid.None, IsMovable: true));
         if (_isGone)
         {
             plane.Dispose(); // the visitor has left the page while it was loading
             return;
         }
 
-        (_motion, _plane) = (motion, plane);
-        DrawRings();
+        _plane = plane;
         _isReady = true;
+        Follow(Active);
+        StateHasChanged();
+    }
+
+    /// <summary>Without a graphics card, the generator begins with something that can be moved all the same, unless a link says what to show.</summary>
+    private void BeginWithoutCard()
+    {
+        if (_page is not null && !HasCard && !_hasLink && !_history.CanUndo && !_history.CanRedo && !IsDrawn)
+        {
+            _history = new History(ReadyMade.Of(Kind.Copies).First().Recipe, TimeProvider.System);
+            Draw();
+            StateHasChanged();
+        }
     }
 
     // ---------------------------------------------------------------- changes
@@ -269,35 +341,65 @@
             _page.Reveal(IdOf(Now.Motif.Kind)); // on a phone, the row is wider than the screen
         }
 
-        if (_view is null)
+        if (_view is null || _drawnView is null)
         {
             return;
         }
 
-        bool isRepainted = _painted != Now.Colours;
-        _painted = Now.Colours;
-        _view.Paint(Now.Colours);
-        (PictureRule, View?, int?) next = (Drawing.RuleFor(Now.Motif), Now.View, Drawing.StepsOf(Now.Motif));
-        bool isOther = _drawn != next || _size != _view.Size;
-        if (isOther)
+        _isOurMove = true;
+        if (IsDrawn)
         {
-            (_drawn, _size) = (next, _view.Size);
-            _isOurMove = true;
-            _view.Show(next.Item1, Now.View is null ? null : Now.SeenIn(_size), next.Item3);
-            _isOurMove = false;
+            _drawnView.Show(Now.Motif, Now.View is null ? null : Now.SeenIn(_drawnView.Size), Now.Colours);
+            _size = _drawnView.Size;
+        }
+        else
+        {
+            DrawWithTheCard(_view);
         }
 
-        if (!_view.IsSupported && (isOther || isRepainted) && _isReady)
+        _isOurMove = false;
+        _plane?.Show(Active!.Area);
+        DrawRings();
+        DrawLoop();
+    }
+
+    private void DrawWithTheCard(FractalView view)
+    {
+        bool isRepainted = _painted != Now.Colours;
+        _painted = Now.Colours;
+        view.Paint(Now.Colours);
+        (PictureRule, View?, int?) next = (Drawing.RuleFor(Now.Motif), Now.View, Drawing.StepsOf(Now.Motif));
+        bool isOther = _drawn != next || _size != view.Size;
+        if (isOther)
+        {
+            (_drawn, _size) = (next, view.Size);
+            view.Show(next.Item1, Now.View is null ? null : Now.SeenIn(_size), next.Item3);
+        }
+
+        if (!view.IsSupported && (isOther || isRepainted))
         {
             _ = _canvas!.DrawStillAsync();
         }
+    }
 
-        DrawRings();
+    // It speaks up for the first time while it is being created. Everything is drawn as soon as both views are there.
+    private void FollowDrawn()
+    {
+        if (_drawnView is not null)
+        {
+            Follow(_drawnView);
+            StateHasChanged();
+        }
     }
 
     /// <summary>The picture has moved, or has another size.</summary>
-    private void Follow(FractalView view)
+    private void Follow(MovableView view)
     {
+        if (view != Active)
+        {
+            return; // nobody can see it
+        }
+
         if (!_isOurMove && view.View is { } seen)
         {
             if (view.Size != _size)
@@ -307,10 +409,14 @@
             else if (seen != _seen)
             {
                 _motion?.Stop();
-                _history.Change(Now.After(view.IsAtHome ? null : seen, view.Size, view.Area), "view");
-                _isReplaced = false;
-                _drawn = (view.Rule, Now.View, Drawing.StepsOf(Now.Motif)); // the picture shows it already
-                WriteAddress();
+                Recipe next = Now.After(view.IsAtHome ? null : seen, view.Size, view.Area);
+                if (next != Now) // the first report of a picture is no change
+                {
+                    _history.Change(next, "view");
+                    _isReplaced = false;
+                    _drawn = view is FractalView fractal ? (fractal.Rule, Now.View, Drawing.StepsOf(Now.Motif)) : _drawn; // the picture shows it already
+                    WriteAddress();
+                }
             }
         }
 
@@ -318,6 +424,8 @@
         _plane?.Show(view.Area);
         DrawRings();
     }
+
+    private void Explain(FractalNote note) => _canvas?.Explain(note, Names.Deepest(Now.Motif, Lang));
 
     private void LookFromAbove()
     {
@@ -352,8 +460,10 @@
 
         Dictionary<Ring, Complex> places = Now.Motif switch
         {
-            NewtonMotif newton => newton.Solutions.Index().ToDictionary(solution => new Ring(Names.Letter(solution.Index), solution.Index), solution => solution.Item),
-            _ when Drawing.HasRingForC(Now) => new() { [new Ring("c", null)] = Now.C!.Value },
+            _ when !IsDrawn && !HasCard => [], // the picture is still
+            NewtonMotif newton => newton.Solutions.Index().ToDictionary(solution => new Ring(Kind.Newton, Names.Letter(solution.Index), solution.Index), solution => solution.Item),
+            CopiesMotif copies => copies.Rings().Index().ToDictionary(ring => new Ring(Kind.Copies, Names.Letters(copies.Pattern)[ring.Index], ring.Index), ring => ring.Item),
+            _ when Drawing.HasRingForC(Now) => new() { [new Ring(Now.Motif.Kind, "c", 0)] = Now.C!.Value },
             _ => [],
         };
         foreach (Ring ring in _rings.Keys.Except(places.Keys).ToList())
@@ -366,10 +476,15 @@
         {
             if (!_rings.TryGetValue(ring, out Handle? handle))
             {
-                Colour colour = ring.Solution is { } solution ? RuleLine.SolutionColour(solution) : Colour.Chalk;
-                _rings[ring] = _plane.AddHandle(ring.Name, place, colour, Track.InPicture(() => _view?.View?.Width ?? 1), moved =>
+                Colour colour = ring.Kind == Kind.Newton ? RuleLine.SolutionColour(ring.Number) : Colour.Chalk;
+                _rings[ring] = _plane.AddHandle(ring.Name, place, colour, TrackOf(ring), moved =>
                 {
-                    Change(ring.Solution is { } number ? Now.WithSolution(number, moved) : Now.WithC(moved), ring.Name);
+                    Change(Now.Motif switch
+                    {
+                        NewtonMotif => Now.WithSolution(ring.Number, moved),
+                        CopiesMotif copies => Now with { Motif = copies.WithRing(ring.Number, moved) },
+                        _ => Now.WithC(moved),
+                    }, ring.Name);
                     StateHasChanged();
                 });
             }
@@ -380,12 +495,47 @@
         }
     }
 
+    private Track TrackOf(Ring ring)
+    {
+        return ring.Kind == Kind.Copies
+            ? Track.InPicture(Width, place => Copies()!.Allowed(ring.Number, place), place => Copies()!.Allows(ring.Number, place),
+                () => CopiesRings.UsualRing(Copies()!.Pattern, ring.Number))
+            : Track.InPicture(Width);
+
+        double Width() => Active?.View?.Width ?? 1;
+
+        // The ring is there only as long as the picture consists of copies.
+        CopiesMotif? Copies() => Now.Motif as CopiesMotif;
+    }
+
+    /// <summary>If the jumping point ends in a loop, only a few pixels are hit. They get dots, or nobody would see them.</summary>
+    private void DrawLoop()
+    {
+        IReadOnlyList<Complex>? loop = Now.Motif is CloudMotif ? (_drawnView?.Picture as CloudPicture)?.Loop : null;
+        if (_plane is not null && loop != _loop)
+        {
+            _loop = loop;
+            _plane.DrawPath("loop", loop is null ? [] : [.. loop], Colour.Chalk, PathStyle.Dots, thickness: 1.5);
+        }
+    }
+
     /// <summary>A ring on the picture. The third solution is called c as well, but it is another ring.</summary>
+    /// <param name="Kind">The kind of picture.</param>
     /// <param name="Name">Its letter in the formula.</param>
-    /// <param name="Solution">Which solution it moves, or null if it moves the number c of a map.</param>
-    private readonly record struct Ring(string Name, int? Solution);
+    /// <param name="Number">Which one it is, beginning with 0.</param>
+    private readonly record struct Ring(Kind Kind, string Name, int Number);
 
     // ---------------------------------------------------------------- the page around it
+
+    private void FillTheScreen()
+    {
+        (_isWhole, _isFocusLost) = (true, true);
+        _page?.Enlarge(StageId, () =>
+        {
+            (_isWhole, _isFocusLost) = (false, true);
+            StateHasChanged();
+        });
+    }
 
     private string Replaced => _isReplaced
         ? Lang.Pick(
@@ -416,6 +566,7 @@
         _isGone = true;
         _motion?.Dispose();
         _plane?.Dispose();
+        _drawnView?.Dispose();
         _page?.Dispose();
     }
 }

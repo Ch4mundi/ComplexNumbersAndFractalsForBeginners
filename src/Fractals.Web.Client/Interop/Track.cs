@@ -30,6 +30,14 @@ public abstract record Track
     /// <param name="width">How much of the plane fits between the left and the right edge now.</param>
     public static Track InPicture(Func<double> width) => new PictureTrack(width);
 
+    /// <summary>The same, but not everywhere.</summary>
+    /// <param name="width">How much of the plane fits between the left and the right edge now.</param>
+    /// <param name="nearest">The allowed place that is nearest to any other one.</param>
+    /// <param name="isAllowed">Whether the handle may go exactly there.</param>
+    /// <param name="magnet">A place that no step hits exactly. Whoever comes close to it lands there.</param>
+    public static Track InPicture(Func<double> width, Func<Complex, Complex> nearest, Func<Complex, bool> isAllowed, Func<Complex> magnet) =>
+        new HeldTrack(width, nearest, isAllowed, magnet);
+
     /// <summary>The steps in a picture of this width: a hundredth at the beginning, and about a pixel or two further down.</summary>
     public static double StepIn(double width) => Math.Min(0.01, Math.Pow(10, Math.Floor(Math.Log10(width / 300))));
 
@@ -155,6 +163,48 @@ public abstract record Track
             Nearest(place + KeySteps * StepIn(Width()) * new Complex(right, up), visible);
 
         public override string Describe(Lang lang, Complex place) => PlaneNumber.Write(lang, place, DecimalsIn(Width()));
+    }
+
+    private sealed record HeldTrack(Func<double> Width, Func<Complex, Complex> Allowed, Func<Complex, bool> IsAllowed, Func<Complex> Magnet) : Track
+    {
+        private const int KeySteps = 5, Around = 2;
+        private const double Attraction = 0.01; // of the width of the picture
+
+        public override bool IsFlat => true;
+
+        public override Complex Nearest(Complex pointer, Area visible) => Nearest(pointer, visible, Attraction * Width());
+
+        // The magnet holds nobody back who wants to go away from it.
+        public override Complex Step(Complex place, int right, int up, Area visible)
+        {
+            double way = KeySteps * StepIn(Width());
+            return Nearest(place + way * new Complex(right, up), visible, way / 2);
+        }
+
+        public override string Describe(Lang lang, Complex place) => PlaneNumber.Write(lang, place, DecimalsIn(Width()));
+
+        private Complex Nearest(Complex pointer, Area visible, double attraction)
+        {
+            double step = StepIn(Width());
+            pointer = Allowed(new Complex(
+                Math.Clamp(pointer.Real, visible.XMin, visible.XMax), Math.Clamp(pointer.Imaginary, visible.YMin, visible.YMax)));
+            if (Magnet() is var magnet && (magnet - pointer).Magnitude < attraction && IsAllowed(magnet))
+            {
+                return magnet;
+            }
+
+            // At a round edge, the nearest step can lie outside.
+            (double right, double up) = (Math.Round(pointer.Real / step), Math.Round(pointer.Imaginary / step));
+            Complex[] places =
+            [
+                .. from x in Enumerable.Range(-Around, 2 * Around + 1)
+                   from y in Enumerable.Range(-Around, 2 * Around + 1)
+                   select new Complex(Math.Round((right + x) * step, 12) + 0.0, Math.Round((up + y) * step, 12) + 0.0) into place
+                   where IsAllowed(place)
+                   select place,
+            ];
+            return places.Length == 0 ? pointer : places.MinBy(place => (place - pointer).Magnitude);
+        }
     }
 
     private sealed record DiscTrack(double Radius, double SnapStep, Complex Centre, int KeySteps, Complex? Magnet, Area? Within) : Track

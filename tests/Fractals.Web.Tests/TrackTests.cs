@@ -265,4 +265,45 @@ public class TrackTests
         Assert.That(track.Nearest(new Complex(1, -9), visible), Is.EqualTo(new Complex(1, 0)));
         Assert.That(track.Step(new Complex(1, 0), 1, 0, visible), Is.EqualTo(new Complex(1.2, 0)));
     }
+
+    // ---------------------------------------------------------------- a ring that may not go everywhere
+
+    private static readonly Complex Usual = new(0.5, 0.288675);
+
+    private static Track Held(double width) => Track.InPicture(
+        () => width, place => place.Magnitude > 1 ? place / place.Magnitude : place, place => place.Magnitude <= 1 + 1e-12, () => Usual);
+
+    [TestCase(3.0)]
+    [TestCase(0.003)]
+    public void ARingNeverLeavesTheAllowedPlaces(double width)
+    {
+        Track track = Held(width);
+        for (int degrees = 0; degrees < 360; degrees += 7)
+        {
+            Complex place = track.Nearest(Complex.FromPolarCoordinates(3, double.DegreesToRadians(degrees)), Visible);
+            Assert.That(place.Magnitude, Is.LessThanOrEqualTo(1 + 1e-12).And.GreaterThan(1 - 2 * Track.StepIn(width)), $"{degrees}°");
+            Assert.That(Math.Abs(double.DegreesToRadians(degrees) - (place.Phase + Math.Tau) % Math.Tau), Is.LessThan(0.03).Or.GreaterThan(Math.Tau - 0.03));
+        }
+    }
+
+    // It lies between two steps, so nobody could go back to it otherwise.
+    [Test]
+    public void TheUsualPlaceAttractsTheRing()
+    {
+        Assert.That(Held(3).Nearest(Usual + new Complex(0.015, 0.015), Visible), Is.EqualTo(Usual));
+        Assert.That(Held(3).Nearest(Usual + new Complex(0.03, 0.03), Visible), Is.EqualTo(new Complex(0.53, 0.32)));
+        Assert.That(Held(0.03).Nearest(Usual + new Complex(0.015, 0.015), Visible), Is.Not.EqualTo(Usual), "enlarged, it is far away");
+    }
+
+    [Test]
+    public void TheKeysLeadAwayFromTheUsualPlaceAndBack()
+    {
+        Track track = Held(3);
+        foreach ((int right, int up) in ((int, int)[])[(1, 0), (-1, 0), (0, 1), (0, -1)])
+        {
+            Complex away = track.Step(Usual, right, up, Visible);
+            Assert.That((away - Usual).Magnitude, Is.EqualTo(0.05).Within(0.01), $"{right}, {up}");
+            Assert.That(track.Step(away, -right, -up, Visible), Is.EqualTo(Usual));
+        }
+    }
 }

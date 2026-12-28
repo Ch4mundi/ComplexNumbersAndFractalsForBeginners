@@ -24,6 +24,10 @@
     touch-action: pan-x pan-y;
 }
 
+.fractal.hidden ::deep canvas {
+    display: none; /* only the canvas: the element keeps its height, and the other picture fills it */
+}
+
 .fractal ::deep canvas[tabindex] {
     cursor: grab;
 }

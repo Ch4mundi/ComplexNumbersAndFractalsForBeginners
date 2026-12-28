@@ -50,6 +50,29 @@ public sealed class HitMap
         }
     }
 
+    /// <summary>The same hits in larger pixels, each made of a square of so many. What was sand becomes smooth, but also blurred.</summary>
+    /// <param name="side">So many pixels in a row become one. With 1, this is the picture itself.</param>
+    public HitMap Merged(int side)
+    {
+        if (side == 1)
+        {
+            return this;
+        }
+
+        HitMap merged = new(View, new PictureSize((Size.Width + side - 1) / side, (Size.Height + side - 1) / side)) { Hits = Hits };
+        for (int row = 0; row < Size.Height; row++)
+        {
+            ReadOnlySpan<int> counts = _counts.AsSpan(row * Size.Width, Size.Width);
+            Span<int> sums = merged._counts.AsSpan(row / side * merged.Size.Width, merged.Size.Width);
+            for (int column = 0; column < counts.Length; column++)
+            {
+                sums[column / side] += counts[column];
+            }
+        }
+
+        return merged;
+    }
+
     /// <summary>Forgets all hits.</summary>
     public void Clear()
     {

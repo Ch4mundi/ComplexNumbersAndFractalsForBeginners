@@ -21,6 +21,10 @@ public sealed record Colouring(Palette Palette, double Density = 0.12, double Sh
     public (byte Red, byte Green, byte Blue) At(int steps, double smooth) =>
         Palette.At(Place(steps, smooth));
 
+    /// <summary>The colour of a place in a picture of copies.</summary>
+    /// <param name="tone">0 at the beginning of the way through the picture, and 1 at its end.</param>
+    public (byte Red, byte Green, byte Blue) At(double tone) => Palette.At(tone * Density + Shift);
+
     /// <summary>The colour of a start that finds a solution: one of <see cref="Palette.ForSolutions"/>. All others are black.</summary>
     public (byte Red, byte Green, byte Blue) At(Found found) =>
         Palette.ForSolutions[found.Solution].At(Math.Clamp(Place(found.Steps, found.Smooth), Palette.BrightestOfSolution, Palette.Darkest));

@@ -56,7 +56,7 @@
         Motion motion = await Motion.CreateAsync(Navigation);
         Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, view.Area, Lang.Pick(
             "The yellow solution at −1, the blue one at 1, a ring for the pink one, and the path that begins in the middle of the three.",
-            "Die gelbe Lösung bei −1, die blaue bei 1, ein Ring für die rosa Lösung und der Weg, der in der Mitte zwischen den dreien beginnt."), Grid.None));
+            "Die gelbe Lösung bei −1, die blaue bei 1, ein Ring für die rosa Lösung und der Weg, der in der Mitte zwischen den dreien beginnt."), Grid.None, IsMovable: true));
         if (_isGone)
         {
             plane.Dispose(); // the visitor has left the page while it was loading

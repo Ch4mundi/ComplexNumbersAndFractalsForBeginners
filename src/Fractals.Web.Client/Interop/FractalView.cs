@@ -120,7 +120,7 @@ public readonly record struct Counted(int Solution, int Steps, double Smooth)
         new((int)(first >> StepBits), (int)(first & (1u << StepBits) - 1), BitConverter.UInt32BitsToSingle(second));
 }
 
-/// <summary>Something that a fractal view wants to have explained to the visitor.</summary>
+/// <summary>Something that a picture wants to have explained to the visitor.</summary>
 public enum FractalNote
 {
     /// <summary>The wheel has scrolled the page, because the picture has not been clicked yet.</summary>
@@ -147,28 +147,24 @@ public enum FractalNote
 /// Most pages use it through <see cref="Controls.FractalFrame"/>.
 /// </summary>
 /// <remarks>Create it in OnAfterRenderAsync and dispose it together with the component. A page has at most two.</remarks>
-public sealed partial class FractalView : IDisposable
+public sealed partial class FractalView : MovableView, IDisposable
 {
     private const int PaletteSize = 1024;
 
     private readonly string _id;
     private readonly string _description;
-    private readonly Action _changed;
     private readonly Action<FractalNote> _noted;
 
     private PictureRule _rule = new FractalRule(Family.Mandelbrot);
     private bool _allFlee;
     private Colouring? _colouring;
-    private PictureSize _size;
     private int? _limit;
-    private View? _view;
     private View? _sent;
-    private bool _isAtHome = true;
     private ReferenceOrbit? _reference;
     private (TwoDoubles X, TwoDoubles Y)? _pointer;
 
-    private FractalView(string id, string description, Action changed, Action<FractalNote> noted) =>
-        (_id, _description, _changed, _noted) = (id, description, changed, noted);
+    private FractalView(string id, string description, Action changed, Action<FractalNote> noted) : base(changed, noted) =>
+        (_id, _description, _noted) = (id, description, noted);
 
     /// <summary>False if this browser cannot use the graphics card. Then <see cref="ShowStillAsync"/> is all there is.</summary>
     public bool IsSupported { get; private set; }
@@ -176,46 +172,18 @@ public sealed partial class FractalView : IDisposable
     /// <summary>The fractal that is shown.</summary>
     public PictureRule Rule => _rule;
 
-    /// <summary>What can be seen now. Null as long as the element has no size.</summary>
-    public View? View => _view;
-
-    /// <summary>The size of the picture in pixels of the screen.</summary>
-    public PictureSize Size => _size;
-
-    /// <summary>The part of the plane that can be seen now, for whatever lies on the picture.</summary>
-    public Area Area
-    {
-        get
-        {
-            if (_view is null)
-            {
-                return default;
-            }
-
-            (double x, double y, double halfHeight) = (_view.X.High, _view.Y.High, _view.Width / 2 * _size.Height / _size.Width);
-            return new Area(x - _view.Width / 2, y - halfHeight, x + _view.Width / 2, y + halfHeight);
-        }
-    }
-
-    /// <summary>How many times larger everything appears than at the beginning.</summary>
-    public double Zoom => _view is null ? 1 : Home.Width / _view.Width;
-
     /// <summary>After so many steps the card gives up. Then the point counts as staying inside, unless the picture is dust.</summary>
-    public int Limit => _limit ?? (_view is null ? 0 : _rule.StepLimit(_view));
+    public int Limit => _limit ?? (View is null ? 0 : _rule.StepLimit(View));
 
     /// <summary>The name of the graphics card, if the browser tells it.</summary>
     public string CardName => IsSupported ? GetCardName(_id) : "";
 
-    /// <summary>What can be seen at the beginning.</summary>
-    public View Home => View.Around(_rule.Home, _size);
+    protected override Area HomeArea => _rule.Home;
 
-    /// <summary>
-    /// True until the visitor or the program goes somewhere else, and again when they are back. Then the whole fractal can be seen, whatever the size.
-    /// </summary>
-    public bool IsAtHome => _isAtHome || _view is { } view && view.IsLike(Home, _size);
+    // The start is wider in a wide window, and the zoom that the visitor reads must end at the same number everywhere.
+    protected override double Deepest => _rule.CanGoDeep ? Home.Width / View.DeepestZoom : _rule.Deepest(Size);
 
-    // The smallest width. The start is wider in a wide window, and the zoom that the visitor reads must end at the same number everywhere.
-    private double Deepest => _rule.CanGoDeep ? Home.Width / View.DeepestZoom : _rule.Deepest(_size);
+    protected override double DeepestForProgram => _rule.CanGoDeep ? Math.Min(Deepest, View.DeepestWithDifferences) : Deepest;
 
     /// <summary>Loads the JavaScript and prepares the graphics card.</summary>
     /// <param name="navigation">The service that knows the base address of the app.</param>
@@ -258,13 +226,13 @@ public sealed partial class FractalView : IDisposable
     {
         (_allFlee, _limit) = (rule == _rule ? _allFlee : rule.IsDust, limit);
         _rule = rule;
-        if (view is null || _size.Width == 0)
+        if (view is null || Size.Width == 0)
         {
             GoHome();
         }
         else
         {
-            Stay(_id); // not in LookAt: during a flight, this would throw away the movement with which the visitor wants to stop it
+            Stay(); // not in LookAt: during a flight, this would throw away the movement with which the visitor wants to stop it
             LookAt(view);
         }
     }
@@ -286,19 +254,6 @@ public sealed partial class FractalView : IDisposable
         Send();
     }
 
-    /// <summary>Goes back to the beginning.</summary>
-    public void GoHome()
-    {
-        Stay(_id);
-        _isAtHome = true;
-        if (_size.Width > 0)
-        {
-            _view = Home;
-            Send();
-            _changed();
-        }
-    }
-
     /// <summary>Goes to a certain place.</summary>
     /// <param name="view">What is to be seen.</param>
     /// <param name="towards">
@@ -307,15 +262,11 @@ public sealed partial class FractalView : IDisposable
     /// </param>
     public void LookAt(View view, (TwoDoubles X, TwoDoubles Y)? towards = null)
     {
-        _isAtHome = false;
         _pointer = towards ?? (view.X, view.Y);
-        _view = view with { Width = Math.Max(view.Width, _rule.CanGoDeep ? Math.Min(Deepest, View.DeepestWithDifferences) : Deepest) };
-        Send();
-        _changed();
+        Go(view);
     }
 
-    /// <summary>Zooms around the middle, in a short movement.</summary>
-    public void ZoomBy(double factor) => Glide(_id, factor);
+    public override void ZoomBy(double factor) => Glide(_id, factor);
 
     /// <summary>Fulfilled when the picture is complete and sharp.</summary>
     public Task FinishedAsync() => IsSupported ? Finished(_id) : Task.CompletedTask;
@@ -345,64 +296,22 @@ public sealed partial class FractalView : IDisposable
 
     public void Dispose() => Dispose(_id);
 
-    private void Resized(int width, int height)
+    protected override void Stay() => Stay(_id);
+
+    protected override View Hold(View view) => _rule.Hold(view, Home);
+
+    protected override void ZoomingAround((TwoDoubles X, TwoDoubles Y) place) => _pointer = place;
+
+    protected override void Resized(int width, int height)
     {
-        _size = new PictureSize(width, height);
-        _view = _isAtHome || _view is null ? Home : _view with { Width = Math.Max(_view.Width, Deepest) };
         _sent = null; // the old picture is gone
-        Send();
-        _changed();
+        base.Resized(width, height);
     }
 
-    private void Moved(double right, double down)
-    {
-        if (_view is not null)
-        {
-            Go(_view.MoveBy(right, down, _size));
-        }
-    }
-
-    private void Zoomed(double factor, double right, double down)
-    {
-        if (_view is null)
-        {
-            return;
-        }
-
-        _pointer = _view.At(right, down, _size);
-
-        // The widest view is four times as wide as the beginning. Going there step by step must not move the picture to the side.
-        factor = Math.Max(factor, _view.Width / (4 * Home.Width));
-        View closer = _view.ZoomAround(factor, right, down, _size, Deepest);
-        if (factor > 1 && _view.Width < Deepest * 1.0001) // not compared with the closer view: a gentle zoom begins with steps that hardly change anything
-        {
-            _noted(FractalNote.Deepest);
-        }
-
-        Go(closer);
-    }
-
-    private void Go(View view)
-    {
-        _isAtHome = false;
-        _view = _rule.Hold(view, Home);
-        Send();
-        _changed();
-    }
-
-    private void Noted(string what)
+    protected override void Noted(string what)
     {
         switch (what)
         {
-            case "home":
-                GoHome();
-                break;
-            case "wheel":
-                _noted(FractalNote.Wheel);
-                break;
-            case "finger":
-                _noted(FractalNote.Finger);
-                break;
             case "lost":
                 _noted(FractalNote.Lost);
                 break;
@@ -413,32 +322,35 @@ public sealed partial class FractalView : IDisposable
                 IsSupported = false;
                 _noted(FractalNote.Broken);
                 break;
+            default:
+                base.Noted(what);
+                break;
         }
     }
 
-    private void Send()
+    protected override void Send()
     {
-        if (_view is null || _size.Width == 0)
+        if (View is null || Size.Width == 0)
         {
             return;
         }
 
-        (double factor, double right, double up) = (_sent ?? _view).Within(_view, _size);
-        _sent = _view;
+        (double factor, double right, double up) = (_sent ?? View).Within(View, Size);
+        _sent = View;
         if (_rule is BodyRule body)
         {
             (string name, Complex c) = body.Body is JuliaBody julia ? ("julia", julia.C) : ("bulb", 0);
-            (Point3 toRight, Point3 toTop, Point3 back) = Photo.CameraAt(_view.X.High, _view.Y.High);
+            (Point3 toRight, Point3 toTop, Point3 back) = Photo.CameraAt(View.X.High, View.Y.High);
             ShowBody(_id, name, body.Body.Power, c.Real, c.Imaginary, Limit, body.Knife,
-                [toRight.X, toRight.Y, toRight.Z, toTop.X, toTop.Y, toTop.Z, back.X, back.Y, back.Z], _view.PixelStep(_size), factor);
+                [toRight.X, toRight.Y, toRight.Z, toTop.X, toTop.Y, toTop.Z, back.X, back.Y, back.Z], View.PixelStep(Size), factor);
             return;
         }
 
         (double X, double Y) fromReference = (0, 0);
         if (_rule.CanGoDeep)
         {
-            ReferenceOrbit reference = Reference(_view);
-            fromReference = ((_view.X - reference.X).High, (_view.Y - reference.Y).High);
+            ReferenceOrbit reference = Reference(View);
+            fromReference = ((View.X - reference.X).High, (View.Y - reference.Y).High);
         }
 
         // Power, fold, whether the point is a start, c, the solutions and the length of the steps. Without solutions, it is a picture of the
@@ -449,7 +361,7 @@ public sealed partial class FractalView : IDisposable
             NewtonRule newton => (0, Fold.None, !newton.IsMap, 0, newton.Solutions, newton.StepLength),
             _ => throw new NotSupportedException($"The graphics card has no program for {_rule.GetType().Name}."),
         };
-        Show(_id, rule.Power, (int)rule.Fold, rule.IsStart, _rule.CanGoDeep, _view.X.High, _view.Y.High, _view.PixelStep(_size), Limit, _allFlee,
+        Show(_id, rule.Power, (int)rule.Fold, rule.IsStart, _rule.CanGoDeep, View.X.High, View.Y.High, View.PixelStep(Size), Limit, _allFlee,
             rule.C.Real, rule.C.Imaginary, [.. rule.Solutions.SelectMany(solution => new[] { solution.Real, solution.Imaginary })], rule.StepLength,
             fromReference.X, fromReference.Y, factor, right, up);
     }

@@ -40,12 +40,15 @@ const FARTHEST = 1e6; // pixels. The canvas cannot draw lines to places that are
 
 const planes = new Map(); // element id -> Plane
 
-/** The part from xMin to xMax and from yMin to yMax is always visible, and usually there is more to see on two sides. */
-export function create(id, description, locale, xMin, yMin, xMax, yMax, grid) {
+/**
+ * The part from xMin to xMax and from yMin to yMax is always visible, and usually there is more to see on two sides. If the plane "isMovable",
+ * handles may lie outside of it.
+ */
+export function create(id, description, locale, xMin, yMin, xMax, yMax, grid, isMovable) {
     dispose(id);
     const element = document.getElementById(id);
     if (element) { // it is gone if the visitor left the page while this file was loading
-        planes.set(id, new Plane(element, { description, locale, xMin, yMin, xMax, yMax, grid }));
+        planes.set(id, new Plane(element, { description, locale, xMin, yMin, xMax, yMax, grid, isMovable }));
     }
 }
 
@@ -322,6 +325,10 @@ class Plane {
 
     /** After the window has become smaller, a handle could be outside, where nobody can reach it. */
     #bringHandlesBack() {
+        if (this.#options.isMovable) {
+            return;
+        }
+
         const [xMin, yMin, xMax, yMax] = this.visible();
         for (const handle of this.#handles.values()) {
             const [x, y] = handle.at;

@@ -11,7 +11,28 @@
             <span class="ribbon" style="background: @RibbonOf(palette)"></span>
         </button>
     }
+    <button type="button" aria-pressed="@(Colours.Palette.IsOwn ? "true" : "false")" @onclick="@(() => Change(Colours with { Palette = Own }, null))">
+        @Lang.Pick("Your own", "Eigene")
+        <span class="ribbon" style="background: @(_own is null ? AnyColours : RibbonOf(_own))"></span>
+    </button>
 </div>
+
+@if (Colours.Palette.IsOwn)
+{
+    IReadOnlyList<(byte Red, byte Green, byte Blue)> own = Colours.Palette.Colours;
+    <div class="own" role="group" aria-label="@Lang.Pick("Your own colours", "Eigene Farben")">
+        @for (int i = 0; i < own.Count; i++)
+        {
+            int number = i;
+            <input type="color" @key="number" aria-label="@Lang.Pick($"Colour {i + 1}", $"Farbe {i + 1}")" value="@PaletteNames.Css(own[i])"
+                   @oninput="@(input => Replace(number, input.Value as string))" />
+        }
+        <button type="button" class="quiet" disabled="@(own.Count == Palette.FewestColours)" aria-label="@Lang.Pick("Remove the last colour", "Letzte Farbe entfernen")"
+                @onclick="@(() => ChangeOwn([.. own.SkipLast(1)], null))">−</button>
+        <button type="button" class="quiet" disabled="@(own.Count == Palette.MostColours)" aria-label="@Lang.Pick("Add a colour", "Farbe hinzufügen")"
+                @onclick="@(() => ChangeOwn([.. own, Colours.Palette.At(1 - 0.5 / own.Count)], null))">+</button>
+    </div>
+}
 
 <Slider Lang="Lang" Label="@DensityName" Min="@Scale.Density.Min" Max="@Scale.Density.Max" Step="0.01" Format="0.00"
         Value="@Colours.Density" ValueChanged="@(density => Change(Colours with { Density = Math.Round(density, 2) + 0.0 }, "density"))" />
@@ -29,6 +50,11 @@
 }
 
 @code {
+    // Before the visitor has chosen any: all kinds of colours.
+    private const string AnyColours = "linear-gradient(90deg, #e5484d, #f2b134, #46a758, #3e8fdc, #a55bd6)";
+
+    private Palette? _own;
+
     [Parameter, EditorRequired]
     public Lang Lang { get; set; }
 
@@ -44,21 +70,48 @@
 
     private double Shift => Scale.PlaceOf(Colours.Shift);
 
-    private string DensityName => Scale.IsCircle ? Lang.Pick("Repeat", "Wiederholen") : Lang.Pick("Darker with every step", "Dunkler mit jedem Schritt");
-
-    private string ShiftName => Scale.IsCircle ? Lang.Pick("Shift", "Verschieben") : Lang.Pick("Darker everywhere", "Überall dunkler");
-
-    // For a Newton picture, one field for each solution.
-    private string RibbonOf(Palette palette)
+    private string DensityName => Recipe.Motif switch
     {
-        if (Recipe.Motif is not NewtonMotif { Solutions.Count: var count })
+        NewtonMotif => Lang.Pick("Darker with every step", "Dunkler mit jedem Schritt"),
+        CloudMotif => Lang.Pick("Brighter with every hit", "Heller mit jedem Treffer"),
+        _ => Lang.Pick("Repeat", "Wiederholen"),
+    };
+
+    private string ShiftName => Recipe.Motif switch
+    {
+        NewtonMotif => Lang.Pick("Darker everywhere", "Überall dunkler"),
+        CloudMotif => Lang.Pick("Brighter everywhere", "Überall heller"),
+        _ => Lang.Pick("Shift", "Verschieben"),
+    };
+
+    // The visitor's own colours are remembered. Until there are some, they begin with those that can be seen now.
+    private Palette Own => _own ?? Palette.Of(Colours.Palette.Colours);
+
+    protected override void OnParametersSet() => _own = Colours.Palette.IsOwn ? Colours.Palette : _own;
+
+    // What the palette means for this picture: one field for each solution, or for the three lengths of the paths in the Buddhabrot.
+    private string RibbonOf(Palette palette) => Recipe.Motif switch
+    {
+        NewtonMotif newton => PaletteNames.Fields([.. palette.ForSolutions.Take(newton.Solutions.Count).Select(solution => solution.Ring())]),
+        CloudMotif { Attractor: null } when palette == Palette.Classic => PaletteNames.Fields(["#3355ff", "#20b040", "#ff4530"]),
+        CloudMotif => palette.ForACloud.Ribbon(Palette.Brightest),
+        _ => palette.Ribbon(),
+    };
+
+    private Task Replace(int number, string? text)
+    {
+        List<(byte, byte, byte)> own = [.. Colours.Palette.Colours];
+        if (text is not ['#', .. { Length: 6 } digits] || !digits.All(char.IsAsciiHexDigit) || number >= own.Count)
         {
-            return palette.Ribbon();
+            return Task.CompletedTask;
         }
 
-        IEnumerable<string> fields = palette.ForSolutions.Take(count).Select((solution, i) => $"{solution.Ring()} {100 * i / count}% {100 * (i + 1) / count}%");
-        return $"linear-gradient(90deg, {string.Join(", ", fields)})";
+        byte[] rgb = Convert.FromHexString(digits);
+        own[number] = (rgb[0], rgb[1], rgb[2]);
+        return ChangeOwn(own, $"colour {number}");
     }
+
+    private Task ChangeOwn(IReadOnlyList<(byte, byte, byte)> own, string? what) => Change(Colours with { Palette = Palette.Of(own) }, what);
 
     private Task Change(Colouring colours, string? what) => Changed.InvokeAsync(new(Recipe with { Colours = colours }, what));
 }

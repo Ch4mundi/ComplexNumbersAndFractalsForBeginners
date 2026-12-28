@@ -1,0 +1,51 @@
+@* How far a cloud has come. It has a component of its own, because it changes several times per second, and nothing else on the page does. *@
+@using Fractals.Core.Drawn
+@using Fractals.Web.Client.Demos
+@implements IDisposable
+
+<p class="said progress" aria-busy="@(IsGrowing ? "true" : "false")">
+    <strong>@(IsBuddhabrot ? Lang.Pick("Paths tried", "Wege probiert") : Lang.Pick("Jumps", "Sprünge")):&ensp;@(Picture is null ? "–" : Lang.Large(Picture.Count))</strong><br />
+    @(IsBuddhabrot ? Buddha.Sentence(Lang, null, Buddha.InColours, IsGrowing) : Clouds.Sentence(Lang, Picture?.Loop?.Count, IsGrowing))
+</p>
+
+@code {
+    private DrawnView? _view;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>Where the cloud grows.</summary>
+    [Parameter]
+    public DrawnView? View { get; set; }
+
+    /// <summary>True if paths are counted and not jumps.</summary>
+    [Parameter]
+    public bool IsBuddhabrot { get; set; }
+
+    private CloudPicture? Picture => _view?.Picture as CloudPicture;
+
+    private bool IsGrowing => _view is not { IsFinished: true };
+
+    protected override void OnParametersSet()
+    {
+        if (_view != View)
+        {
+            Leave();
+            _view = View;
+            if (_view is not null)
+            {
+                _view.Developed += StateHasChanged;
+            }
+        }
+    }
+
+    public void Dispose() => Leave();
+
+    private void Leave()
+    {
+        if (_view is not null)
+        {
+            _view.Developed -= StateHasChanged;
+        }
+    }
+}

@@ -21,11 +21,15 @@ public sealed record BuddhaPath(Complex C, int? Steps, Complex[] Stops);
 /// </remarks>
 public sealed class Buddhabrot
 {
-    /// <summary>c is drawn from between this and its negative, to the right as well as upwards.</summary>
+    /// <summary>
+    /// c is drawn from between this and its negative, to the right as well as upwards. Only if a picture shows even more, the lots come from everywhere
+    /// in it.
+    /// </summary>
     public const double Widest = 2.25;
 
     private readonly HitMap[] _maps;
     private readonly Random _random;
+    private readonly double _widest;
     private readonly double[] _x = new double[Limits[^1] + 1];
     private readonly double[] _y = new double[Limits[^1] + 1];
 
@@ -36,6 +40,8 @@ public sealed class Buddhabrot
     public Buddhabrot(View view, PictureSize size, Random random)
     {
         _random = random;
+        double right = view.Width / 2, up = right * size.Height / size.Width;
+        _widest = Math.Max(Widest, Math.Max(Math.Abs(view.X.High) + right, Math.Abs(view.Y.High) + up));
         _maps = [.. Limits.Select(_ => new HitMap(view, size))];
     }
 
@@ -85,7 +91,7 @@ public sealed class Buddhabrot
             Count(steps, flees, isTwice: true);
         }
 
-        double Lot() => Widest * (2 * _random.NextDouble() - 1);
+        double Lot() => _widest * (2 * _random.NextDouble() - 1);
     }
 
     // Writes the stops down and says after how many steps the path is further away than 2, as Escape does.
