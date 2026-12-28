@@ -53,6 +53,22 @@ public class ViewTests
         Assert.That(Start.ZoomAround(2, 10, 20, Picture, 0).Width, Is.EqualTo(1.5));
     }
 
+    // Otherwise the page would say "zoom 1" and still believe that the visitor is somewhere else.
+    [Test]
+    public void After_zooming_in_and_out_nobody_can_see_a_difference([Values(1, 0.0053, 1e-12)] double width)
+    {
+        View view = new(-0.743643887, 0.131825904, width), back = view;
+        for (int i = 0; i < 120; i++)
+        {
+            back = back.ZoomAround(i < 60 ? 1.02 : 1 / 1.02, Picture.Width / 2.0, Picture.Height / 2.0, Picture, 0);
+        }
+
+        Assert.That(back.IsLike(view, Picture));
+        Assert.That(view.MoveBy(0.1, 0, Picture).IsLike(view, Picture), Is.False, "a tenth of a pixel to the right");
+        Assert.That(view.MoveBy(0, -0.1, Picture).IsLike(view, Picture), Is.False, "a tenth of a pixel down");
+        Assert.That((view with { Width = width * 1.001 }).IsLike(view, Picture), Is.False, "the edge moves by half a pixel");
+    }
+
     [Test]
     public void Zooming_ends_at_the_deepest_width_without_moving_on()
     {

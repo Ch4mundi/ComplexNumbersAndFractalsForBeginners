@@ -1,0 +1,75 @@
+@* The rule of the picture as a formula, and what a point of the picture stands for. *@
+@using Fractals.Core.Recipes
+
+<p class="rule">
+    @switch (Recipe.Motif)
+    {
+        case FamilyMotif family:
+            <span class="formula">
+                <var>z</var> →
+                @switch (family.Family.Fold)
+                {
+                    case Fold.MakePositive:
+                        <text>(|<var>x</var>| + |<var>y</var>|<var>i</var>)<sup>2</sup></text>
+                        break;
+                    case Fold.Mirror:
+                        <text><var class="mirrored">z</var><sup>2</sup></text>
+                        break;
+                    default:
+                        <text><var>z</var><sup>@family.Family.Power</sup></text>
+                        break;
+                }
+                + <var>c</var>
+            </span>
+            <span>@(family.IsJulia ? Start(family.C ?? 0) : Lang.Pick("Every point of the picture is a c.", "Jeder Punkt des Bildes ist ein c.")) @About(family.Family)</span>
+            break;
+        case NewtonMotif newton:
+            <span class="formula">
+                @for (int i = 0; i < newton.Solutions.Count; i++)
+                {
+                    <span class="factor">(<var>z</var> − <var style="color: var(@SolutionColour(i).CssVariable())">@Names.Letter(i)</var>)</span>
+                }
+                <span class="factor">&nbsp;= 0</span>
+            </span>
+            <span>@Lang.Pick("Every point looks for a solution.", "Jeder Punkt sucht eine Lösung.")</span>
+            break;
+        case BodyMotif { Body: JuliaBody body }:
+            <span class="formula"><var>z</var> → <var>z</var><sup>2</sup> + <var>c</var></span>
+            <span>@Lang.Pick($"Every point in space is a start, {Number(body.C)}.", $"Jeder Punkt im Raum ist ein Start, {Number(body.C)}.")</span>
+            break;
+        case BodyMotif { Body: var bulb }:
+            <span class="formula"><var>z</var> → <var>z</var><sup>@bulb.Power</sup> + <var>c</var></span>
+            <span>@Lang.Pick("Every point in space is a c.", "Jeder Punkt im Raum ist ein c.")</span>
+            break;
+    }
+</p>
+
+@code {
+    private const int Decimals = 4;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public Recipe Recipe { get; set; } = default!;
+
+    /// <summary>The colour of a solution, in the equation and for its ring.</summary>
+    public static Colour SolutionColour(int number) => Colour.Solution1 + number;
+
+    /// <summary>"c = −0.8 + 0.156i", and with "≈" if the number has more decimals than that.</summary>
+    public string Number(Complex c)
+    {
+        Complex rounded = new(Math.Round(c.Real, Decimals), Math.Round(c.Imaginary, Decimals));
+        return $"c\u00A0{(rounded == c ? "=" : "≈")}\u00A0{PlaneNumber.Write(Lang, c, Decimals)}";
+    }
+
+    private string Start(Complex c) => Lang.Pick($"Every point is a start, {Number(c)}.", $"Jeder Punkt ist ein Start, {Number(c)}.");
+
+    // The chapters do not know these two rules.
+    private string About(Family family) => family.Fold switch
+    {
+        Fold.MakePositive => Lang.Pick("Here, x and y are the two parts of z.", "Dabei sind x und y die beiden Teile von z."),
+        Fold.Mirror => Lang.Pick("The line above z means: mirrored at the number line.", "Der Strich über z heißt: gespiegelt an der Zahlengeraden."),
+        _ => "",
+    };
+}

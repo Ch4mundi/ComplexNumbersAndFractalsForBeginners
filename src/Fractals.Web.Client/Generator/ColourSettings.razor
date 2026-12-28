@@ -1,0 +1,64 @@
+@* The colours: the palette, and how it is spread over the picture. *@
+@using Fractals.Core.Recipes
+@using Fractals.Web.Client.Demos
+
+<div class="palettes" role="group" aria-label="@Lang.Pick("Palette", "Farbpalette")">
+    @foreach (Palette palette in Palette.All)
+    {
+        bool isChosen = palette.Equals(Colours.Palette);
+        <button type="button" aria-pressed="@(isChosen ? "true" : "false")" @onclick="@(() => Change(Colours with { Palette = palette }, null))">
+            @palette.Name(Lang)
+            <span class="ribbon" style="background: @RibbonOf(palette)"></span>
+        </button>
+    }
+</div>
+
+<Slider Lang="Lang" Label="@DensityName" Min="@Scale.Density.Min" Max="@Scale.Density.Max" Step="0.01" Format="0.00"
+        Value="@Colours.Density" ValueChanged="@(density => Change(Colours with { Density = Math.Round(density, 2) + 0.0 }, "density"))" />
+
+<Slider Lang="Lang" Label="@ShiftName" Min="@Scale.Shift.Min" Max="@Scale.Shift.Max" Step="0.01" Colour="Colour.Arrow2" Format="0.00"
+        Text="@(Scale.IsCircle ? $"{Lang.Format(100 * Shift, "0")}\u00A0%" : null)"
+        Value="@Shift" ValueChanged="@(shift => Change(Colours with { Shift = Math.Round(shift, 2) + 0.0 }, "shift"))" />
+
+@if (Scale.HasBands)
+{
+    <label class="check">
+        <input type="checkbox" checked="@Colours.HasBands" @onchange="@(() => Change(Colours with { HasBands = !Colours.HasBands }, null))" />
+        @Lang.Pick("Bands instead of smooth colours", "Streifen statt Übergänge")
+    </label>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public Recipe Recipe { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<Change> Changed { get; set; }
+
+    private Colouring Colours => Recipe.Colours;
+
+    private ColourScale Scale => ColourScale.For(Recipe.Motif.Kind);
+
+    private double Shift => Scale.PlaceOf(Colours.Shift);
+
+    private string DensityName => Scale.IsCircle ? Lang.Pick("Repeat", "Wiederholen") : Lang.Pick("Darker with every step", "Dunkler mit jedem Schritt");
+
+    private string ShiftName => Scale.IsCircle ? Lang.Pick("Shift", "Verschieben") : Lang.Pick("Darker everywhere", "Überall dunkler");
+
+    // For a Newton picture, one field for each solution.
+    private string RibbonOf(Palette palette)
+    {
+        if (Recipe.Motif is not NewtonMotif { Solutions.Count: var count })
+        {
+            return palette.Ribbon();
+        }
+
+        IEnumerable<string> fields = palette.ForSolutions.Take(count).Select((solution, i) => $"{solution.Ring()} {100 * i / count}% {100 * (i + 1) / count}%");
+        return $"linear-gradient(90deg, {string.Join(", ", fields)})";
+    }
+
+    private Task Change(Colouring colours, string? what) => Changed.InvokeAsync(new(Recipe with { Colours = colours }, what));
+}

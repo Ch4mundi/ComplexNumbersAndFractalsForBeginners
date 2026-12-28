@@ -117,20 +117,45 @@ public class PaletteTests
         Assert.That((colouring with { HasBands = true }).At(7, 6.41), Is.EqualTo(Palette.Classic.At(0.55)));
     }
 
-    // The rings of the solutions are yellow, blue and pink. Their pictures have to be told apart, also without telling red from green.
     [Test]
-    public void The_three_solutions_have_different_colours()
-    {
-        Assert.That(Palette.ForSolutions.Select(palette => palette.At(0.18)), Is.EqualTo(new[]
+    public void The_first_solutions_of_the_classic_palette_are_yellow_blue_and_pink() =>
+        Assert.That(Palette.Classic.ForSolutions.Take(3).Select(palette => palette.At(0.18)), Is.EqualTo(new[]
         {
             ((byte)0xff, (byte)0xc0, (byte)0x43), ((byte)0x58, (byte)0xa9, (byte)0xf8), ((byte)0xf2, (byte)0x70, (byte)0x9c),
         }));
-        for (double place = 0; place < 0.4; place += 0.05)
+
+    // Two areas side by side have to be told apart, also by people who cannot tell red from green. Where paths need many steps, all is dark.
+    [Test]
+    public void Solutions_have_different_colours()
+    {
+        double[,] all = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+        foreach (Palette palette in SomePalettes)
         {
-            foreach (double[,] eye in new[] { WithoutRed, WithoutGreen })
+            Assert.That(palette.ForSolutions, Has.Count.EqualTo(Palette.MostSolutions));
+            foreach ((string name, double[,] eye) in new[] { ("all colours", all), ("without red", WithoutRed), ("without green", WithoutGreen) })
             {
-                double[][] seen = [.. Palette.ForSolutions.Select(palette => Seen(eye, palette.At(place)))];
-                Assert.That(new[] { Difference(seen[0], seen[1]), Difference(seen[1], seen[2]), Difference(seen[0], seen[2]) }, Has.All.GreaterThan(6), $"{place:0.00}");
+                for (double place = 0.1; place < 0.3; place += 0.04)
+                {
+                    double[][] seen = [.. palette.ForSolutions.Select(solution => Seen(eye, solution.At(place)))];
+                    double smallest = (from i in Enumerable.Range(0, seen.Length) from j in Enumerable.Range(0, i) select Difference(seen[i], seen[j])).Min();
+                    Assert.That(smallest, Is.GreaterThan(4), $"{palette.Key}, {name}, {place:0.00}");
+                }
+            }
+        }
+    }
+
+    // The ring of a solution lies on its own area, and its name on the board.
+    [Test]
+    public void The_colours_of_solutions_can_be_read_on_the_board()
+    {
+        double board = Light((0x2b, 0x2f, 0x35))[1]; // the lighter one of the two schemes, almost grey
+        foreach (Palette palette in SomePalettes)
+        {
+            foreach (Palette solution in palette.ForSolutions)
+            {
+                double[] light = Light(solution.At(0.18));
+                double contrast = (0.2126 * light[0] + 0.7152 * light[1] + 0.0722 * light[2] + 0.05) / (board + 0.05);
+                Assert.That(contrast, Is.GreaterThan(Palette.All.Contains(palette) ? 3 : 2.3), $"{palette.Key}, {solution.Key}"); // pure blue is a dark colour
             }
         }
     }
@@ -138,20 +163,25 @@ public class PaletteTests
     [Test]
     public void A_solution_only_gets_darker_with_more_steps()
     {
-        Colouring colouring = new(Palette.Classic, Density: 0.1, Shift: -0.1);
-        for (int solution = 0; solution < 3; solution++)
+        foreach (Palette palette in SomePalettes)
         {
-            double before = 1;
-            for (int steps = 0; steps <= 1000; steps++)
+            Colouring colouring = new(palette, Density: 0.1, Shift: -0.1);
+            for (int solution = 0; solution < Palette.MostSolutions; solution++)
             {
-                double brightness = Brightness(colouring.At(new Found(solution, steps, steps)));
-                Assert.That(brightness, Is.LessThan(before + 0.004), $"solution {solution}, {steps} steps"); // a byte has only 256 steps
-                before = brightness;
-            }
+                double before = 1.01;
+                for (int steps = 0; steps <= 1000; steps++)
+                {
+                    double brightness = Brightness(colouring.At(new Found(solution, steps, steps)));
+                    Assert.That(brightness, Is.LessThan(before + 0.004), $"{palette.Key}, solution {solution}, {steps} steps"); // a byte has only 256 steps
+                    before = brightness;
+                }
 
-            Assert.That(before, Is.LessThan(0.25));
+                Assert.That(before, Is.LessThan(0.25));
+            }
         }
     }
+
+    private static readonly Palette[] SomePalettes = [.. Palette.All, Palette.Find("ff0000-0000ff")!, Palette.Find("000000-282828")!];
 
     private static double Brightness((byte, byte, byte) colour) => Lab(Light(colour)).L;
 

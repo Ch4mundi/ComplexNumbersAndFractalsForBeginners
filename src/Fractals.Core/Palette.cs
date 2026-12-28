@@ -16,12 +16,14 @@ public sealed class Palette : IEquatable<Palette>
     public const int MostColours = 6;
 
     private readonly (double Position, Lab Colour)[] _stops;
+    private IReadOnlyList<Palette>? _forSolutions;
 
     private Palette(string key, params (double Position, string Colour)[] stops)
+        : this(key, [.. stops.Select(stop => (stop.Position, Lab.Parse(stop.Colour)))])
     {
-        Key = key;
-        _stops = [.. stops.Select(stop => (stop.Position, Lab.Parse(stop.Colour)))];
     }
+
+    private Palette(string key, (double Position, Lab Colour)[] stops) => (Key, _stops) = (key, stops);
 
     /// <summary>Night blue, white and amber, similar to the first famous pictures.</summary>
     public static Palette Classic { get; } = new("classic", (0, "#0a1445"), (0.2, "#2b74cf"), (0.42, "#f1f6ee"), (0.62, "#f3a01f"), (0.82, "#4a1a0c"));
@@ -41,16 +43,25 @@ public sealed class Palette : IEquatable<Palette>
     /// <summary>All palettes, in the order in which they are offered.</summary>
     public static IReadOnlyList<Palette> All { get; } = [Classic, Embers, Lagoon, Blossom, Chalk];
 
-    /// <summary>
-    /// One for each solution in a Newton picture: yellow, blue and pink like the rings on it, bright beside the solution and darker with every
-    /// step.
-    /// </summary>
-    public static IReadOnlyList<Palette> ForSolutions { get; } =
+    /// <summary>So many solutions of a Newton picture have a colour of their own.</summary>
+    public const int MostSolutions = 5;
+
+    // Yellow, blue and pink are the rings of chapter 8. The generator goes on with green and white. This green differs from the pink also for
+    // people who cannot tell red from green.
+    private static readonly Palette[] s_rings =
     [
         new("solution-1", (0, "#ffe2a3"), (0.18, "#ffc043"), (0.45, "#9c6410"), (0.75, "#1d1404"), (0.96, "#1d1404")),
         new("solution-2", (0, "#b4d8ff"), (0.18, "#58a9f8"), (0.45, "#1f5a9e"), (0.75, "#071526"), (0.96, "#071526")),
         new("solution-3", (0, "#ffbad1"), (0.18, "#f2709c"), (0.45, "#96305a"), (0.75, "#220a14"), (0.96, "#220a14")),
+        new("solution-4", (0, "#a9e6b6"), (0.18, "#3aa655"), (0.45, "#175c2c"), (0.75, "#05190b"), (0.96, "#05190b")),
+        new("solution-5", (0, "#ffffff"), (0.18, "#e4e4de"), (0.45, "#82827d"), (0.75, "#181817"), (0.96, "#181817")),
     ];
+
+    /// <summary>
+    /// One for each solution in a Newton picture, bright beside the solution and darker with every step. For <see cref="Classic"/> they are
+    /// yellow, blue and pink like the rings in chapter 8. The other palettes take five of their own colours that differ as much as possible.
+    /// </summary>
+    public IReadOnlyList<Palette> ForSolutions => _forSolutions ??= this == Classic ? s_rings : [.. Different(MostSolutions).Select(FromBrightToDark)];
 
     /// <summary>For pictures that count hits: black where nothing is hit, and the brighter, the more hits there are.</summary>
     public static IReadOnlyList<Palette> ForClouds { get; } =
@@ -64,6 +75,9 @@ public sealed class Palette : IEquatable<Palette>
 
     /// <summary>The place of the brightest colour in the palettes for clouds. Beyond it, they would begin again with black.</summary>
     public const double Brightest = 0.95;
+
+    /// <summary>The place of the brightest colour in the palettes for solutions. Before it, the graphics card would mix in the darkest one.</summary>
+    public const double BrightestOfSolution = 0.001;
 
     /// <summary>The place of the darkest colour in the palettes for solutions. Beyond it, they would begin again with the brightest one.</summary>
     public const double Darkest = 0.95;
@@ -106,13 +120,41 @@ public sealed class Palette : IEquatable<Palette>
     public IEnumerable<double> Positions => _stops.Select(stop => stop.Position);
 
     /// <summary>The colour at a place on the circle. 0.3, 1.3 and -0.7 are the same place.</summary>
-    public (byte Red, byte Green, byte Blue) At(double position)
+    public (byte Red, byte Green, byte Blue) At(double position) => LabAt(position).ToRgb();
+
+    private Lab LabAt(double position)
     {
         position -= Math.Floor(position);
         int next = Array.FindIndex(_stops, stop => stop.Position > position);
         (double from, Lab before) = _stops[next < 0 ? ^1 : next - 1]; // the first position is always 0
         (double to, Lab after) = next < 0 ? (1, _stops[0].Colour) : _stops[next];
-        return before.Towards(after, (position - from) / (to - from)).ToRgb();
+        return before.Towards(after, (position - from) / (to - from));
+    }
+
+    // Colours of this palette, each as different as possible from all those before it. So the first solutions keep their colours when another
+    // one comes. The darkest colour of the palette becomes bright enough for a ring on the picture.
+    private List<Lab> Different(int count)
+    {
+        const int Places = 60;
+        const double Dimmest = 0.58, Whitest = 0.97;
+        Lab[] all = [.. Enumerable.Range(0, Places).Select(i => LabAt((double)i / Places))];
+        (double least, double most) = (all.Min(colour => colour.Brightness), all.Max(colour => colour.Brightness));
+        double stretch = most > least ? (Whitest - Dimmest) / (most - least) : 0;
+        Lab[] offered = [.. all.Select(colour => colour with { Brightness = Dimmest + stretch * (colour.Brightness - least) })];
+        List<Lab> chosen = [offered.MaxBy(colour => colour.Colourfulness)];
+        while (chosen.Count < count)
+        {
+            chosen.Add(offered.MaxBy(colour => chosen.Min(colour.DifferenceTo)));
+        }
+
+        return chosen;
+    }
+
+    // As s_rings, for any colour.
+    private static Palette FromBrightToDark(Lab colour, int i)
+    {
+        Lab dark = colour.With(0.18, 0.25);
+        return new Palette($"solution-{i + 1}", [(0, colour.Towards(new Lab(1, 0, 0), 0.5)), (0.18, colour), (0.45, colour.With(0.62, 0.9)), (0.75, dark), (0.96, dark)]);
     }
 
     /// <summary>The whole circle as a strip for the graphics card: red, green, blue and 255 of each colour.</summary>
@@ -144,6 +186,16 @@ public sealed class Palette : IEquatable<Palette>
                 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
                 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
         }
+
+        public double Colourfulness => double.Hypot(RedGreen, YellowBlue);
+
+        // The difference between red and green counts little, because not everybody sees it.
+        public double DifferenceTo(Lab other) => Math.Sqrt(
+            Math.Pow(Brightness - other.Brightness, 2) + Math.Pow(0.4 * (RedGreen - other.RedGreen), 2) + Math.Pow(YellowBlue - other.YellowBlue, 2));
+
+        // Darker and paler: both are shares of what is there now.
+        public Lab With(double brightness, double colourfulness) =>
+            new(brightness * Brightness, colourfulness * RedGreen, colourfulness * YellowBlue);
 
         public Lab Towards(Lab other, double share) => new(
             Brightness + share * (other.Brightness - Brightness),

@@ -16,15 +16,16 @@ public static class PaletteNames
         _ => throw new ArgumentOutOfRangeException(nameof(palette), palette.Key, "This palette has no name yet."),
     };
 
+    /// <summary>The colour of a solution, one of <see cref="Palette.ForSolutions"/>: for its ring and its letter.</summary>
+    public static string Ring(this Palette solution) => Css(solution.At(0.18));
+
     /// <summary>The colours side by side, for CSS.</summary>
     public static string Ribbon(this Palette palette)
     {
         const int Parts = 12;
-        IEnumerable<string> colours = Enumerable.Range(0, Parts + 1).Select(i =>
-        {
-            (byte red, byte green, byte blue) = palette.At((double)i / Parts);
-            return $"#{red:x2}{green:x2}{blue:x2}";
-        });
+        IEnumerable<string> colours = Enumerable.Range(0, Parts + 1).Select(i => Css(palette.At((double)i / Parts)));
         return $"linear-gradient(90deg, {string.Join(", ", colours)})";
     }
+
+    private static string Css((byte Red, byte Green, byte Blue) colour) => $"#{colour.Red:x2}{colour.Green:x2}{colour.Blue:x2}";
 }

@@ -1,0 +1,36 @@
+.rule {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-l);
+    min-height: 2.4rem; /* the formula of every kind, so that the buttons below stay where they are */
+    color: var(--chalk-soft);
+}
+
+.formula {
+    color: var(--chalk);
+    font: 1.6rem/1.5 var(--font-math);
+}
+
+.factor {
+    white-space: nowrap;
+}
+
+var {
+    font-style: italic;
+}
+
+.mirrored {
+    text-decoration: overline;
+    text-decoration-thickness: 0.06em;
+}
+
+sup {
+    font-size: 0.65em;
+}
+
+@media (max-width: 60rem) {
+    .formula {
+        font-size: 1.35rem;
+    }
+}

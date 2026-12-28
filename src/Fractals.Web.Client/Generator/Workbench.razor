@@ -1,0 +1,421 @@
+@* The fractal generator: the picture, everything that can be changed about it, and the way back.
+   There is only one state, the history of recipes. A control never changes anything by itself: it proposes a new recipe, and then everything on
+   the page is drawn from this recipe. So "undo", a link and a ready-made picture need no code of their own. *@
+@using Fractals.Core.Recipes
+@using Fractals.Web.Client.Demos
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="bench" data-demo="generator" data-kind="@Now.Motif.Kind" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)" style="@SolutionColours"
+          aria-label="@Lang.Pick("Fractal generator", "Fraktal-Generator")">
+    <div class="kinds" role="group" aria-label="@Lang.Pick("Kinds of fractals", "Arten von Fraktalen")">
+        @foreach (Kind kind in Enum.GetValues<Kind>())
+        {
+            <button type="button" id="@IdOf(kind)" aria-pressed="@(kind == Now.Motif.Kind ? "true" : "false")" disabled="@(!Drawing.CanDraw(kind))"
+                    @onclick="() => Choose(kind)">
+                <img src="@ImageOf(ReadyMade.Of(kind).First())" width="480" height="288" alt="" />
+                @kind.Name(Lang)
+            </button>
+        }
+    </div>
+
+    <div class="work">
+        <div class="left">
+            <div class="large">
+                <FractalCanvas @ref="_canvas" Lang="Lang" Created="Begin" Ready="AddRingsAsync" Broken="() => _isReady = true" Changed="Follow" Seen="size => Now.SeenIn(size)"
+                               Description="@Lang.Pick("Your picture. The settings beside it say what it shows.", "Dein Bild. Die Einstellungen daneben sagen, was es zeigt.")">
+                    <div id="@PlaneId" class="plane above"></div>
+                </FractalCanvas>
+                @if (!_isReady)
+                {
+                    <p class="loading" role="status">@DemoLoading.Sentence(Lang)</p>
+                }
+            </div>
+
+            <RuleLine Lang="Lang" Recipe="Now" />
+
+            <div class="tools">
+                <button type="button" @onclick="@(() => Change(_surprise.Draw(Now.Motif.Kind, Now.Shape)))">@Lang.Pick("Surprise me", "Überrasch mich")</button>
+                <button type="button" class="quiet arrow" disabled="@(!_history.CanUndo)" aria-label="@Lang.Pick("Undo", "Rückgängig")" title="@Lang.Pick("Undo", "Rückgängig")" @onclick="Undo">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)" /></svg>
+                </button>
+                <button type="button" class="quiet arrow" disabled="@(!_history.CanRedo)" aria-label="@Lang.Pick("Redo", "Wiederherstellen")" title="@Lang.Pick("Redo", "Wiederherstellen")" @onclick="Redo">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12h3" transform="translate(0 -2)" /></svg>
+                </button>
+                <div class="zooming">
+                    <p>Zoom&ensp;<strong>@Lang.Large(Zoom)</strong></p>
+                    <button type="button" class="quiet" disabled="@(!CanMove)" aria-label="@Lang.Pick("Zoom out", "Herauszoomen")" @onclick="() => _view?.ZoomBy(0.5)">−</button>
+                    <button type="button" class="quiet" disabled="@(!CanMove)" aria-label="@Lang.Pick("Zoom in", "Hineinzoomen")" @onclick="() => _view?.ZoomBy(2)">+</button>
+                    <button type="button" class="quiet" disabled="@(!CanMove)" @onclick="@(() => Change(Now with { View = null }))">@Lang.Pick("Back to the start", "Zum Anfang")</button>
+                </div>
+            </div>
+
+            <p class="replaced" role="status">@Replaced</p>
+        </div>
+
+        <div class="panel">
+            <div class="tabs" role="tablist" aria-label="@Lang.Pick("Settings", "Einstellungen")" @onkeydown="TurnPage">
+                @for (int i = 0; i < Tabs; i++)
+                {
+                    int tab = i;
+                    <button type="button" role="tab" id="@($"tab-{i}")" aria-controls="@($"settings-{i}")" aria-selected="@(i == _tab ? "true" : "false")" tabindex="@(i == _tab ? 0 : -1)"
+                            @ref="_tabs[tab]" @onclick="() => _tab = tab">@TabName(i)</button>
+                }
+            </div>
+            <div class="settings" role="tabpanel" id="settings-0" aria-labelledby="tab-0" hidden="@(_tab != 0)">
+                @switch (Now.Motif)
+                {
+                    case FamilyMotif:
+                        <FamilySettings Lang="Lang" Recipe="Now" Limit="@(_view is { Limit: > 0 } view ? view.Limit : Now.Seen.StepLimit)" HasCard="HasCard" Changed="Take" />
+                        break;
+                    case NewtonMotif:
+                        <NewtonSettings Lang="Lang" Recipe="Now" HasCard="HasCard" Changed="Take" />
+                        break;
+                    case BodyMotif:
+                        <SpaceSettings Lang="Lang" Recipe="Now" HasCard="HasCard" Changed="Take" LookFromAbove="LookFromAbove" />
+                        break;
+                }
+            </div>
+            <div class="settings" role="tabpanel" id="settings-1" aria-labelledby="tab-1" hidden="@(_tab != 1)">
+                <ColourSettings Lang="Lang" Recipe="Now" Changed="Take" />
+            </div>
+        </div>
+    </div>
+
+    <div class="ready" role="group" aria-labelledby="ready-made">
+        <h2 id="ready-made">@Lang.Pick("Ready-made pictures", "Fertige Bilder")</h2>
+        <div class="strip">
+            @foreach (ReadyMade picture in ReadyMade.Of(Now.Motif.Kind))
+            {
+                <button type="button" @key="picture.Key" aria-pressed="@(picture.Recipe == Now ? "true" : "false")" @onclick="() => Change(picture.Recipe)">
+                    <img src="@ImageOf(picture)" width="480" height="288" alt="" />
+                    @picture.Name(Lang)
+                </button>
+            }
+        </div>
+    </div>
+</fieldset>
+
+@code {
+    private const string PlaneId = "generator-plane";
+    private const int Tabs = 2;
+    private const double SecondsUp = 1.6;
+
+    private readonly Surprise _surprise = new(Random.Shared);
+    private readonly Dictionary<Ring, Handle> _rings = [];
+    private readonly ElementReference[] _tabs = new ElementReference[Tabs];
+
+    private History _history = new(ReadyMade.All[0].Recipe, TimeProvider.System);
+    private int _tab;
+    private bool _isReady;
+    private bool _isReplaced;
+    private bool _isGone;
+    private bool _isOurMove; // the picture moves because of a button, not because of the visitor's hand
+    private PictureSize _size;
+    private (PictureRule Rule, View? View, int? Steps)? _drawn;
+    private Colouring? _painted;
+    private Kind? _revealed;
+    private View? _seen;
+    private FractalCanvas? _canvas;
+    private FractalView? _view;
+    private Plane? _plane;
+    private Motion? _motion;
+    private WorkbenchPage? _page;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>The recipe of the picture that is shown.</summary>
+    private Recipe Now => _history.Now;
+
+    private bool CanMove => _canvas is { CanMove: true };
+
+    // Until the picture has begun, nobody knows. Nearly every browser can.
+    private bool HasCard => _view is null or { IsSupported: true };
+
+    // A still picture does not move by itself, so it is as deep as the recipe says.
+    private double Zoom => _view is { IsSupported: true, View: not null } view ? view.Zoom : Now.Home.Width / Now.Seen.Width;
+
+    // For the rings, and for the letters in the equation.
+    private string SolutionColours => string.Join("; ", Now.Colours.Palette.ForSolutions.Select((solution, i) => $"--solution-{i + 1}: {solution.Ring()}"));
+
+    // ---------------------------------------------------------------- the beginning
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        WorkbenchPage page = await WorkbenchPage.CreateAsync(Navigation, Open);
+        if (_isGone)
+        {
+            page.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        _page = page;
+        if (Read(page.Address) is { } recipe)
+        {
+            _history = new History(recipe, TimeProvider.System); // there is nothing before it that could be taken back
+        }
+
+        Draw();
+        StateHasChanged();
+    }
+
+    private void Begin(FractalView view)
+    {
+        _view = view;
+        Draw();
+    }
+
+    private async Task AddRingsAsync()
+    {
+        Motion motion = await Motion.CreateAsync(Navigation);
+        Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, _view!.Area, Lang.Pick(
+            "Rings for the numbers of this picture, if it has some.",
+            "Ringe für die Zahlen dieses Bildes, falls es welche hat."), Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        (_motion, _plane) = (motion, plane);
+        DrawRings();
+        _isReady = true;
+    }
+
+    // ---------------------------------------------------------------- changes
+
+    private void Take(Change change) => Change(change.Next, change.What);
+
+    private void Change(Recipe next, string? what = null)
+    {
+        _history.Change(next, what);
+        _isReplaced = false;
+        Show();
+    }
+
+    private void Undo()
+    {
+        _history.Undo();
+        Show();
+    }
+
+    private void Redo()
+    {
+        _history.Redo();
+        Show();
+    }
+
+    private void Choose(Kind kind)
+    {
+        if (kind != Now.Motif.Kind)
+        {
+            Change(ReadyMade.Of(kind).First().Recipe);
+        }
+    }
+
+    /// <summary>Somebody has changed the address by hand, or opened another link to this page.</summary>
+    private void Open(string address)
+    {
+        if (Read(address) is { } recipe)
+        {
+            _history.Change(recipe);
+            Draw();
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>The recipe in an address, or null if there is none. Says so if something in it had to be replaced.</summary>
+    private Recipe? Read(string address)
+    {
+        if (RecipeLink.Read(address) is not var (recipe, isExact))
+        {
+            return null;
+        }
+
+        bool canDraw = Drawing.CanDraw(recipe.Motif.Kind);
+        _isReplaced = !isExact || !canDraw;
+        return canDraw ? recipe : ReadyMade.All[0].Recipe;
+    }
+
+    // ---------------------------------------------------------------- the picture
+
+    private void Show()
+    {
+        _motion?.Stop();
+        Draw();
+        WriteAddress();
+    }
+
+    private void WriteAddress()
+    {
+        if (_page is not null)
+        {
+            _page.Address = RecipeLink.Write(Now);
+        }
+    }
+
+    /// <summary>Brings the picture and the rings on it to the recipe.</summary>
+    private void Draw()
+    {
+        if (_page is not null && _revealed != Now.Motif.Kind)
+        {
+            _revealed = Now.Motif.Kind;
+            _page.Reveal(IdOf(Now.Motif.Kind)); // on a phone, the row is wider than the screen
+        }
+
+        if (_view is null)
+        {
+            return;
+        }
+
+        bool isRepainted = _painted != Now.Colours;
+        _painted = Now.Colours;
+        _view.Paint(Now.Colours);
+        (PictureRule, View?, int?) next = (Drawing.RuleFor(Now.Motif), Now.View, Drawing.StepsOf(Now.Motif));
+        bool isOther = _drawn != next || _size != _view.Size;
+        if (isOther)
+        {
+            (_drawn, _size) = (next, _view.Size);
+            _isOurMove = true;
+            _view.Show(next.Item1, Now.View is null ? null : Now.SeenIn(_size), next.Item3);
+            _isOurMove = false;
+        }
+
+        if (!_view.IsSupported && (isOther || isRepainted) && _isReady)
+        {
+            _ = _canvas!.DrawStillAsync();
+        }
+
+        DrawRings();
+    }
+
+    /// <summary>The picture has moved, or has another size.</summary>
+    private void Follow(FractalView view)
+    {
+        if (!_isOurMove && view.View is { } seen)
+        {
+            if (view.Size != _size)
+            {
+                Draw();
+            }
+            else if (seen != _seen)
+            {
+                _motion?.Stop();
+                _history.Change(Now.After(view.IsAtHome ? null : seen, view.Size, view.Area), "view");
+                _isReplaced = false;
+                _drawn = (view.Rule, Now.View, Drawing.StepsOf(Now.Motif)); // the picture shows it already
+                WriteAddress();
+            }
+        }
+
+        _seen = view.View;
+        _plane?.Show(view.Area);
+        DrawRings();
+    }
+
+    private void LookFromAbove()
+    {
+        if (_view?.View is not { } start || _motion is null)
+        {
+            return;
+        }
+
+        Flight flight = new(start, BodyRule.From(start with { Width = _view.Home.Width }, Photo.Top));
+        _motion.Run(SecondsUp, share =>
+        {
+            _isOurMove = true;
+            _view.LookAt(flight.On(share));
+            _isOurMove = false;
+            if (share >= 1)
+            {
+                Change(Now.MovedTo(flight.End, _view.Size));
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    // ---------------------------------------------------------------- the rings
+
+    private void DrawRings()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        Dictionary<Ring, Complex> places = Now.Motif switch
+        {
+            NewtonMotif newton => newton.Solutions.Index().ToDictionary(solution => new Ring(Names.Letter(solution.Index), solution.Index), solution => solution.Item),
+            _ when Drawing.HasRingForC(Now) => new() { [new Ring("c", null)] = Now.C!.Value },
+            _ => [],
+        };
+        foreach (Ring ring in _rings.Keys.Except(places.Keys).ToList())
+        {
+            _plane.RemoveHandle(ring.Name);
+            _rings.Remove(ring);
+        }
+
+        foreach ((Ring ring, Complex place) in places)
+        {
+            if (!_rings.TryGetValue(ring, out Handle? handle))
+            {
+                Colour colour = ring.Solution is { } solution ? RuleLine.SolutionColour(solution) : Colour.Chalk;
+                _rings[ring] = _plane.AddHandle(ring.Name, place, colour, Track.InPicture(() => _view?.View?.Width ?? 1), moved =>
+                {
+                    Change(ring.Solution is { } number ? Now.WithSolution(number, moved) : Now.WithC(moved), ring.Name);
+                    StateHasChanged();
+                });
+            }
+            else if (handle.Place != place)
+            {
+                handle.MoveTo(place);
+            }
+        }
+    }
+
+    /// <summary>A ring on the picture. The third solution is called c as well, but it is another ring.</summary>
+    /// <param name="Name">Its letter in the formula.</param>
+    /// <param name="Solution">Which solution it moves, or null if it moves the number c of a map.</param>
+    private readonly record struct Ring(string Name, int? Solution);
+
+    // ---------------------------------------------------------------- the page around it
+
+    private string Replaced => _isReplaced
+        ? Lang.Pick(
+            "The link contains something that this generator does not know. The usual values have taken its place.",
+            "Der Link enthält etwas, das dieser Generator nicht kennt. An seiner Stelle stehen die üblichen Werte.")
+        : "";
+
+    private string TabName(int tab) => tab == 0 ? Lang.Pick("Shape", "Form") : Lang.Pick("Colours", "Farben");
+
+    /// <summary>With the arrow keys from tab to tab, as screen readers announce it.</summary>
+    private async Task TurnPage(KeyboardEventArgs key)
+    {
+        int step = key.Key switch { "ArrowRight" => 1, "ArrowLeft" => -1, _ => 0 };
+        if (step != 0)
+        {
+            _tab = (_tab + step + Tabs) % Tabs;
+            await _tabs[_tab].FocusAsync(preventScroll: true);
+        }
+    }
+
+    private static string IdOf(Kind kind) => $"kind-{kind}";
+
+    // Drawn from the same recipes by tools/generator/pictures.cs.
+    private string ImageOf(ReadyMade picture) => Assets[$"images/generator/{picture.Key}.webp"];
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _motion?.Dispose();
+        _plane?.Dispose();
+        _page?.Dispose();
+    }
+}

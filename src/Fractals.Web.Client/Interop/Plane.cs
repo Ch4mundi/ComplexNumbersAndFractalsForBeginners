@@ -177,6 +177,10 @@ public sealed partial class Plane : IDisposable
         return handle;
     }
 
+    /// <summary>Takes a point away again that was there for the visitor to move.</summary>
+    /// <param name="name">Its name in <see cref="AddHandle(string, Complex, Colour, Track, Action{Complex}, Func{Complex, string}?)"/>.</param>
+    public void RemoveHandle(string name) => RemoveHandle(_id, name);
+
     /// <summary>True if everything can be found on the canvas, in its colour and where it should be. For tests.</summary>
     public bool IsDrawn() => IsDrawn(_id);
 
@@ -240,6 +244,9 @@ public sealed partial class Plane : IDisposable
 
     [JSImport("moveHandle", "plane")]
     private static partial void MoveHandle(string id, string name, double x, double y, string text);
+
+    [JSImport("removeHandle", "plane")]
+    private static partial void RemoveHandle(string id, string name);
 
     [JSImport("visible", "plane")]
     private static partial double[] GetVisible(string id);

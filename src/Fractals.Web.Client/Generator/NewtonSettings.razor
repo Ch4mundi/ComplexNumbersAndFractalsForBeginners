@@ -1,0 +1,36 @@
+@* The settings for Newton pictures: how many solutions, and how long the steps are. The rings for the solutions lie on the large picture. *@
+@using Fractals.Core.Recipes
+
+<Slider Lang="Lang" Label="@Lang.Pick("Solutions", "Lösungen")" Min="@NewtonMotif.FewestSolutions" Max="@NewtonMotif.MostSolutions" Step="1"
+        Value="@Motif.Solutions.Count" ValueChanged="@(count => Change(Motif.WithCount((int)count), "count"))" />
+
+<div class="field">
+    @if (HasCard)
+    {
+        <p class="said">@Lang.Pick("Drag the rings in the picture to other places.", "Zieh die Ringe im Bild an andere Stellen.")</p>
+    }
+    <button type="button" class="quiet" @onclick="@(() => Change(Motif with { Solutions = NewtonMotif.Evenly(Motif.Solutions.Count) }, null))">@Lang.Pick("Spread evenly", "Gleichmäßig verteilen")</button>
+</div>
+
+<Slider Lang="Lang" Label="@Lang.Pick("Length of the steps", "Länge der Schritte")" Min="@NewtonMotif.ShortestStep" Max="@NewtonMotif.LongestStep" Step="0.05"
+        Colour="Colour.Arrow2" Text="@(Motif.StepLength == 1 ? "normal" : Lang.Times(Motif.StepLength))" Value="@Motif.StepLength"
+        ValueChanged="@(length => Change(Motif with { StepLength = Math.Round(length, 2) }, "step"))" />
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public Recipe Recipe { get; set; } = default!;
+
+    /// <summary>False if this browser cannot use the graphics card. Then there are no rings.</summary>
+    [Parameter]
+    public bool HasCard { get; set; }
+
+    [Parameter]
+    public EventCallback<Change> Changed { get; set; }
+
+    private NewtonMotif Motif => (NewtonMotif)Recipe.Motif;
+
+    private Task Change(NewtonMotif motif, string? what) => Changed.InvokeAsync(new(Recipe with { Motif = motif }, what));
+}

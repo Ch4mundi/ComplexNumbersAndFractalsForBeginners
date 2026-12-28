@@ -125,15 +125,18 @@ public sealed class Surprise(Random random)
 
         // Every step leaves so much of the distance. The more steps it takes, the more slowly the colours may become dark.
         double left = Math.Abs(1 - step), usual = left < 0.05 ? 4 : Math.Log(Newton.Near) / Math.Log(left);
-        Colouring colours = new(Palette.Classic, Math.Round(Math.Min(0.13, Between(0.3, 0.4) / Math.Sqrt(usual + 2)), 3), Shift: -0.1);
+        Colouring colours = new(random.Next(3) == 0 ? Palette.Classic : SomePalette(), Math.Round(Math.Min(0.13, Between(0.3, 0.4) / Math.Sqrt(usual + 2)), 3), Shift: -0.1);
         Recipe recipe = new(new NewtonMotif(solutions, step), colours, shape);
         if (random.Next(2) == 0 && Edge(recipe.Motif.Home, point => Newton.FindWith(step, point, 200, solutions)?.Solution == 0) is { } edge)
         {
             recipe = recipe with { View = Around(edge, recipe.Home.Width / Math.Pow(10, Between(0, 1.5)), recipe.Home) };
         }
 
-        int?[] found = Look(recipe, SizeFor(shape, Points), point => Newton.FindWith(step, point, 200, solutions)?.Solution);
-        return found.GroupBy(solution => solution).All(group => group.Count() <= 0.65 * found.Length) ? recipe : null;
+        // Not nearly everything in one colour, and more than a bare line between two of them.
+        PictureSize size = SizeFor(shape, Points);
+        int?[] found = Look(recipe, size, point => Newton.FindWith(step, point, 200, solutions)?.Solution);
+        int borders = found.Where((solution, i) => i % size.Width > 0 && solution != found[i - 1]).Count();
+        return found.GroupBy(solution => solution).All(group => group.Count() <= 0.65 * found.Length) && borders >= 0.08 * found.Length ? recipe : null;
     }
 
     private Recipe? TryCopies(Shape shape)

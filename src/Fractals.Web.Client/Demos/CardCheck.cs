@@ -41,6 +41,8 @@ public sealed class CardCheck : IDisposable
         ("Burning Ship", new FractalRule(Family.BurningShip), new(-0.4, -0.5, 3)),
         ("Tricorn", new FractalRule(Family.Tricorn), new(-0.4, 0.5, 2.4)),
         ("Newton", new NewtonRule([new(-0.9, -0.6), new(1, -0.4), new(0.2, 1.1)], default), new(0.2, 0.1, 3)),
+        ("Newton, five", new NewtonRule([new(-0.9, -0.6), new(1, -0.4), new(0.2, 1.1), new(-0.8, 0.9), new(0.3, -1.2)], default, StepLength: 0.6), new(0.2, 0.1, 3)),
+        ("Newton, long steps", new NewtonRule([1, new(-0.5, 0.8), new(-0.4, -0.9)], default, StepLength: 1.6), new(0.2, 0.1, 3)),
         ("Newton, map", new NewtonRule([-1, 1, 0], default, IsMap: true), new(0.05, 2.9, 0.5)),
     ];
 

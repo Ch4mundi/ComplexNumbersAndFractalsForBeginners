@@ -100,7 +100,7 @@ public sealed record FamilyMotif(Family Family, bool IsJulia = false, Complex? C
 public sealed record NewtonMotif(IReadOnlyList<Complex> Solutions, double StepLength = 1) : Motif
 {
     /// <summary>The limits for the number of solutions.</summary>
-    public const int FewestSolutions = 2, MostSolutions = 5;
+    public const int FewestSolutions = 2, MostSolutions = Palette.MostSolutions;
 
     /// <summary>The limits for the length of the steps. From 2 on, no solution would be found any more.</summary>
     public const double ShortestStep = 0.5, LongestStep = 1.9;
@@ -120,6 +120,37 @@ public sealed record NewtonMotif(IReadOnlyList<Complex> Solutions, double StepLe
     /// <summary>All solutions of zⁿ = 1: at equal distances on the circle around 0, beginning with 1.</summary>
     public static IReadOnlyList<Complex> Evenly(int count) =>
         [.. Enumerable.Range(0, count).Select(i => Polar.At(360.0 * i / count))];
+
+    /// <summary>
+    /// The same with more or fewer solutions. If they are spread evenly on a circle, they stay so. Otherwise those that are there stay where the
+    /// visitor has put them, and a new one goes to a free place.
+    /// </summary>
+    /// <param name="count">From <see cref="FewestSolutions"/> to <see cref="MostSolutions"/>.</param>
+    public NewtonMotif WithCount(int count)
+    {
+        if (OnACircle(Solutions.Count).Zip(Solutions).All(pair => (pair.First - pair.Second).Magnitude < SamePlace))
+        {
+            return this with { Solutions = OnACircle(count) };
+        }
+
+        List<Complex> solutions = [.. Solutions.Take(count)];
+        while (solutions.Count < count)
+        {
+            solutions.Add(s_places.MaxBy(place => solutions.Min(solution => (solution - place).Magnitude)));
+        }
+
+        return this with { Solutions = solutions };
+    }
+
+    // At equal distances on the circle around 0 on which the first solution lies, beginning with it.
+    private Complex[] OnACircle(int count) => [.. Evenly(count).Select(turn => Solutions[0] * turn)];
+
+    // In links and ready-made pictures, the places are rounded.
+    private const double SamePlace = 1e-3;
+
+    // Where a new solution can go: around the middle, at a distance from the edge of the picture.
+    private static readonly Complex[] s_places =
+        [.. from up in Enumerable.Range(-12, 25) from right in Enumerable.Range(-12, 25) select new Complex(right / 10.0, up / 10.0)];
 
     public bool Equals(NewtonMotif? other) => other is not null && other.StepLength == StepLength && other.Solutions.SequenceEqual(Solutions);
 

@@ -1,0 +1,69 @@
+@* The settings for bodies in space: which body, its power or its c, the number of steps, and the knife. *@
+@using Fractals.Core.Recipes
+@using Fractals.Web.Client.Demos
+
+<label class="field">
+    <span class="name">@Lang.Pick("Body", "Körper")</span>
+    <select @bind:get="@(Motif.Body is JuliaBody ? "julia" : "bulb")" @bind:set="@(body => Choose(body == "julia"))">
+        <option value="bulb">Mandelbulb</option>
+        <option value="julia">@Lang.Pick("Julia body", "Julia-Körper")</option>
+    </select>
+</label>
+
+@if (Motif.Body is Mandelbulb bulb)
+{
+    <Slider Lang="Lang" Label="@Lang.Pick("Power", "Potenz")" Min="@BodyMotif.LowestPower" Max="@BodyMotif.HighestPower" Step="1"
+            Value="@bulb.Power" ValueChanged="@(power => Change(Motif with { Body = new Mandelbulb((int)power) }, "power"))" />
+}
+else if (HasCard && Drawing.SmallOf(Recipe) is { } small)
+{
+    <SmallPicture Lang="Lang" Recipe="small" Label="@Lang.Pick("Map: where is c?", "Karte: Wo liegt c?")" Ring="Recipe.C"
+                  RingMoved="@(c => Changed.InvokeAsync(new(Recipe.WithC(c), "c")))" />
+}
+
+<Slider Lang="Lang" Label="@Lang.Pick("Steps", "Schritte")" Min="@BodyMotif.FewestSteps" Max="@BodyMotif.MostSteps(Motif.Body)" Step="1" Colour="Colour.Arrow2"
+        Value="@Motif.Steps" ValueChanged="@(steps => Change(Motif with { Steps = (int)steps }, "steps"))" />
+
+<Slider Lang="Lang" Label="@Lang.Pick("Knife", "Messer")" Min="@BodyMotif.LowestKnife" Max="@BodyMotif.HighestKnife" Step="0.05" Colour="Colour.Arrow3"
+        Text="@Bodies.Height(Lang, Knife)" Value="@Knife" ValueChanged="Cut" />
+
+<button type="button" class="quiet" disabled="@(!HasCard)" @onclick="LookFromAbove">@Lang.Pick("From above", "Von oben")</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public Recipe Recipe { get; set; } = default!;
+
+    /// <summary>False if this browser cannot use the graphics card. Then the body cannot be turned.</summary>
+    [Parameter]
+    public bool HasCard { get; set; }
+
+    [Parameter]
+    public EventCallback<Change> Changed { get; set; }
+
+    /// <summary>Called when the camera should fly to the top.</summary>
+    [Parameter]
+    public EventCallback LookFromAbove { get; set; }
+
+    private BodyMotif Motif => (BodyMotif)Recipe.Motif;
+
+    // At the right end of the slider, the knife lies above the body.
+    private double Knife => Motif.Knife ?? BodyMotif.HighestKnife;
+
+    private Task Cut(double height)
+    {
+        double snapped = Bodies.Snapped(height);
+        return Change(Motif with { Knife = snapped >= BodyMotif.HighestKnife ? null : snapped }, "knife");
+    }
+
+    // The knife stays where it is. The colours are those of the other body, unless the visitor has chosen some.
+    private Task Choose(bool isJulia)
+    {
+        BodyMotif next = new(isJulia ? new JuliaBody(new Complex(-0.12, 0.75)) : new Mandelbulb(8), Motif.Knife);
+        return Changed.InvokeAsync(new(Recipe with { Motif = next, Colours = Recipe.Colours == Motif.UsualColours ? next.UsualColours : Recipe.Colours }));
+    }
+
+    private Task Change(BodyMotif motif, string? what) => Changed.InvokeAsync(new(Recipe with { Motif = motif }, what));
+}

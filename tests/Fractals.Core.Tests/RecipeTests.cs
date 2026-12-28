@@ -248,4 +248,56 @@ public class RecipeTests
             Assert.That(sizes.Max(), Is.LessThanOrEqualTo(0.95));
         }
     }
+
+    // ---------------------------------------------------------------- what the workbench does with them
+
+    [Test]
+    public void Another_number_of_solutions_keeps_a_circle()
+    {
+        NewtonMotif five = (NewtonMotif)ReadyMade.All.Single(picture => picture.Key == "newton-five").Recipe.Motif;
+
+        Assert.That(new NewtonMotif(NewtonMotif.Evenly(3)).WithCount(5).Solutions, Is.EqualTo(NewtonMotif.Evenly(5)).Using<Complex>(IsSame));
+        Assert.That(five.WithCount(2).Solutions, Is.EqualTo(new Complex[] { new(0, 1), new(0, -1) }).Using<Complex>(IsSame));
+        Assert.That(new NewtonMotif([1, -1], 1.7).WithCount(4).StepLength, Is.EqualTo(1.7));
+
+        static bool IsSame(Complex a, Complex b) => (a - b).Magnitude < 1e-6;
+    }
+
+    [Test]
+    public void Solutions_that_the_visitor_has_moved_stay_where_they_are()
+    {
+        NewtonMotif moved = new([new(-1.2, 0.9), new(0.7, 0.4), new(-0.3, -0.6)]);
+
+        Assert.That(moved.WithCount(2).Solutions, Is.EqualTo(moved.Solutions.Take(2)));
+        IReadOnlyList<Complex> more = moved.WithCount(5).Solutions;
+        Assert.That(more.Take(3), Is.EqualTo(moved.Solutions));
+        Assert.That(from i in Enumerable.Range(0, 5) from j in Enumerable.Range(0, i) select (more[i] - more[j]).Magnitude, Has.All.GreaterThan(0.6), "none on top of another");
+        Assert.That(more, Has.All.Matches<Complex>(place => Math.Abs(place.Real) < 1.5 && Math.Abs(place.Imaginary) < 1.5), "all in the picture");
+    }
+
+    [Test]
+    public void The_ring_is_in_the_middle_until_somebody_drags_it()
+    {
+        Recipe map = new Recipe(new FamilyMotif(Family.Mandelbrot)) with { View = new View(-0.7, 0.1, 0.5) };
+
+        Assert.That(map.C, Is.EqualTo(new Complex(-0.7, 0.1)));
+        Assert.That((map with { Motif = new FamilyMotif(Family.Mandelbrot, C: 0.25) }).C, Is.EqualTo((Complex)0.25));
+        Assert.That(new Recipe(new FamilyMotif(Family.Mandelbrot, IsJulia: true)).C, Is.EqualTo(Complex.Zero));
+        Assert.That(new Recipe(new BodyMotif(new JuliaBody(-1))).C, Is.EqualTo((Complex)(-1)));
+        Assert.That(new Recipe(new BodyMotif(new Mandelbulb(8))).C, Is.Null);
+        Assert.That(new Recipe(new NewtonMotif([1, -1])).C, Is.Null);
+    }
+
+    [Test]
+    public void Swapping_twice_leads_back_to_the_same_c()
+    {
+        Recipe map = new Recipe(new FamilyMotif(Family.Tricorn, Steps: 50)) with { View = new View(-0.7, 0.1, 0.5) };
+        Recipe julia = map.Swapped!;
+
+        Assert.That(julia.Motif, Is.EqualTo(new FamilyMotif(Family.Tricorn, IsJulia: true, new Complex(-0.7, 0.1), Steps: 50)));
+        Assert.That(julia.View, Is.Null);
+        Assert.That(julia.Colours, Is.EqualTo(map.Colours));
+        Assert.That(julia.Swapped!.Motif, Is.EqualTo(new FamilyMotif(Family.Tricorn, IsJulia: false, new Complex(-0.7, 0.1), Steps: 50)));
+        Assert.That(new Recipe(new NewtonMotif([1, -1])).Swapped, Is.Null);
+    }
 }

@@ -1,0 +1,98 @@
+#:project ../../src/Fractals.Core/Fractals.Core.csproj
+#:property PublishAot=false
+
+// Draws the small pictures of the generator from their recipes, so that nobody gets something else than what the picture has promised:
+//
+//   dotnet run tools/generator/pictures.cs <folder>
+//
+// It writes PAM files. The app uses them as WebP, which is much smaller:
+//
+//   for f in <folder>/*.pam; do cwebp -quiet -q 80 -m 6 -sharp_yuv $f -o src/Fractals.Web/wwwroot/images/generator/$(basename $f .pam).webp; done
+//
+// Run it again after a change in ReadyMade.cs. Copies, clouds and own formulas follow as soon as the app itself can draw them.
+
+using System.Numerics;
+using System.Text;
+using Fractals.Core;
+using Fractals.Core.Recipes;
+
+const int Fineness = 4; // so many points in each direction for one pixel, or the edge would flicker
+var size = new PictureSize(480, 288);
+var fine = new PictureSize(Fineness * size.Width, Fineness * size.Height);
+
+string folder = args is [string given] ? given : ".";
+foreach (ReadyMade picture in ReadyMade.All)
+{
+    if (ColoursOf(picture.Recipe) is { } colourAt)
+    {
+        Write(Path.Combine(folder, picture.Key + ".pam"), colourAt);
+        Console.WriteLine(picture.Key);
+    }
+}
+
+// The colour at a place of the fine picture, or null for the kinds that this tool cannot draw yet. Beside a body there is no colour: the board, which
+// is not equally dark for everybody, shines through.
+Func<double, double, (byte, byte, byte)?>? ColoursOf(Recipe recipe)
+{
+    View view = recipe.SeenIn(fine);
+    switch (recipe.Motif)
+    {
+        case FamilyMotif { Family: var family, IsJulia: var isJulia, C: var c } motif:
+            int limit = motif.Steps ?? view.StepLimit + (isJulia ? 700 : 0);
+            return InPlane(point =>
+            {
+                (Complex start, Complex added) = isJulia ? (point, c ?? 0) : (0, point);
+                return Escape.Smooth(family, start, added, limit) is { } smooth
+                    ? recipe.Colours.At(recipe.Colours.HasBands ? Escape.Count(family, start, added, limit) : 0, smooth)
+                    : default;
+            });
+        case NewtonMotif motif:
+            return InPlane(point => Newton.FindWith(motif.StepLength, point, view.StepLimit, [.. motif.Solutions]) is { } found ? recipe.Colours.At(found) : default);
+        case BodyMotif motif:
+            Photo photo = new(motif.Body, motif.Steps, motif.Knife ?? Photo.NoKnife, view, fine);
+            return (right, down) => photo.At(right, down) is { } seen ? recipe.Colours.At(seen) : null;
+        default:
+            return null;
+    }
+
+    Func<double, double, (byte, byte, byte)?> InPlane(Func<Complex, (byte, byte, byte)> colourOf) => (right, down) =>
+    {
+        (TwoDoubles x, TwoDoubles y) = view.At(right, down, fine);
+        return colourOf(new Complex(x.High, y.High));
+    };
+}
+
+void Write(string path, Func<double, double, (byte Red, byte Green, byte Blue)?> colourAt)
+{
+    var pixels = new byte[4 * size.Width * size.Height];
+    Parallel.For(0, size.Height, row =>
+    {
+        for (int column = 0; column < size.Width; column++)
+        {
+            (double red, double green, double blue, int hits) = (0, 0, 0, 0);
+            for (int i = 0; i < Fineness * Fineness; i++)
+            {
+                if (colourAt(column * Fineness + i % Fineness + 0.5, row * Fineness + i / Fineness + 0.5) is var (r, g, b))
+                {
+                    (red, green, blue, hits) = (red + ToLight(r), green + ToLight(g), blue + ToLight(b), hits + 1);
+                }
+            }
+
+            int first = 4 * (row * size.Width + column);
+            pixels[first + 3] = (byte)(255 * hits / (Fineness * Fineness));
+            if (hits > 0)
+            {
+                (pixels[first], pixels[first + 1], pixels[first + 2]) = (ToByte(red / hits), ToByte(green / hits), ToByte(blue / hits));
+            }
+        }
+    });
+
+    using FileStream file = File.Create(path);
+    file.Write(Encoding.ASCII.GetBytes($"P7\nWIDTH {size.Width}\nHEIGHT {size.Height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n"));
+    file.Write(pixels);
+
+    // Light can be averaged, the numbers of a colour cannot.
+    static double ToLight(byte value) => Math.Pow(value / 255.0, 2.2);
+
+    static byte ToByte(double light) => (byte)Math.Round(255 * Math.Pow(light, 1 / 2.2));
+}

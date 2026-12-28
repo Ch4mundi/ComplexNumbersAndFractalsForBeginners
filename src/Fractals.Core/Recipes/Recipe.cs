@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Fractals.Core.Recipes;
 
 /// <summary>
@@ -20,6 +22,26 @@ public sealed record Recipe(Motif Motif, Colouring Colours, Shape Shape, View? V
 
     /// <summary>What can be seen in this shape.</summary>
     public View Seen => View ?? Home;
+
+    /// <summary>
+    /// The number c of a Julia picture. On a map it is the place of the ring, which lies in the middle until the visitor drags it. Null for a kind
+    /// without such a number.
+    /// </summary>
+    public Complex? C => Motif switch
+    {
+        FamilyMotif { IsJulia: true, C: var c } => c ?? 0,
+        FamilyMotif { C: var c } => c ?? Middle,
+        BodyMotif { Body: JuliaBody body } => body.C,
+        _ => null,
+    };
+
+    /// <summary>
+    /// The other picture for the same rule and the same c: the Julia picture for a map, and the map for a Julia picture. It shows its beginning.
+    /// Null for a kind without such a pair.
+    /// </summary>
+    public Recipe? Swapped => Motif is FamilyMotif family ? this with { Motif = family with { IsJulia = !family.IsJulia, C = C }, View = null } : null;
+
+    private Complex Middle => new(Seen.X.High, Seen.Y.High);
 
     /// <summary>
     /// What a picture of any size has to show so that everything of this recipe can be seen. If it has another shape, there is more to see on two

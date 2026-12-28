@@ -1,0 +1,171 @@
+@* The picture of a fractal without any buttons, and the explanations that appear on it. The page decides what it shows:
+   <FractalCanvas Lang="Lang" Description="..." Created="view => ..." Ready="..." Changed="..." />
+   A page has at most two, because browsers allow only a few drawings with the graphics card. Most pages use FractalFrame. *@
+@using Fractals.Web.Client.Demos
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<div class="picture">
+    <div id="@_id" class="fractal" inert="@IsStill"></div>
+    @ChildContent
+    <p class="note @(_note is null ? "" : "shown")" role="status">@NoteText</p>
+</div>
+
+@code {
+    private static readonly TimeSpan NoteTime = TimeSpan.FromSeconds(4);
+
+    private readonly string _id = $"fractal-{Guid.NewGuid():N}";
+    private readonly CancellationTokenSource _stop = new();
+    private CancellationTokenSource? _still;
+
+    private FractalView? _view;
+    private FractalNote? _note;
+    private int _notes;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>What there is to see, for people who cannot see it.</summary>
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = "";
+
+    /// <summary>True if the visitor cannot move the picture, and neither the mouse nor the Tab key stops at it.</summary>
+    [Parameter]
+    public bool IsStill { get; set; }
+
+    /// <summary>Something that lies on the picture, see <see cref="FractalFrame.ChildContent"/>.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Called once, before anything can be seen. Say here what the picture shows, and in which colours.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<FractalView> Created { get; set; }
+
+    /// <summary>Called once after that, when the fractal can be moved. Not called if this browser cannot use the graphics card.</summary>
+    [Parameter]
+    public EventCallback<FractalView> Ready { get; set; }
+
+    /// <summary>Called if this browser cannot use the graphics card. Then a still picture is all there is.</summary>
+    [Parameter]
+    public EventCallback Broken { get; set; }
+
+    /// <summary>Called after the visitor has moved or zoomed, at most once per frame, and whenever its size or <see cref="CanMove"/> has changed.</summary>
+    [Parameter]
+    public EventCallback<FractalView> Changed { get; set; }
+
+    /// <summary>What a still picture of a certain size shows. Without it, this is the beginning.</summary>
+    [Parameter]
+    public Func<PictureSize, View>? Seen { get; set; }
+
+    /// <summary>False as long as the graphics card belongs to somebody else.</summary>
+    public bool CanMove => _view is { IsSupported: true } && _note is not FractalNote.Lost;
+
+    private string NoteText => _note switch
+    {
+        FractalNote.Wheel => Lang.Pick("Click on the picture first. Then the wheel zooms.", "Klick erst auf das Bild. Dann zoomt das Mausrad."),
+        FractalNote.Finger => Lang.Pick("Move the picture with two fingers.", "Beweg das Bild mit zwei Fingern."),
+        FractalNote.Deepest when _view!.Rule.CanGoDeep => Lang.Pick("10 trillion times: deeper is not possible here.", "10-Billionen-fach: Tiefer geht es hier nicht."),
+        FractalNote.Deepest => Lang.Pick(
+            "Deeper is not possible here. The numbers in the graphics card have only seven digits.",
+            "Tiefer geht es hier nicht. Die Zahlen in der Grafikkarte haben nur sieben Stellen."),
+        FractalNote.Lost => Lang.Pick(
+            "The browser needs the graphics card for something else. The picture comes back by itself.",
+            "Der Browser braucht die Grafikkarte gerade für etwas anderes. Das Bild kommt von selbst zurück."),
+        FractalNote.Broken => Lang.Pick(
+            "This picture cannot be moved, because this browser cannot draw it with the graphics card.",
+            "Dieses Bild lässt sich nicht bewegen, weil dieser Browser es nicht mit der Grafikkarte zeichnen kann."),
+        _ => "",
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        FractalView view = await FractalView.CreateAsync(Navigation, _id, Description, OnChanged, OnNoted);
+        if (_stop.IsCancellationRequested)
+        {
+            view.Dispose(); // the visitor has left the page while it was loading
+            return;
+        }
+
+        _view = view;
+        await Created.InvokeAsync(view);
+        if (view.IsSupported)
+        {
+            StateHasChanged();
+            await Ready.InvokeAsync(view);
+        }
+        else
+        {
+            OnNoted(FractalNote.Broken);
+        }
+    }
+
+    /// <summary>
+    /// Without the graphics card: calculates the picture again after something has changed. This takes a moment, and an earlier picture that is not
+    /// finished is given up.
+    /// </summary>
+    public async Task DrawStillAsync()
+    {
+        _still?.Cancel();
+        _still = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+        try
+        {
+            await _view!.ShowStillAsync(_still.Token, Seen);
+        }
+        catch (OperationCanceledException)
+        {
+            // there is a newer one, or the visitor has left the page
+        }
+    }
+
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _view?.Dispose();
+    }
+
+    private void OnChanged()
+    {
+        if (_view is not null)
+        {
+            StateHasChanged();
+            _ = Changed.InvokeAsync(_view);
+        }
+    }
+
+    private async void OnNoted(FractalNote note)
+    {
+        int number = ++_notes;
+        _note = note is FractalNote.Restored ? null : note;
+        StateHasChanged();
+        try
+        {
+            if (note is FractalNote.Broken)
+            {
+                await Broken.InvokeAsync();
+                await DrawStillAsync();
+            }
+            else if (note is FractalNote.Lost or FractalNote.Restored)
+            {
+                await Changed.InvokeAsync(_view); // the buttons around the picture look at CanMove
+            }
+            else if (note is FractalNote.Wheel or FractalNote.Finger or FractalNote.Deepest)
+            {
+                await Task.Delay(NoteTime, _stop.Token);
+                if (number == _notes)
+                {
+                    _note = null;
+                    StateHasChanged();
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // the visitor has left the page
+        }
+    }
+}

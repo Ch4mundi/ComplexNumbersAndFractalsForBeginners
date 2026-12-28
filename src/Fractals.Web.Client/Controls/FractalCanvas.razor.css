@@ -1,0 +1,58 @@
+.picture {
+    position: relative;
+    overflow: clip; /* a ring that belongs to a part outside is not shown. "hidden" would scroll to it when the Tab key reaches it */
+}
+
+/* It has its height before anything is drawn. */
+.fractal {
+    position: relative;
+    width: 100%;
+    max-height: 80svh;
+    aspect-ratio: var(--shape, 5 / 3);
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* The canvas is made by js/fractal.js. One finger scrolls the page, two move the picture. */
+.fractal ::deep canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* for the still picture, whose shape is always the same */
+    touch-action: pan-x pan-y;
+}
+
+.fractal ::deep canvas[tabindex] {
+    cursor: grab;
+}
+
+.fractal ::deep canvas.held {
+    cursor: grabbing;
+}
+
+.fractal ::deep canvas:focus-visible {
+    outline-offset: -3px; /* inside, because the picture can reach to the edge of the board */
+}
+
+/* An explanation when it is needed. It lies on the picture, so nothing moves when it comes and goes. */
+.note {
+    position: absolute;
+    inset: auto 0 0;
+    padding: var(--space-s) var(--space-m);
+    background: color-mix(in srgb, var(--board) 92%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+}
+
+.note.shown {
+    opacity: 1;
+}
+
+@media (max-width: 45rem) {
+    .fractal {
+        aspect-ratio: var(--shape, 1);
+    }
+}

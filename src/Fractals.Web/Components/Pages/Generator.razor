@@ -1,0 +1,29 @@
+@* Chapter 11. Until it is published, no link leads here, and search engines stay out. *@
+@page "/{LangCode:regex(^(en|de)$)}/generator"
+@using Fractals.Web.Client.Generator
+@inherits LocalizedPage
+
+<PageTitle>@Lang.Pick("Fractal generator", "Fraktal-Generator")</PageTitle>
+<HeadContent>
+    <meta name="robots" content="noindex" />
+</HeadContent>
+
+<h1>@Lang.Pick("Fractal generator", "Fraktal-Generator")</h1>
+<p>
+    <L Lang="Lang">
+        <En>Now you make the pictures. Choose a kind, change something, and watch what becomes of it. You can take back every step.</En>
+        <De>Jetzt machst du die Bilder. Wähl eine Art, ändere etwas und sieh zu, was daraus wird. Jeden Schritt kannst du zurücknehmen.</De>
+    </L>
+</p>
+
+<div class="board full">
+    <Workbench Lang="Lang" @rendermode="InteractiveWebAssembly" />
+    <noscript>
+        <p>
+            <L Lang="Lang">
+                <En>The generator needs JavaScript, and your browser has JavaScript switched off.</En>
+                <De>Der Generator braucht JavaScript, und das ist in deinem Browser abgeschaltet.</De>
+            </L>
+        </p>
+    </noscript>
+</div>

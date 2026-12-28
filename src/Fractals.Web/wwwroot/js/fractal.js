@@ -28,7 +28,7 @@ const NOTE_PAUSE = 1000; // ms until the same explanation is given again
 
 const ORBIT_WIDTH = 1024; // points in one row of the texture
 const STAYS_INSIDE = '-1000.'; // in place of a number of steps, which can be a little below 0
-const DARKEST = '.95'; // Palette.Darkest: a solution never gets bright again, however many steps it takes
+const BRIGHTEST = '.001', DARKEST = '.95'; // as in Palette.cs: a solution only gets darker, however many steps it takes
 const STEP_BITS = 24; // the lower part of the first number. The upper part is the number of a solution, or 0
 
 const VERTEX_SHADER = `#version 300 es
@@ -120,6 +120,7 @@ uniform float pixelStep;
 uniform float coarseness;
 uniform int limit;
 uniform vec2 solutions[${solutions}];
+uniform float stepLength;    // 1 is Newton's rule
 
 out uvec2 result; // the number of the solution, beginning with 1, above the ${STEP_BITS} bits for the steps, and the steps with decimals
 
@@ -153,7 +154,7 @@ void main() {
         float size = dot(sum, sum);
         if (size < SMALLEST_SUM * SMALLEST_SUM) break;
         before = z;
-        z -= vec2(sum.x, -sum.y) / size;
+        z -= stepLength * vec2(sum.x, -sum.y) / size;
     }
     result = uvec2(uint(limit), floatBitsToUint(${STAYS_INSIDE}));
 }`;
@@ -314,7 +315,7 @@ vec3 colourAt(ivec2 pixel) {
     float steps = hasBands ? float(n.x & ${(1 << STEP_BITS) - 1}u) : smoothSteps;
     float strip = float(n.x >> ${STEP_BITS});
     float at = sqrt(max(0., steps + 2.)) * density + shift;
-    return textureLod(palette, vec2(strip > 0. ? min(at, ${DARKEST}) : at, (strip + .5) / strips), 0.).rgb;
+    return textureLod(palette, vec2(strip > 0. ? clamp(at, ${BRIGHTEST}, ${DARKEST}) : at, (strip + .5) / strips), 0.).rgb;
 }`}
 
 void main() {
@@ -365,14 +366,14 @@ export function create(id, description, sharpness, resized, moved, zoomed, noted
 
 /**
  * Says what to draw from now on. "fold" is 0, 1 for making both parts positive, 2 for mirroring. "allFlee" says that no point stays
- * inside, even if some take longer than the limit. "solutions" are x, y, x, y, ... for a Newton picture, and otherwise empty. "isStart" says
- * that every point is the start of a path. "factor", "right" and "up" say where the previous view lies within this one.
+ * inside, even if some take longer than the limit. "solutions" are x, y, x, y, ... for a Newton picture, and otherwise empty, and
+ * "stepLength" belongs to them. "isStart" says that every point is the start of a path. "factor", "right" and "up" say where the previous view lies within this one.
  */
-export function show(id, power, fold, isStart, hasDifferences, centreX, centreY, pixelStep, limit, allFlee, juliaX, juliaY, solutions, fromX, fromY,
-    factor, right, up) {
+export function show(id, power, fold, isStart, hasDifferences, centreX, centreY, pixelStep, limit, allFlee, juliaX, juliaY, solutions, stepLength,
+    fromX, fromY, factor, right, up) {
     fractals.get(id)?.show({
         rule: { power, fold, isStart, hasDifferences, solutions: solutions.length / 2 }, centre: [centreX, centreY], pixelStep, limit, atLeast: allFlee ? limit : -1,
-        juliaC: [juliaX, juliaY], solutions, fromReference: [fromX, fromY],
+        juliaC: [juliaX, juliaY], solutions, stepLength, fromReference: [fromX, fromY],
     }, factor, right, up);
 }
 
@@ -398,6 +399,11 @@ export function paint(id, strips, rows, density, shift, hasBands) {
 /** Zooms around the middle, in a short movement. */
 export function glide(id, factor) {
     fractals.get(id)?.glide(factor);
+}
+
+/** Ends a zoom that is still on its way, because the program goes somewhere else. */
+export function stay(id) {
+    fractals.get(id)?.stay();
 }
 
 /** Fulfilled when the picture is complete and sharp. */
@@ -546,6 +552,10 @@ class Fractal {
         const isShort = matchMedia('(prefers-reduced-motion: reduce)').matches;
         this.#gliding = { rest, x, y, end: performance.now() + (isShort ? 0 : GLIDE_TIME), last: performance.now() };
         this.#request();
+    }
+
+    stay() {
+        this.#gliding = null;
     }
 
     finished() {
@@ -707,10 +717,11 @@ class Fractal {
 
     #placePlane(places) {
         const gl = this.#gl;
-        const { centre, solutions, fromReference } = this.#wanted;
+        const { centre, solutions, stepLength, fromReference } = this.#wanted;
         gl.uniform2f(places.centre, ...centre);
         if (solutions.length > 0) {
             gl.uniform2fv(places['solutions[0]'], solutions);
+            gl.uniform1f(places.stepLength, stepLength);
         }
         gl.uniform1i(places.orbit, 0);
         gl.uniform1i(places.orbitEnd, this.#orbit.length / 2 - 1);

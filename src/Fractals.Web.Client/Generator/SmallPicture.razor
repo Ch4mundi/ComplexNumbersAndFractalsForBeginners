@@ -1,0 +1,115 @@
+@* The small picture in the settings: a Julia picture, or a map with a ring for c. Nobody can zoom it, but the ring can be dragged. *@
+@using Fractals.Core.Recipes
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<div class="field">
+    <p class="name">@Label</p>
+    <div class="small">
+        <FractalCanvas Lang="Lang" Description="@Label" IsStill="true" Created="Begin" Ready="AddPlaneAsync" Changed="Follow">
+            <div id="@_planeId" class="plane above"></div>
+        </FractalCanvas>
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    private readonly string _planeId = $"small-plane-{Guid.NewGuid():N}";
+
+    private FractalView? _view;
+    private Plane? _plane;
+    private Handle? _ring;
+    private int? _steps;
+    private bool _isDrawn;
+    private bool _isGone;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    /// <summary>What it shows. The view does not count: it is always the beginning.</summary>
+    [Parameter, EditorRequired]
+    public Recipe Recipe { get; set; } = default!;
+
+    /// <summary>Where the ring for c is, or null if there is none.</summary>
+    [Parameter]
+    public Complex? Ring { get; set; }
+
+    /// <summary>Called with the new place while the visitor drags the ring.</summary>
+    [Parameter]
+    public EventCallback<Complex> RingMoved { get; set; }
+
+    /// <summary>What lies on the picture, such as a button.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private void Begin(FractalView view)
+    {
+        _view = view;
+        Draw();
+    }
+
+    private async Task AddPlaneAsync()
+    {
+        Plane plane = await Plane.CreateAsync(Navigation, _planeId, new PlaneOptions(Lang, _view!.Area, Label, Grid.None));
+        if (_isGone)
+        {
+            plane.Dispose(); // the visitor has chosen something else while it was loading
+            return;
+        }
+
+        _plane = plane;
+        Draw();
+    }
+
+    protected override void OnParametersSet() => Draw();
+
+    private void Follow(FractalView view) => _plane?.Show(view.Area);
+
+    private void Draw()
+    {
+        if (_view is null)
+        {
+            return;
+        }
+
+        PictureRule rule = Drawing.RuleFor(Recipe.Motif);
+        int? steps = Drawing.StepsOf(Recipe.Motif);
+        if (rule != _view.Rule || steps != _steps || !_isDrawn)
+        {
+            (_steps, _isDrawn) = (steps, true);
+            _view.Show(rule, view: null, steps);
+        }
+
+        _view.Paint(Recipe.Colours);
+        if (_plane is null)
+        {
+            return;
+        }
+
+        if (Ring is not { } place)
+        {
+            if (_ring is not null)
+            {
+                _plane.RemoveHandle("c");
+                _ring = null;
+            }
+        }
+        else if (_ring is null)
+        {
+            _ring = _plane.AddHandle("c", place, Colour.Chalk, Track.InPicture(() => _view.View?.Width ?? 1), moved => _ = RingMoved.InvokeAsync(moved));
+        }
+        else if (_ring.Place != place)
+        {
+            _ring.MoveTo(place);
+        }
+    }
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _plane?.Dispose();
+    }
+}

@@ -72,17 +72,25 @@ public class SurpriseTests
     {
         Surprise surprise = new(new Random(3));
         PictureSize size = new(41, 25);
+        HashSet<Palette> palettes = [];
         for (int i = 0; i < 10 * Draws; i++)
         {
             Recipe recipe = surprise.Draw(Kind.Newton, Shape.Usual);
             var motif = (NewtonMotif)recipe.Motif;
             View view = recipe.SeenIn(size);
-            var found = from row in Enumerable.Range(0, size.Height)
-                        from column in Enumerable.Range(0, size.Width)
-                        let place = view.At(column + 0.5, row + 0.5, size)
-                        select Newton.FindWith(motif.StepLength, new(place.X.High, place.Y.High), 300, [.. motif.Solutions])?.Solution ?? -1;
-            Assert.That(found.CountBy(solution => solution).Max(pair => pair.Value), Is.LessThan(0.72 * size.Width * size.Height), RecipeLink.Write(recipe));
+            int[] found =
+            [
+                .. from row in Enumerable.Range(0, size.Height)
+                   from column in Enumerable.Range(0, size.Width)
+                   let place = view.At(column + 0.5, row + 0.5, size)
+                   select Newton.FindWith(motif.StepLength, new(place.X.High, place.Y.High), 300, [.. motif.Solutions])?.Solution ?? -1,
+            ];
+            Assert.That(found.CountBy(solution => solution).Max(pair => pair.Value), Is.LessThan(0.72 * found.Length), RecipeLink.Write(recipe));
+            Assert.That(found.Zip(found.Skip(1), (left, right) => left != right).Count(isBorder => isBorder), Is.GreaterThan(0.05 * found.Length), RecipeLink.Write(recipe));
+            palettes.Add(recipe.Colours.Palette);
         }
+
+        Assert.That(palettes, Is.EquivalentTo(Palette.All));
     }
 
     [Test]

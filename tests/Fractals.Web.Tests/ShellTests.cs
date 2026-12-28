@@ -31,11 +31,17 @@ public class ShellTests
     /// <summary>The pages that somebody may share.</summary>
     private static readonly string[] VisitorPages = [.. StartPages, .. ChapterPages, .. GlossaryPages];
 
-    private static readonly string[] AllPages = [.. VisitorPages, "/Fractals/en/check", "/Fractals/de/check"];
+    /// <summary>The generator, as long as it is not published: it has to be as good as the others, but nobody may find it yet.</summary>
+    private static readonly string[] HiddenPages = Chapters.All.Single(chapter => chapter.Slug == "generator").IsPublished ? [] : ["/Fractals/en/generator", "/Fractals/de/generator"];
+
+    private static readonly string[] AllPages = [.. VisitorPages, .. HiddenPages, "/Fractals/en/check", "/Fractals/de/check"];
+
+    /// <summary>The pages with texts for visitors.</summary>
+    private static readonly string[] PagesToRead = [.. VisitorPages, .. HiddenPages];
 
     // Texts that need no translation: "Start", "220 px", names, and formulas such as "z 2 + c" or "2 + 3i". They contain single letters,
     // but no other words.
-    private static readonly Regex Untranslatable = new(@"^(\b(px|ms|km|sin|cos|Start|Clifford Pickover|Peter de Jong|Buddhabrot|Mandelbulb)\b|(?<!\p{L})\p{L}(?!\p{L})|\P{L})*$");
+    private static readonly Regex Untranslatable = new(@"^(\b(px|ms|km|sin|cos|Start|Clifford Pickover|Peter de Jong|Buddhabrot|Mandelbulb|Newton|Zoom)\b|(?<!\p{L})\p{L}(?!\p{L})|\P{L})*$");
 
     private WebApplicationFactory<Program> _app = null!;
     private HttpClient _client = null!;
@@ -152,6 +158,7 @@ public class ShellTests
     [TestCase("/Fractals/de", "en")]
     [TestCase("/Fractals/en/glossary", "de/glossary")]
     [TestCase("/Fractals/en/check", "de/check")]
+    [TestCase("/Fractals/en/generator", "de/generator")]
     [TestCase("/Fractals/en/no-such-chapter", "de/no-such-chapter")]
     [TestCase("/Fractals/fr", "de")]
     public async Task LanguageSwitchStaysOnThePage(string address, string target)
@@ -213,6 +220,38 @@ public class ShellTests
         Assert.That(Texts(html, "h1"), Is.EqualTo(new[] { heading }));
         Assert.That(Texts(html, "dt"), Is.EqualTo(measured));
         Assert.That(html, Does.Match("<meta name=\"robots\" content=\"noindex\" ?/?>"));
+    }
+
+    [TestCaseSource(nameof(HiddenPages))]
+    public async Task TheGeneratorIsHiddenUntilItIsFinished(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        bool isGerman = address.Split('/')[2] == "de";
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Match("<meta name=\"robots\" content=\"noindex\" ?/?>"));
+        Assert.That(Texts(html, "h1"), Is.EqualTo(new[] { isGerman ? "Fraktal-Generator" : "Fractal generator" }));
+    }
+
+    // The page arrives with its first picture described, and nothing can be pressed before the browser is ready for it.
+    [TestCaseSource(nameof(HiddenPages))]
+    public async Task TheWorkbenchWaitsForTheBrowser(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+
+        Assert.That(Matches(html, "(<fieldset[^>]*data-demo=\"generator\"[^>]*>)").Single(), Does.Contain("data-ready=\"false\"").And.Match(@"\bdisabled\b(?!=""false"")"));
+        Assert.That(Matches(html, "<button[^>]*aria-pressed=\"true\"[^>]*id=\"(kind-[^\"]*)\"|<button[^>]*id=\"(kind-[^\"]*)\"[^>]*aria-pressed=\"true\""), Has.Length.EqualTo(1));
+        Assert.That(Matches(html, "(<noscript>)"), Is.Not.Empty);
+
+        string[] images = Matches(html, "<img[^>]*\\ssrc=\"(images/generator/[^\"]*)\"");
+        Assert.That(images, Has.Length.EqualTo(6 + 5));
+        foreach (string image in images.Distinct())
+        {
+            using HttpResponseMessage picture = await Get($"/Fractals/{image}");
+            Assert.That(picture.StatusCode, Is.EqualTo(HttpStatusCode.OK), image);
+        }
     }
 
     [Test]
@@ -321,7 +360,7 @@ public class ShellTests
     }
 
     // Nothing in this course is a matter of course, and nothing is magic. And visitors read "experiment", never "demo".
-    [TestCaseSource(nameof(VisitorPages))]
+    [TestCaseSource(nameof(PagesToRead))]
     public async Task NoTextMakesTheReaderFeelSmall(string address)
     {
         using HttpResponseMessage response = await Get(address);
@@ -332,7 +371,7 @@ public class ShellTests
             : @"(?i)\b(simply|obviously|of course|clearly|trivial|easy|tricks?|magic\w*|demos?)\b"));
     }
 
-    [TestCaseSource(nameof(VisitorPages))]
+    [TestCaseSource(nameof(PagesToRead))]
     public async Task ApostrophesAreCurlyLikeTheQuotationMarks(string address)
     {
         using HttpResponseMessage response = await Get(address);
@@ -488,6 +527,7 @@ public class ShellTests
     [TestCase("js/plane.js")]
     [TestCase("js/scale.js")]
     [TestCase("js/turn.js")]
+    [TestCase("js/workbench.js")]
     public async Task ScriptsAreServedUnderTheAddressInTheImportMap(string file)
     {
         using HttpResponseMessage page = await Get("/Fractals/en");

@@ -111,6 +111,10 @@ export function moveHandle(id, name, x, y, text) {
     planes.get(id)?.moveHandle(name, x, y, text);
 }
 
+export function removeHandle(id, name) {
+    planes.get(id)?.removeHandle(name);
+}
+
 /** The part that can be seen now: xMin, yMin, xMax, yMax. */
 export function visible(id) {
     return planes.get(id)?.visible() ?? [];
@@ -227,6 +231,11 @@ class Plane {
             handle.element.setAttribute('aria-valuetext', text);
             this.#request();
         }
+    }
+
+    removeHandle(name) {
+        this.#handles.get(name)?.element.remove();
+        this.#handles.delete(name);
     }
 
     visible() {

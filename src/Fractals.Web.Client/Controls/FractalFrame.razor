@@ -1,16 +1,11 @@
 @* A fractal that the visitor can move and zoom, with buttons and the zoom in numbers:
    <FractalFrame Lang="Lang" Description="..." Rule="_rule" Colouring="_colouring" Ready="view => ..." Changed="..." />
    Everything can be changed at any time. A page has at most two, because browsers allow only a few drawings with the graphics card. *@
-@using Fractals.Web.Client.Demos
-@implements IDisposable
-@inject NavigationManager Navigation
 
 <div class="fractal-frame">
-    <div class="picture">
-        <div id="@_id" class="fractal"></div>
+    <FractalCanvas @ref="_canvas" Lang="Lang" Description="@Description" Created="Begin" Ready="OnReady" Broken="Broken" Changed="Follow">
         @ChildContent
-        <p class="note @(_note is null ? "" : "shown")" role="status">@NoteText</p>
-    </div>
+    </FractalCanvas>
     <div class="tools">
         <p class="zoom">Zoom&ensp;<strong>@Lang.Large(_view?.Zoom ?? 1)</strong></p>
         <button type="button" class="quiet" disabled="@(!CanMove)" aria-label="@Lang.Pick("Zoom out", "Herauszoomen")" @onclick="() => _view?.ZoomBy(0.5)">−</button>
@@ -20,14 +15,8 @@
 </div>
 
 @code {
-    private static readonly TimeSpan NoteTime = TimeSpan.FromSeconds(4);
-
-    private readonly string _id = $"fractal-{Guid.NewGuid():N}";
-    private readonly CancellationTokenSource _stop = new();
-
+    private FractalCanvas? _canvas;
     private FractalView? _view;
-    private FractalNote? _note;
-    private int _notes;
 
     [Parameter, EditorRequired]
     public Lang Lang { get; set; }
@@ -61,102 +50,26 @@
     [Parameter]
     public EventCallback<FractalView> Changed { get; set; }
 
-    private bool CanMove => _view is { IsSupported: true } && _note is not FractalNote.Lost;
+    private bool CanMove => _canvas is { CanMove: true };
 
-    private string NoteText => _note switch
+    private void Begin(FractalView view)
     {
-        FractalNote.Wheel => Lang.Pick("Click on the picture first. Then the wheel zooms.", "Klick erst auf das Bild. Dann zoomt das Mausrad."),
-        FractalNote.Finger => Lang.Pick("Move the picture with two fingers.", "Beweg das Bild mit zwei Fingern."),
-        FractalNote.Deepest when Rule.CanGoDeep => Lang.Pick("10 trillion times: deeper is not possible here.", "10-Billionen-fach: Tiefer geht es hier nicht."),
-        FractalNote.Deepest => Lang.Pick(
-            "Deeper is not possible here. The numbers in the graphics card have only seven digits.",
-            "Tiefer geht es hier nicht. Die Zahlen in der Grafikkarte haben nur sieben Stellen."),
-        FractalNote.Lost => Lang.Pick(
-            "The browser needs the graphics card for something else. The picture comes back by itself.",
-            "Der Browser braucht die Grafikkarte gerade für etwas anderes. Das Bild kommt von selbst zurück."),
-        FractalNote.Broken => Lang.Pick(
-            "This picture cannot be moved, because this browser cannot draw it with the graphics card.",
-            "Dieses Bild lässt sich nicht bewegen, weil dieser Browser es nicht mit der Grafikkarte zeichnen kann."),
-        _ => "",
-    };
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!firstRender)
-        {
-            _view?.Paint(Colouring);
-            return;
-        }
-
-        FractalView view = await FractalView.CreateAsync(Navigation, _id, Description, OnChanged, OnNoted);
-        if (_stop.IsCancellationRequested)
-        {
-            view.Dispose(); // the visitor has left the page while it was loading
-            return;
-        }
-
         _view = view;
         view.Show(Rule);
         view.Paint(Colouring);
-        if (view.IsSupported)
-        {
-            StateHasChanged();
-            await Ready.InvokeAsync(view);
-        }
-        else
-        {
-            OnNoted(FractalNote.Broken);
-        }
     }
+
+    private Task OnReady(FractalView view) => Ready.InvokeAsync(view);
+
+    private Task Follow(FractalView view) => Changed.InvokeAsync(view);
+
+    protected override void OnAfterRender(bool firstRender) => _view?.Paint(Colouring);
 
     protected override void OnParametersSet()
     {
         if (_view is { } view && view.Rule != Rule)
         {
             view.Show(Rule);
-        }
-    }
-
-    public void Dispose()
-    {
-        _stop.Cancel();
-        _view?.Dispose();
-    }
-
-    private void OnChanged()
-    {
-        if (_view is not null)
-        {
-            StateHasChanged();
-            _ = Changed.InvokeAsync(_view);
-        }
-    }
-
-    private async void OnNoted(FractalNote note)
-    {
-        int number = ++_notes;
-        _note = note is FractalNote.Restored ? null : note;
-        StateHasChanged();
-        try
-        {
-            if (note is FractalNote.Broken)
-            {
-                await Broken.InvokeAsync();
-                await _view!.ShowStillAsync(_stop.Token);
-            }
-            else if (note is FractalNote.Wheel or FractalNote.Finger or FractalNote.Deepest)
-            {
-                await Task.Delay(NoteTime, _stop.Token);
-                if (number == _notes)
-                {
-                    _note = null;
-                    StateHasChanged();
-                }
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // the visitor has left the page
         }
     }
 }

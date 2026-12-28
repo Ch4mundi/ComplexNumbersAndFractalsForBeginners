@@ -193,7 +193,7 @@ public class ChapterEightTests
     // The rings, the dots and the picture from the graphics card have to agree.
     [Test]
     public void EverySolutionHasTheSameColourEverywhere() =>
-        Assert.That(Palette.ForSolutions.Select(palette => palette.At(0.18)).Select(c => $"#{c.Red:x2}{c.Green:x2}{c.Blue:x2}"), Is.EqualTo(Search.Colours.Take(3)));
+        Assert.That(Search.Colouring.Palette.ForSolutions.Take(3).Select(palette => palette.At(0.18)).Select(c => $"#{c.Red:x2}{c.Green:x2}{c.Blue:x2}"), Is.EqualTo(Search.Colours.Take(3)));
 
     // ---------------------------------------------------------------- your own solutions
 

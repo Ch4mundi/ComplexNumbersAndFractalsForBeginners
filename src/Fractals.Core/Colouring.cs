@@ -21,9 +21,9 @@ public sealed record Colouring(Palette Palette, double Density = 0.12, double Sh
     public (byte Red, byte Green, byte Blue) At(int steps, double smooth) =>
         Palette.At(Place(steps, smooth));
 
-    /// <summary>The colour of a start that finds a solution. The palette is then that of the solution. All others are black.</summary>
+    /// <summary>The colour of a start that finds a solution: one of <see cref="Palette.ForSolutions"/>. All others are black.</summary>
     public (byte Red, byte Green, byte Blue) At(Found found) =>
-        Palette.ForSolutions[found.Solution].At(Math.Min(Place(found.Steps, found.Smooth), Palette.Darkest));
+        Palette.ForSolutions[found.Solution].At(Math.Clamp(Place(found.Steps, found.Smooth), Palette.BrightestOfSolution, Palette.Darkest));
 
     /// <summary>The colour of a place on a body in space. The brightness depends on its light.</summary>
     /// <param name="seen">What the camera sees there.</param>

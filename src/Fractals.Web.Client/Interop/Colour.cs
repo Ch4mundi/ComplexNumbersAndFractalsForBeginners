@@ -17,6 +17,13 @@ public enum Colour
 
     /// <summary>Grey, for helping lines and their names.</summary>
     ChalkSoft,
+
+    /// <summary>The first solution of a Newton picture in the generator, whose colours follow the palette. The others come after it.</summary>
+    Solution1,
+    Solution2,
+    Solution3,
+    Solution4,
+    Solution5,
 }
 
 internal static class ColourExtensions
@@ -29,6 +36,7 @@ internal static class ColourExtensions
         Colour.Arrow3 => "--arrow-3",
         Colour.Chalk => "--chalk",
         Colour.ChalkSoft => "--chalk-soft",
+        >= Colour.Solution1 and <= Colour.Solution5 => $"--solution-{colour - Colour.Solution1 + 1}", // set by Workbench.razor
         _ => throw new ArgumentOutOfRangeException(nameof(colour)),
     };
 }

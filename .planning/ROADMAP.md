@@ -81,7 +81,7 @@ Plans:
 
 Plans:
 - [x] 05-01: Recipe and link: one description for every picture of all six kinds (kind, numbers, view, colours), written into a link and read back; 30 ready-made pictures, undo, "surprise me". Only C#
-- [ ] 05-02: The workbench: page, layout on computer and phone, Mandelbrot family, Newton and 3D, the small picture with "Swap", colours, the address
+- [x] 05-02: The workbench: page, layout on computer and phone, Mandelbrot family, Newton and 3D, the small picture with "Swap", colours, the address
 - [ ] 05-03: Copies and clouds: both with zoom, own colours, full screen
 - [ ] 05-04: Own formulas: a parser in C# that gives clear messages and translates into the language of the graphics card. It passes on only what it knows, and limits length and depth, because links can bring formulas from strangers
 - [ ] 05-05: Save as PNG up to 4096 pixels, share, and chapter 11: the text around the workbench in both languages, three pictures to rebuild, published. Links from chapters 4 to 10 into the generator
@@ -92,7 +92,7 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 06-01: Phone layout, keyboard and screen reader, reduced motion, Firefox and Safari, a computer without a graphics card. On a real phone, drag the first ring of chapter 2 (open point in 02-02-SUMMARY.md)
+- [ ] 06-01: Phone layout, keyboard and screen reader, reduced motion, Firefox and Safari, a computer without a graphics card. On a real phone, drag the rings of chapters 2 and 4 (open points in 02-02-SUMMARY.md and 05-02-SUMMARY.md)
 - [ ] 06-02: Start page, glossary, preview of a shared link, all eleven chapters read in a row
 - [ ] 06-03: Release package, deployment by the owner, live check in both languages
 - [ ] 06-04: "Full Stack" menu entry and icon in the `ChamundisPage` repository. Pull first. Pushing and copying to the server are the owner's steps
@@ -117,5 +117,5 @@ Plans:
 | 2. Complex Numbers | 3/3 | Complete | 2026-12-26 |
 | 3. Repetition | 4/4 | Complete | 2026-12-27 |
 | 4. More Fractals | 3/3 | Complete | 2026-12-27 |
-| 5. Fractal Generator | 1/5 | In progress | - |
+| 5. Fractal Generator | 2/5 | In progress | - |
 | 6. Polish and Ship | 0/4 | Not started | - |

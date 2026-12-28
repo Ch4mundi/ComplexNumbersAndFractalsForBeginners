@@ -108,6 +108,16 @@ public sealed record View(TwoDoubles X, TwoDoubles Y, double Width)
             value.High > middle + far ? middle + far : value.High < middle - far ? middle - far : value;
     }
 
+    /// <summary>True if nobody could tell the pictures of the two views apart. Zooming in and out again leads back only up to the last digit.</summary>
+    /// <param name="other">The other view.</param>
+    /// <param name="size">The size of both pictures.</param>
+    public bool IsLike(View other, PictureSize size)
+    {
+        const double Unseen = 0.05; // of a pixel
+        (double factor, double right, double up) = Within(other, size);
+        return Math.Abs(right) < Unseen && Math.Abs(up) < Unseen && Math.Abs(factor - 1) * Math.Max(size.Width, size.Height) / 2 < Unseen;
+    }
+
     /// <summary>
     /// Where a picture of this view has to be drawn within another view until the new picture is ready: enlarged by a factor, and
     /// moved by so many pixels to the right and up.
