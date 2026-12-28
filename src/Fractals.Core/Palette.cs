@@ -7,8 +7,14 @@ namespace Fractals.Core;
 /// Between two colours, brightness changes evenly as the eye sees it, in the colour space OKLab by Björn Ottosson. In plain
 /// RGB, the middle between blue and yellow would be a dull grey. All palettes also work for people who confuse red and green.
 /// </remarks>
-public sealed class Palette
+public sealed class Palette : IEquatable<Palette>
 {
+    /// <summary>With fewer colours there would be nothing to repeat.</summary>
+    public const int FewestColours = 2;
+
+    /// <summary>With more colours nobody could tell any more where one ends.</summary>
+    public const int MostColours = 6;
+
     private readonly (double Position, Lab Colour)[] _stops;
 
     private Palette(string key, params (double Position, string Colour)[] stops)
@@ -62,8 +68,39 @@ public sealed class Palette
     /// <summary>The place of the darkest colour in the palettes for solutions. Beyond it, they would begin again with the brightest one.</summary>
     public const double Darkest = 0.95;
 
-    /// <summary>A short name for addresses.</summary>
+    /// <summary>A short name for addresses. For <see cref="Of"/> it consists of the colours: "0a1445-2b74cf-f1f6ee".</summary>
     public string Key { get; }
+
+    /// <summary>A palette of the visitor's own colours. They follow each other at equal distances.</summary>
+    /// <param name="colours">From <see cref="FewestColours"/> to <see cref="MostColours"/>.</param>
+    public static Palette Of(params IReadOnlyList<(byte Red, byte Green, byte Blue)> colours)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(colours.Count, FewestColours, nameof(colours));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(colours.Count, MostColours, nameof(colours));
+        string[] texts = [.. colours.Select(colour => $"{colour.Red:x2}{colour.Green:x2}{colour.Blue:x2}")];
+        return new Palette(string.Join('-', texts), [.. texts.Select((text, i) => ((double)i / texts.Length, $"#{text}"))]);
+    }
+
+    /// <summary>The palette with this <see cref="Key"/>, or null. The key may come from a link, and so from anyone.</summary>
+    public static Palette? Find(string key)
+    {
+        if (All.FirstOrDefault(palette => palette.Key == key) is { } known)
+        {
+            return known;
+        }
+
+        string[] texts = key.Split('-');
+        return texts.Length is >= FewestColours and <= MostColours && texts.All(text => text.Length == 6 && text.All(char.IsAsciiHexDigit))
+            ? Of([.. texts.Select(Convert.FromHexString).Select(rgb => (rgb[0], rgb[1], rgb[2]))])
+            : null;
+    }
+
+    /// <summary>True for two palettes with the same colours.</summary>
+    public bool Equals(Palette? other) => other is not null && other.Key == Key;
+
+    public override bool Equals(object? obj) => Equals(obj as Palette);
+
+    public override int GetHashCode() => Key.GetHashCode(StringComparison.Ordinal);
 
     /// <summary>Where on the circle the given colours lie, from 0 to 1.</summary>
     public IEnumerable<double> Positions => _stops.Select(stop => stop.Position);

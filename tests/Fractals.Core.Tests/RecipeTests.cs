@@ -1,0 +1,251 @@
+using System.Numerics;
+using Fractals.Core.Recipes;
+
+namespace Fractals.Core.Tests;
+
+public class RecipeTests
+{
+    private static readonly Recipe[] Known = [.. ReadyMade.All.Select(picture => picture.Recipe)];
+
+    [Test]
+    public void There_are_five_ready_made_pictures_of_every_kind()
+    {
+        Assert.That(ReadyMade.All.Select(picture => picture.Key), Is.Unique);
+        Assert.That(Known, Is.Unique);
+        foreach (Kind kind in Enum.GetValues<Kind>())
+        {
+            Assert.That(ReadyMade.Of(kind).Count(), Is.EqualTo(5), $"{kind}");
+        }
+    }
+
+    [Test]
+    public void Every_ready_made_picture_is_possible()
+    {
+        foreach (ReadyMade picture in ReadyMade.All)
+        {
+            Assert.That(picture.Recipe.Motif.IsPossible, picture.Key);
+            Assert.That(picture.Recipe.Motif.Allows(picture.Recipe.Seen, picture.Recipe.Home), picture.Key);
+        }
+    }
+
+    // "Is this one chosen?" and undo ask whether two recipes make the same picture. Lists and palettes are compared by what is in them.
+    [Test]
+    public void Recipes_with_the_same_content_are_equal()
+    {
+        Assert.That(new NewtonMotif([1, -1], 1.5), Is.EqualTo(new NewtonMotif(new List<Complex> { 1, -1 }, 1.5)));
+        Assert.That(new NewtonMotif([1, -1], 1.5), Is.Not.EqualTo(new NewtonMotif([1, -1], 1.4)));
+        Assert.That(new NewtonMotif([1, -1]), Is.Not.EqualTo(new NewtonMotif([-1, 1])), "the colours would be different");
+        Assert.That(new NewtonMotif([1, -1]).GetHashCode(), Is.EqualTo(new NewtonMotif(new List<Complex> { 1, -1 }).GetHashCode()));
+
+        CopiesMotif fern = new(Pattern.Fern);
+        Assert.That(fern, Is.EqualTo(new CopiesMotif(Pattern.Fern, new List<Complex> { new(0.85, -0.04) })));
+        Assert.That(fern.GetHashCode(), Is.EqualTo(new CopiesMotif(Pattern.Fern, new List<Complex> { new(0.85, -0.04) }).GetHashCode()));
+        Assert.That(fern, Is.Not.EqualTo(fern with { Steps = 3 }));
+        Assert.That(fern, Is.Not.EqualTo(fern with { Numbers = [new(0.85, 0.04)] }));
+        Assert.That(new CopiesMotif(Pattern.Dragon, [0.5]), Is.Not.EqualTo(new CopiesMotif(Pattern.Snowflake, [0.5])));
+
+        Recipe own = Known[0] with { Colours = new(Palette.Of([(1, 2, 3), (4, 5, 6)])) };
+        Assert.That(own, Is.EqualTo(Known[0] with { Colours = new(Palette.Of([(1, 2, 3), (4, 5, 6)])) }));
+        Assert.That(own, Is.Not.EqualTo(Known[0] with { Colours = new(Palette.Of([(1, 2, 3), (4, 5, 7)])) }));
+    }
+
+    private static IEnumerable<PictureSize> Sizes => [new(1000, 600), new(343, 206), new(390, 700), new(1920, 1080), new(500, 500)];
+
+    // Whoever opens a link on another screen sees at least everything that the sender has seen.
+    [Test]
+    public void Another_window_shows_the_whole_picture()
+    {
+        foreach (Recipe known in Known)
+        {
+            foreach (Shape shape in Shape.All)
+            {
+                Recipe recipe = known with { Shape = shape };
+                (double width, double height) = (recipe.Seen.Width, recipe.Seen.Width / shape.Ratio);
+                foreach (PictureSize size in Sizes)
+                {
+                    View view = recipe.SeenIn(size);
+                    double seenHeight = view.Width * size.Height / size.Width;
+
+                    Assert.That((view.X, view.Y), Is.EqualTo((recipe.Seen.X, recipe.Seen.Y)));
+                    Assert.That(view.Width, Is.GreaterThanOrEqualTo(width * (1 - 1e-12)));
+                    Assert.That(seenHeight, Is.GreaterThanOrEqualTo(height * (1 - 1e-12)));
+                    Assert.That(Math.Min(view.Width / width, seenHeight / height), Is.EqualTo(1).Within(1e-12), "and not more than necessary");
+                }
+            }
+        }
+    }
+
+    // Otherwise the picture would creep away with every small movement in a window whose shape is a pixel off.
+    [Test]
+    public void Moving_nothing_changes_nothing()
+    {
+        foreach (PictureSize size in Sizes)
+        {
+            Recipe recipe = Known[0], again = recipe;
+            for (int i = 0; i < 1000; i++)
+            {
+                again = again.MovedTo(again.SeenIn(size), size);
+            }
+
+            Assert.That(again.Seen.Width, Is.EqualTo(recipe.Seen.Width).Within(1e-12));
+            Assert.That((again.Seen.X, again.Seen.Y), Is.EqualTo((recipe.Seen.X, recipe.Seen.Y)));
+        }
+    }
+
+    [Test]
+    public void The_beginning_shows_the_whole_motif_in_every_shape()
+    {
+        foreach (Recipe known in Known)
+        {
+            Area area = known.Motif.Home;
+            foreach (Shape shape in Shape.All)
+            {
+                View home = (known with { Shape = shape, View = null }).Seen;
+                (double halfWidth, double halfHeight) = (home.Width / 2 * (1 + 1e-12), home.Width / shape.Ratio / 2 * (1 + 1e-12));
+                Assert.That(home.X.High - halfWidth <= area.XMin && home.X.High + halfWidth >= area.XMax);
+                Assert.That(home.Y.High - halfHeight <= area.YMin && home.Y.High + halfHeight >= area.YMax);
+            }
+        }
+    }
+
+    [Test]
+    public void The_long_side_has_as_many_pixels_as_wanted()
+    {
+        Assert.That(Shape.All.Select(shape => shape.WithLongSide(3840)), Is.EqualTo(new PictureSize[] { new(3840, 2304), new(3840, 2160), new(3840, 3840), new(2160, 3840) }));
+        Assert.That(Shape.All.Select(shape => shape.Key), Is.EqualTo(new[] { "5:3", "16:9", "1:1", "9:16" }));
+    }
+
+    // Everything that the picture of copies shows at the beginning: with too small a frame, something would be cut off.
+    [Test]
+    public void Copies_fit_into_the_first_view()
+    {
+        foreach (Pattern pattern in Enum.GetValues<Pattern>())
+        {
+            CopiesMotif motif = new(pattern);
+            var places = new Complex[20_000];
+            new Jumps(places.Length, [.. motif.Copies().Select(_ => 1.0)], new Random(1)).Follow(motif.Copies(), motif.Copies()[0].Shift, places);
+            Complex[] all = [.. motif.Beginning().SelectMany(copy => places.Skip(20).Append(0).Select(copy.Of))];
+
+            Area home = motif.Home;
+            Assert.That(all.Min(place => place.Real), Is.GreaterThan(home.XMin), $"{pattern}");
+            Assert.That(all.Max(place => place.Real), Is.LessThan(home.XMax), $"{pattern}");
+            Assert.That(all.Min(place => place.Imaginary), Is.GreaterThan(home.YMin), $"{pattern}");
+            Assert.That(all.Max(place => place.Imaginary), Is.LessThan(home.YMax), $"{pattern}");
+            Assert.That(all.Max(place => place.Imaginary) - all.Min(place => place.Imaginary), Is.GreaterThan(0.6 * (home.YMax - home.YMin)), $"{pattern}: not tiny either");
+        }
+    }
+
+    // Copies are thin lines and small dots. 3 is what the guidelines for accessible pages ask for.
+    [Test]
+    public void Ready_made_copies_are_visible_on_the_dark_board()
+    {
+        double board = Light((0x25, 0x28, 0x2d));
+        foreach (ReadyMade picture in ReadyMade.Of(Kind.Copies))
+        {
+            Colouring colours = picture.Recipe.Colours;
+            for (double way = 0; way <= 1; way += 0.01)
+            {
+                double contrast = (Light(colours.Palette.At(colours.Shift + colours.Density * way)) + 0.05) / (board + 0.05);
+                Assert.That(contrast, Is.GreaterThan(3), $"{picture.Key} at {way:0.00}");
+            }
+        }
+
+        static double Light((byte R, byte G, byte B) colour) => 0.2126 * Part(colour.R) + 0.7152 * Part(colour.G) + 0.0722 * Part(colour.B);
+
+        static double Part(byte value) => value <= 10 ? value / 255.0 / 12.92 : Math.Pow((value / 255.0 + 0.055) / 1.055, 2.4);
+    }
+
+    // The teeth of all three sides point away from 0, and the sides meet.
+    [Test]
+    public void Snowflake_is_closed_and_its_teeth_point_outwards()
+    {
+        IReadOnlyList<Copy> sides = LineRule.SidesOfTheSnowflake;
+        for (int side = 0; side < 3; side++)
+        {
+            Assert.That((sides[side].Of(1) - sides[(side + 1) % 3].Of(0)).Magnitude, Is.LessThan(1e-12));
+            Assert.That(sides[side].Turn.Magnitude, Is.EqualTo(1).Within(1e-12));
+            Assert.That(sides[side].Of(LineRule.SnowflakeTip).Magnitude, Is.GreaterThan(sides[side].Of(0.5).Magnitude));
+        }
+
+        Assert.That(sides[0].Of(0).Phase, Is.EqualTo(Math.PI / 2).Within(1e-12), "one corner at the top");
+    }
+
+    private static readonly Motif[] Impossible =
+    [
+        new FamilyMotif(Family.Mandelbrot, Steps: 9),
+        new FamilyMotif(Family.Mandelbrot, Steps: 20_001),
+        new FamilyMotif(Family.Mandelbrot, C: new Complex(0, 4.1)),
+        new NewtonMotif([1]),
+        new NewtonMotif([]),
+        new NewtonMotif([1, 2, 3, -1, -2, -3]),
+        new NewtonMotif([1, new Complex(-4.1, 0)]),
+        new NewtonMotif([1, -1], 0.49),
+        new NewtonMotif([1, -1], 2),
+        new CopiesMotif(Pattern.Dragon, []),
+        new CopiesMotif(Pattern.Triangle, [1, 2]),
+        new CopiesMotif(Pattern.Dragon, steps: 21),
+        new CopiesMotif(Pattern.Dragon, steps: -1),
+        new CopiesMotif(Pattern.Dragon, [new(0.5, 0.51)]),
+        new CopiesMotif(Pattern.Dragon, [new(0.01, 0.01)]),
+        new CopiesMotif(Pattern.Snowflake, [new(0.5, 0.9)]),
+        new CopiesMotif(Pattern.Fern, [new(0.9, 0.1)]),
+        new CopiesMotif(Pattern.Tree, [0.8, 0.8]),
+        new CloudMotif(new(AttractorRule.Clifford, 1, 1, 1, 3.1)),
+        new CloudMotif(new(AttractorRule.Clifford, 1, 1, 1, 1), Tone.HitOrNot),
+        new BodyMotif(new Mandelbulb(1)),
+        new BodyMotif(new Mandelbulb(11)),
+        new BodyMotif(new Mandelbulb(8), Steps: 21),
+        new BodyMotif(new Mandelbulb(8), Steps: 1),
+        new BodyMotif(new JuliaBody(0), Steps: 101),
+        new BodyMotif(new JuliaBody(new(5, 0))),
+        new BodyMotif(new Mandelbulb(8), knife: 1.31),
+        new OwnMotif(""),
+        new OwnMotif(new string('z', 101)),
+        new OwnMotif("z<script>"),
+        new OwnMotif("z;c"),
+        new OwnMotif("z", A: new Complex(13, 0)),
+    ];
+
+    [TestCaseSource(nameof(Impossible))]
+    public void Numbers_beyond_the_limits_are_impossible(Motif motif) => Assert.That(motif.IsPossible, Is.False);
+
+    [Test]
+    public void The_limits_themselves_are_possible()
+    {
+        Motif[] motifs =
+        [
+            new FamilyMotif(Family.Mandelbrot, Steps: 10), new FamilyMotif(Family.Mandelbrot, Steps: 20_000), new FamilyMotif(Family.Tricorn, C: new Complex(4, -4)),
+            new NewtonMotif([1, -1], 0.5), new NewtonMotif([1, 2, 3, -1, -2], 1.9),
+            new CopiesMotif(Pattern.Dragon, [0.5 + Polar.At(70, 0.5)]), new CopiesMotif(Pattern.Dragon, steps: 0), new CopiesMotif(Pattern.Dragon, steps: 20),
+            new CopiesMotif(Pattern.Snowflake, [new(0.5, -0.5)]), new CopiesMotif(Pattern.Fern, [0.9]), new CopiesMotif(Pattern.Tree, [Math.Sqrt(0.5), Math.Sqrt(0.5)]),
+            new CloudMotif(new(AttractorRule.DeJong, 3, -3, 3, -3)), new CloudMotif(null, Tone.Veils),
+            new BodyMotif(new Mandelbulb(2), 2, -1.3), new BodyMotif(new Mandelbulb(10), 20, 1.3), new BodyMotif(new JuliaBody(new(4, 4)), 100),
+            new OwnMotif(new string('z', 100)),
+        ];
+        foreach (Motif motif in motifs)
+        {
+            Assert.That(motif.IsPossible, $"{motif}");
+        }
+    }
+
+    // As many copies as fit into an area, and not more: this is what keeps a drawing from never ending.
+    [Test]
+    public void Drawings_with_possible_copies_come_to_an_end()
+    {
+        SomeRecipes some = new(new Random(4));
+        int count = 0;
+        while (count < 300)
+        {
+            if (some.Next().Motif is not CopiesMotif { Pattern: not Pattern.Fern } motif)
+            {
+                continue;
+            }
+
+            // A picture of a thousand pixels needs at most about a million pieces, whatever the numbers are.
+            count++;
+            double[] sizes = [.. motif.Copies().Select(copy => copy.Turn.Magnitude)];
+            Assert.That(sizes.Sum(size => size * size), Is.LessThanOrEqualTo(1 + 1e-8), $"{motif.Pattern} {motif.Numbers[0]}");
+            Assert.That(sizes.Max(), Is.LessThanOrEqualTo(0.95));
+        }
+    }
+}

@@ -1,5 +1,4 @@
 @* "With a knife": c on the map, beside it the Julia body with numbers of four parts, and a knife that finds the flat Julia set in it. *@
-@using Fractals.Core
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -105,7 +104,7 @@
             return;
         }
 
-        Flight flight = new(start, BodyRule.From(start with { Width = _view.Home.Width }, BodyRule.Top));
+        Flight flight = new(start, BodyRule.From(start with { Width = _view.Home.Width }, Photo.Top));
         _motion.Run(SecondsUp, share =>
         {
             _isOurMove = true;

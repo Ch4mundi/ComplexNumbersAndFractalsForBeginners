@@ -1,5 +1,4 @@
 @* "The Mandelbulb": turn it, zoom, fly around it, change the power and the number of steps, and cut it open. *@
-@using Fractals.Core
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -85,7 +84,7 @@
 
         // Wide enough for the needle of the Mandelbrot set, which ends at −2.
         double width = Math.Max(_view.Home.Width, 4.2);
-        Flight flight = new(start, BodyRule.From(start with { Width = width }, BodyRule.Top));
+        Flight flight = new(start, BodyRule.From(start with { Width = width }, Photo.Top));
         _motion.Run(SecondsUp, share => Look(flight.On(share)));
     }
 

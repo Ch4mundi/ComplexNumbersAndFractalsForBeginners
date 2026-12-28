@@ -51,7 +51,7 @@ Shared by all plans of this phase. A plan may correct it, and then says so here.
 
 **For all kinds:** "Surprise me", undo and redo (50 changes; a movement counts once), zoom, back to the start, full screen.
 
-**"Surprise me"** draws the numbers by lot within the chosen kind. Before it shows a picture, C# looks at 30 × 18 points of it: at most 60 % black, at least 12 different numbers of steps, no cloud that ends in a loop. Otherwise it draws again.
+**"Surprise me"** draws the numbers by lot within the chosen kind. Before it shows a picture, C# looks at 30 × 18 points of it: at most 60 % black, at least 12 different numbers of steps, no sand and no stripes, no Newton picture with nearly one colour only, no cloud that ends in a loop, no body that is dark or tiny. Otherwise it draws again. For own formulas it comes with 05-04, because only the formula reader can look at such a picture.
 
 ## Ready-made pictures
 
@@ -77,7 +77,7 @@ Five for each kind, below the picture. All 30 have been calculated with our own 
 ## Links
 
 ```
-/Fractals/en/generator#1&kind=mandelbrot&x=-0.743643887&y=0.131825904&w=0.0053&shape=5:3&col=classic,0.24,0.35
+/Fractals/en/generator#1&kind=mandelbrot&x=-0.743643887&y=0.131825904&w=0.0053&colours=classic,0.24,0.35
 ```
 
 - **Behind the #**, which browsers never send to a server. So nobody but the receiver sees the recipe, and there is nothing to store. The price: a messenger can only show a general preview, not this picture

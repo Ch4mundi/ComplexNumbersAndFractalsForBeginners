@@ -1,5 +1,4 @@
 @* The fern: four copies of itself. The ring changes the number w that makes the largest one, and the whole fern bends. *@
-@using Fractals.Core
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -64,7 +63,7 @@
     private void Take(Complex w)
     {
         _w = w;
-        _jumps.Follow(Fern.Copies(w), 0, _places);
+        _jumps.Follow(Patterns.Fern(w), 0, _places);
         Draw(Fern.Most);
     }
 
@@ -79,7 +78,7 @@
     {
         _motion?.Stop();
         _jumps = Fern.DrawLots();
-        _jumps.Follow(Fern.Copies(_w), 0, _places);
+        _jumps.Follow(Patterns.Fern(_w), 0, _places);
         // The first dots one by one, and then more and more at once.
         _motion?.Run(9, share =>
         {

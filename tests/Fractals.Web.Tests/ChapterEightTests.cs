@@ -343,7 +343,7 @@ public class ChapterEightTests
             }
         }
 
-        View Around(Area area) => View.Around(area.XMin, area.YMin, area.XMax, area.YMax, size);
+        View Around(Area area) => View.Around(area, size);
     }
 
     private static Rectangle Improved(decimal guess)

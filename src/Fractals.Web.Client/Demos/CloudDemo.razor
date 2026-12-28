@@ -1,5 +1,4 @@
 @* "One point, a whole picture": the hits of a single point that jumps a hundred million times, with four settings to change. *@
-@using Fractals.Core
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -99,7 +98,7 @@
         }
 
         Area frame = Clouds.Frame(_attractor);
-        View view = Clouds.ViewOf(frame, _view.Size);
+        View view = View.Around(frame, _view.Size);
         if (_map?.View == view && _map.Size == _view.Size)
         {
             _map.Clear();
@@ -109,8 +108,8 @@
             _map = new HitMap(view, _view.Size);
         }
 
-        (_place, _jumps) = (_attractor.Arrive(Clouds.Start), 0);
-        _loop = _attractor.Loop(Clouds.Start);
+        (_place, _jumps) = (_attractor.Arrive(Attractor.Start), 0);
+        _loop = _attractor.Loop(Attractor.Start);
         _plane.Show(frame);
         _plane.DrawPath("loop", _loop ?? [], Colour.Chalk, PathStyle.Dots, thickness: 1.5);
         _view.Grow(JumpOn, Develop);

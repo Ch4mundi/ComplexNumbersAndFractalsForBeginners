@@ -49,26 +49,7 @@ public abstract record FlatRule : PictureRule
 /// </param>
 public sealed record FractalRule(Family Family, Complex? JuliaC = null) : FlatRule
 {
-    public override Area Home
-    {
-        get
-        {
-            if (JuliaC is not null)
-            {
-                // The same for every c: while the visitor changes c, the picture must not grow and shrink.
-                return new Area(-1.75, -1.25, 1.75, 1.25);
-            }
-
-            return (Family.Fold, Family.Power) switch
-            {
-                (Fold.None, 2) => new Area(-2.1, -1.2, 0.7, 1.2),
-                (Fold.MakePositive, _) => new Area(-2.3, -2, 1.5, 1.1),
-                (Fold.Mirror, _) => new Area(-2.1, -1.85, 1.15, 1.85),
-                (_, 3) => new Area(-0.9, -1.4, 0.9, 1.4),
-                _ => new Area(-1.3, -1.2, 1.3, 1.2),
-            };
-        }
-    }
+    public override Area Home => JuliaC is null ? Family.MapArea : Family.JuliaArea;
 
     /// <summary>True for a Julia picture that is dust. Following the path from 0 takes a moment.</summary>
     public override bool IsDust => JuliaC is { } c && JuliaSet.IsDust(Family, c);
@@ -225,7 +206,7 @@ public sealed partial class FractalView : IDisposable
     public string CardName => IsSupported ? GetCardName(_id) : "";
 
     /// <summary>What can be seen at the beginning.</summary>
-    public View Home => View.Around(_rule.Home.XMin, _rule.Home.YMin, _rule.Home.XMax, _rule.Home.YMax, _size);
+    public View Home => View.Around(_rule.Home, _size);
 
     // The smallest width. The start is wider in a wide window, and the zoom that the visitor reads must end at the same number everywhere.
     private double Deepest => _rule.CanGoDeep ? Home.Width / View.DeepestZoom : _rule.Deepest(_size);
@@ -327,7 +308,7 @@ public sealed partial class FractalView : IDisposable
     public async Task ShowStillAsync(CancellationToken stop)
     {
         PictureSize size = _rule is BodyRule ? new(240, 144) : new(400, 240); // a ray takes many more steps than a point
-        View view = View.Around(_rule.Home.XMin, _rule.Home.YMin, _rule.Home.XMax, _rule.Home.YMax, size);
+        View view = View.Around(_rule.Home, size);
         Colouring colouring = _colouring ?? new Colouring(Palette.Classic);
         var pixels = new byte[4 * size.Width * size.Height];
         await Portions.CalculateAsync(0, size.Height, row => StillPicture.DrawRow(pixels, row, _rule, view, size, colouring, _allFlee), (_, _) => { }, stop);

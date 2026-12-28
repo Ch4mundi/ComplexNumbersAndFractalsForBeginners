@@ -15,7 +15,7 @@ public static class Corners
     public static IReadOnlyList<Complex> All { get; } = [-1, new(0, Math.Sqrt(3)), 1];
 
     /// <summary>Halfway to each corner: the whole triangle, half as large, in that corner.</summary>
-    public static IReadOnlyList<Copy> Copies { get; } = [.. All.Select(corner => new Copy(0.5, corner / 2))];
+    public static IReadOnlyList<Copy> Copies { get; } = Patterns.Triangle(All);
 
     /// <summary>Inside the triangle, but not in its middle.</summary>
     public static Complex Start { get; } = new(0.35, 0.6);

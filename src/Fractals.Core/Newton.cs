@@ -48,7 +48,15 @@ public static class Newton
     /// <summary>The next, usually better guess, or null if the rule would have to divide by 0.</summary>
     /// <param name="z">The guess.</param>
     /// <param name="solutions">The solutions of the equation.</param>
-    public static Complex? Next(Complex z, params ReadOnlySpan<Complex> solutions)
+    public static Complex? Next(Complex z, params ReadOnlySpan<Complex> solutions) => NextWith(1, z, solutions);
+
+    /// <summary>The next guess with steps of another length.</summary>
+    /// <param name="stepLength">
+    /// 1 is Newton's rule. Between 0 and 1 the steps are shorter, and between 1 and 2 they go too far. From 2 on, no path comes to rest.
+    /// </param>
+    /// <param name="z">The guess.</param>
+    /// <param name="solutions">The solutions of the equation.</param>
+    public static Complex? NextWith(double stepLength, Complex z, params ReadOnlySpan<Complex> solutions)
     {
         (double x, double y) = (0, 0);
         foreach (Complex solution in solutions)
@@ -64,14 +72,21 @@ public static class Newton
         }
 
         double size = x * x + y * y;
-        return size < SmallestSum * SmallestSum ? null : new Complex(z.Real - x / size, z.Imaginary + y / size);
+        return size < SmallestSum * SmallestSum ? null : new Complex(z.Real - stepLength * x / size, z.Imaginary + stepLength * y / size);
     }
 
     /// <summary>Which solution the path finds, or null if it finds none within the limit.</summary>
     /// <param name="start">The first guess.</param>
     /// <param name="limit">After so many steps the search ends.</param>
     /// <param name="solutions">The solutions of the equation.</param>
-    public static Found? Find(Complex start, int limit, params ReadOnlySpan<Complex> solutions)
+    public static Found? Find(Complex start, int limit, params ReadOnlySpan<Complex> solutions) => FindWith(1, start, limit, solutions);
+
+    /// <summary>Like <see cref="Find"/>, with steps of another length.</summary>
+    /// <param name="stepLength">See <see cref="NextWith"/>.</param>
+    /// <param name="start">The first guess.</param>
+    /// <param name="limit">After so many steps the search ends.</param>
+    /// <param name="solutions">The solutions of the equation.</param>
+    public static Found? FindWith(double stepLength, Complex start, int limit, params ReadOnlySpan<Complex> solutions)
     {
         (Complex z, Complex before) = (start, start);
         for (int steps = 0; steps < limit; steps++)
@@ -85,7 +100,7 @@ public static class Newton
                 }
             }
 
-            if (Next(z, solutions) is not { } next)
+            if (NextWith(stepLength, z, solutions) is not { } next)
             {
                 return null;
             }

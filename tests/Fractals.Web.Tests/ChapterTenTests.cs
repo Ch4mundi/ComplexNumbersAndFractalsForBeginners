@@ -183,7 +183,7 @@ public class ChapterTenTests
 
         Assert.That((Bodies.Height(Lang.En, 0), Bodies.Height(Lang.De, 0)), Is.EqualTo(("height 0.00", "Höhe 0,00")));
         Assert.That((Bodies.Height(Lang.En, 1.3), Bodies.Height(Lang.De, 1.3)), Is.EqualTo(("cuts nothing", "schneidet nichts ab")));
-        Assert.That((Bodies.Cut(1.3), Bodies.Cut(1.25)), Is.EqualTo((BodyRule.NoKnife, 1.25)));
+        Assert.That((Bodies.Cut(1.3), Bodies.Cut(1.25)), Is.EqualTo((Photo.NoKnife, 1.25)));
     }
 
     // "Cuts nothing" has to be true for every position of the sliders, also for the ball of two steps.
@@ -191,7 +191,7 @@ public class ChapterTenTests
     public void NoBodyReachesTheKnifeAtItsHighestPlace([Range(2, 10)] int power, [Values(2, 3, 8)] int steps)
     {
         View view = View.Around(-1.5, -1.5, 1.5, 1.5, Desktop);
-        BodyRule whole = new(new Mandelbulb(power), steps), cut = whole with { Knife = BodyRule.NoKnife + 5 };
+        BodyRule whole = new(new Mandelbulb(power), steps), cut = whole with { Knife = Photo.NoKnife + 5 };
         foreach ((int x, int y) in (IEnumerable<(int, int)>)[(500, 300), (500, 60), (350, 200), (700, 500)])
         {
             Assert.That(whole.PhotoOf(view, Desktop).At(x, y), Is.EqualTo(cut.PhotoOf(view, Desktop).At(x, y)));
@@ -204,8 +204,8 @@ public class ChapterTenTests
     public void TheCameraStopsAboveAndBelowButNotAround()
     {
         BodyRule rule = new(new Mandelbulb(8), 8);
-        View home = View.Around(rule.Home.XMin, rule.Home.YMin, rule.Home.XMax, rule.Home.YMax, Desktop);
-        Assert.That((home.X.High, home.Y.High), Is.EqualTo(BodyRule.Beginning).Using<(double X, double Y)>((a, b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) < 1e-12));
+        View home = View.Around(rule.Home, Desktop);
+        Assert.That((home.X.High, home.Y.High), Is.EqualTo((-1.1, 0.45)).Using<(double X, double Y)>((a, b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) < 1e-12));
 
         Assert.That(rule.Hold(home with { Y = 9 }, home).Y.High, Is.EqualTo(Math.PI / 2));
         Assert.That(rule.Hold(home with { Y = -9 }, home).Y.High, Is.EqualTo(-Math.PI / 2));
@@ -218,9 +218,9 @@ public class ChapterTenTests
     [Test]
     public void TheWayToAnotherSideIsTheShorterOne([Values(-20.0, -4.7, -1.1, 0.0, 1.5, 13.0)] double direction)
     {
-        View above = BodyRule.From(new View(direction, 0.45, 5), BodyRule.Top);
+        View above = BodyRule.From(new View(direction, 0.45, 5), Photo.Top);
         Assert.That(Math.Abs(above.X.High - direction), Is.LessThanOrEqualTo(Math.PI + 1e-9));
-        Assert.That(Math.Cos(above.X.High - BodyRule.Top.Direction), Is.EqualTo(1).Within(1e-9), "the same side");
+        Assert.That(Math.Cos(above.X.High - Photo.Top.Direction), Is.EqualTo(1).Within(1e-9), "the same side");
         Assert.That((above.Y.High, above.Width), Is.EqualTo((Math.PI / 2, 5.0)));
     }
 
@@ -242,7 +242,7 @@ public class ChapterTenTests
     {
         PictureSize size = new(60, 36);
         BodyRule rule = new(new Mandelbulb(8), 8);
-        View view = View.Around(rule.Home.XMin, rule.Home.YMin, rule.Home.XMax, rule.Home.YMax, size);
+        View view = View.Around(rule.Home, size);
         byte[] pixels = new byte[4 * size.Width * size.Height];
         for (int row = 0; row < size.Height; row++)
         {
@@ -265,7 +265,7 @@ public class ChapterTenTests
     [Test]
     public void TheCutSeenFromAboveIsTheMandelbrotSet()
     {
-        View view = View.Around(BodyRule.Top.Direction - 1.5, BodyRule.Top.Height - 1.5, BodyRule.Top.Direction + 1.5, BodyRule.Top.Height + 1.5, Desktop);
+        View view = View.Around(Photo.Top.Direction - 1.5, Photo.Top.Height - 1.5, Photo.Top.Direction + 1.5, Photo.Top.Height + 1.5, Desktop);
         Photo photo = new BodyRule(new Mandelbulb(2), 20, 0).PhotoOf(view, Desktop);
         double pixel = view.PixelStep(Desktop);
         (int inside, int beside) = (0, 0);

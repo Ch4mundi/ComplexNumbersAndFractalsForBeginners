@@ -9,29 +9,16 @@ namespace Fractals.Web.Client.Interop;
 /// <param name="Body">The body.</param>
 /// <param name="Steps">After so many steps, a path that is still there counts as staying.</param>
 /// <param name="Knife">Everything above this height has been cut away.</param>
-public sealed record BodyRule(Body Body, int Steps, double Knife = BodyRule.NoKnife) : PictureRule
+public sealed record BodyRule(Body Body, int Steps, double Knife = Photo.NoKnife) : PictureRule
 {
-    /// <summary>A height above everything that fits into a ball with the radius 2.</summary>
-    public const double NoKnife = 3;
-
     /// <summary>Enlarged so much, two neighbouring pixels are still different numbers for the graphics card.</summary>
     public const double DeepestZoom = 200;
 
-    // So much can be seen in both directions at least. A bulb is about 2.3 wide.
-    private const double Size = 3;
-
-    /// <summary>In front, a little to the right, and from above.</summary>
-    public static readonly (double Direction, double Height) Beginning = (-1.1, 0.45);
-
-    /// <summary>From above, where all numbers lie as in the other chapters.</summary>
-    public static readonly (double Direction, double Height) Top = (-Math.PI / 2, Math.PI / 2);
-
-    public override Area Home =>
-        new(Beginning.Direction - Size / 2, Beginning.Height - Size / 2, Beginning.Direction + Size / 2, Beginning.Height + Size / 2);
+    public override Area Home => Photo.Front;
 
     public override int StepLimit(View view) => Steps;
 
-    public override double Deepest(PictureSize size) => View.Around(0, 0, Size, Size, size).Width / DeepestZoom;
+    public override double Deepest(PictureSize size) => View.Around(Photo.Front, size).Width / DeepestZoom;
 
     public override bool IsLike(PictureRule other) => other is BodyRule rule && rule.Body.GetType() == Body.GetType();
 

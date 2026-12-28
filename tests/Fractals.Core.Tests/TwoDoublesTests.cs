@@ -58,32 +58,42 @@ public class TwoDoublesTests
     }
 
     [Test]
-    public void Text_and_back_gives_exactly_the_same_number()
+    public void Text_and_back_is_right_to_the_last_decimal()
     {
         Random random = new(3);
         for (int i = 0; i < 20_000; i++)
         {
             TwoDoubles value = Any(random);
-            string text = value.ToString();
+            int decimals = random.Next(0, 30);
+            string text = value.ToText(decimals);
 
             Assert.That(TwoDoubles.TryParse(text, out TwoDoubles again), text);
-            Assert.That(again, Is.EqualTo(value), text);
+            Assert.That(BigInteger.Abs(Truth.Of(again) - Truth.Of(value)) * 2 * BigInteger.Pow(10, decimals), Is.LessThanOrEqualTo((BigInteger.One << 400) + (BigInteger.One << 330)), text);
+            Assert.That(again.ToText(decimals), Is.EqualTo(text), "written again");
         }
     }
 
-    // Links are made on computers in many languages, and a plus in an address means a space.
-    [Test]
-    public void Text_is_the_same_in_every_language_and_may_stand_in_an_address()
+    // Links are made on computers in many languages.
+    [TestCase("")]
+    [TestCase("de-DE")]
+    [TestCase("ar-SA")]
+    public void Text_is_the_same_in_every_language(string culture)
     {
         CultureInfo before = CultureInfo.CurrentCulture;
         try
         {
-            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
 
-            Assert.That(new TwoDoubles(-0.75).ToString(), Is.EqualTo("-0.75"));
-            Assert.That(new TwoDoubles(0.1, 3e-18).ToString(), Is.EqualTo("0.1~3E-18"));
-            Assert.That(new TwoDoubles(1.5e300).ToString(), Is.EqualTo("1.5E300"));
-            Assert.That(TwoDoubles.TryParse("0.1~3E-18", out TwoDoubles value) && value == new TwoDoubles(0.1, 3e-18));
+            Assert.That(new TwoDoubles(-0.75).ToText(5), Is.EqualTo("-0.75"));
+            Assert.That(new TwoDoubles(12).ToText(3), Is.EqualTo("12"));
+            Assert.That(new TwoDoubles(1200).ToText(0), Is.EqualTo("1200"));
+            Assert.That(new TwoDoubles(0).ToText(3), Is.EqualTo("0"));
+            Assert.That(new TwoDoubles(-0.0004).ToText(3), Is.EqualTo("0"), "no minus before a 0");
+            Assert.That(new TwoDoubles(0.9996).ToText(3), Is.EqualTo("1"));
+            Assert.That(new TwoDoubles(0.05).ToText(3), Is.EqualTo("0.05"));
+            Assert.That(new TwoDoubles(1.5e20).ToText(3), Is.EqualTo("150000000000000000000"));
+            Assert.That(((TwoDoubles)0.1 + 3e-18).ToText(20), Is.EqualTo("0.10000000000000000855"), "0.1 is not exactly 0.1 for a computer");
+            Assert.That(TwoDoubles.TryParse("-1234.5", out TwoDoubles value) && value == -1234.5);
             Assert.That(TwoDoubles.TryParse("1.5E300", out value) && value == 1.5e300);
         }
         finally
@@ -92,20 +102,39 @@ public class TwoDoublesTests
         }
     }
 
+    // As if the number had been written down with a pencil: all of its digits are there, not only the first 16.
+    [TestCase("-0.7436438870371587047891234567")]
+    [TestCase("0.1318259042053119754321")]
+    [TestCase("123456789.123456789123456789")]
+    [TestCase("0.1")]
+    [TestCase("5.")]
+    [TestCase(".5")]
+    [TestCase("-0.000000000000000000012345678901234567")]
+    public void All_digits_are_read(string text)
+    {
+        Assert.That(TwoDoubles.TryParse(text, out TwoDoubles value), text);
+        string plain = text.TrimStart('-');
+        string[] parts = plain.Split('.');
+        BigInteger digits = BigInteger.Parse($"0{parts[0]}{parts[1]}", CultureInfo.InvariantCulture) * (text[0] == '-' ? -1 : 1);
+        AssertClose(value, (digits << 400) / BigInteger.Pow(10, parts[1].Length), Truth.Of(value));
+    }
+
     [TestCase(null)]
     [TestCase("")]
-    [TestCase("~")]
-    [TestCase("1~")]
-    [TestCase("~1")]
-    [TestCase("1~2~3")]
+    [TestCase("-")]
+    [TestCase(".")]
+    [TestCase("1.2.3")]
+    [TestCase("1-2")]
+    [TestCase("--1")]
     [TestCase("1,5")]
     [TestCase("1 5")]
+    [TestCase(" 1")]
     [TestCase("abc")]
+    [TestCase("\u0661")]
     [TestCase("NaN")]
     [TestCase("Infinity")]
-    [TestCase("1~-Infinity")]
     [TestCase("1E999")]
-    [TestCase("1.7E308~1.7E308")]
+    [TestCase("1111111111111111111111111111111111111111111111111111111111111")]
     public void Other_texts_are_rejected(string? text)
     {
         Assert.That(TwoDoubles.TryParse(text, out TwoDoubles value), Is.False);

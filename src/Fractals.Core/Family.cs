@@ -58,6 +58,19 @@ public sealed class Family
     /// <summary>What happens to z before.</summary>
     public Fold Fold { get; }
 
+    /// <summary>The part of the plane that a Mandelbrot picture of this rule shows at the beginning.</summary>
+    public Area MapArea => (Fold, Power) switch
+    {
+        (Fold.None, 2) => new Area(-2.1, -1.2, 0.7, 1.2),
+        (Fold.MakePositive, _) => new Area(-2.3, -2, 1.5, 1.1),
+        (Fold.Mirror, _) => new Area(-2.1, -1.85, 1.15, 1.85),
+        (_, 3) => new Area(-0.9, -1.4, 0.9, 1.4),
+        _ => new Area(-1.3, -1.2, 1.3, 1.2),
+    };
+
+    /// <summary>The part for a Julia picture. It is the same for every c: while the visitor changes c, the picture must not grow and shrink.</summary>
+    public static Area JuliaArea { get; } = new(-1.75, -1.25, 1.75, 1.25);
+
     /// <summary>The point after z.</summary>
     public Complex Next(Complex z, Complex c)
     {

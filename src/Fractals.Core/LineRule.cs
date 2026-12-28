@@ -60,6 +60,13 @@ public sealed class LineRule
     /// <summary>The tip with which all four lines of <see cref="Snowflake"/> have the same length.</summary>
     public static Complex SnowflakeTip { get; } = new(0.5, Math.Sqrt(3) / 6);
 
+    /// <summary>
+    /// The three sides of the snowflake around 0, each as long as 1, and one corner at the top. They go with the clock: the teeth lie on the left
+    /// of a line, and that is outside then.
+    /// </summary>
+    public static IReadOnlyList<Copy> SidesOfTheSnowflake { get; } =
+        [Side(90, -30), Side(-30, 210), Side(210, 90)];
+
     /// <summary>The dragon curve: two lines for one, and the bends lie in turns on the one side and on the other.</summary>
     /// <param name="tip">Where the two lines meet.</param>
     public static LineRule Dragon(Complex tip) => new([0, tip, 1], [false, true]);
@@ -88,6 +95,8 @@ public sealed class LineRule
 
         return places;
     }
+
+    private static Copy Side(double from, double to) => Copy.OfLine(Polar.At(from, 1 / Math.Sqrt(3)), Polar.At(to, 1 / Math.Sqrt(3)));
 
     // Where the corners are before anything can be seen of them. Those on the line are at their place already, the others lie between
     // them at equal distances and grow out of it.

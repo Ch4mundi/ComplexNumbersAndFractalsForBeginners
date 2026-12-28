@@ -20,7 +20,7 @@ public static class Fern
     public static Complex Largest { get; } = new(0.85, -0.04);
 
     /// <summary>The first piece of the stem, from 0 to where the second one begins.</summary>
-    public static Complex Shoot { get; } = new(0, 1.6);
+    public static Complex Shoot => Patterns.Shoot;
 
     /// <summary>
     /// The end of the second piece of the stem moves around the end of the first. It stays clearly shorter than the first one: with a
@@ -29,17 +29,8 @@ public static class Fern
     public static Track TrackOfTheRing { get; } =
         Track.Disc(radius: Longest * Shoot.Imaginary, snap: Step * Shoot.Imaginary, centre: Shoot, keySteps: 2);
 
-    /// <summary>For each copy how often the point jumps into it: about as often as it has a share in the picture.</summary>
+    /// <summary>For each of <see cref="Patterns.Fern"/> how often the point jumps into it: about as often as it has a share in the picture.</summary>
     public static Jumps DrawLots() => new(Most, [85, 7, 7, 1], Random.Shared);
-
-    /// <summary>The largest copy, the lowest leaf on the left, the lowest leaf on the right, and the lowest piece of the stem.</summary>
-    public static IReadOnlyList<Copy> Copies(Complex w) =>
-    [
-        new(w, Shoot),
-        Copy.FromParts(0.2, -0.26, 0.23, 0.22, 0, 1.6),
-        Copy.FromParts(-0.15, 0.28, 0.26, 0.24, 0, 0.44),
-        Copy.FromParts(0, 0, 0, Shoot.Imaginary / Height(w), 0, 0),
-    ];
 
     public static Complex PlaceOf(Complex w) => Shoot + w * Shoot;
 
@@ -68,18 +59,5 @@ public static class Fern
             : lang.Pick(
                 $"Each piece of the stem is {times} as long as the one before it and turned by {degrees} to the {(isRight ? "right" : "left")}.",
                 $"Jedes Stück des Stängels ist {times} so lang wie das davor und um {degrees} nach {(isRight ? "rechts" : "links")} gedreht.");
-    }
-
-    // The highest place of the stem. The whole fern, squashed to a line, has to fill the first piece exactly, or the stem would have gaps.
-    private static double Height(Complex w)
-    {
-        (Complex place, double highest) = (0, 0);
-        for (int i = 0; i < 200; i++)
-        {
-            place = w * place + Shoot;
-            highest = Math.Max(highest, place.Imaginary);
-        }
-
-        return highest;
     }
 }

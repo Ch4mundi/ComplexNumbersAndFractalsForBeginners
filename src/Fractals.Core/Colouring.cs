@@ -12,6 +12,9 @@ namespace Fractals.Core;
 /// <param name="HasBands">One colour for each whole number of steps, instead of smooth transitions.</param>
 public sealed record Colouring(Palette Palette, double Density = 0.12, double Shift = 0.91, bool HasBands = false)
 {
+    /// <summary>With a density above this, or below its negative, neighbouring points would have nothing to do with each other any more.</summary>
+    public const double Densest = 3;
+
     /// <summary>The colour of a point that flees. Points that stay inside are black.</summary>
     /// <param name="steps">The result of <see cref="Escape.Count"/>.</param>
     /// <param name="smooth">The result of <see cref="Escape.Smooth"/>.</param>

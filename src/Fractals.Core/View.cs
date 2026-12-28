@@ -44,6 +44,9 @@ public sealed record View(TwoDoubles X, TwoDoubles Y, double Width)
     public static View Around(double xMin, double yMin, double xMax, double yMax, PictureSize size) =>
         new((xMin + xMax) / 2, (yMin + yMax) / 2, Math.Max(xMax - xMin, (yMax - yMin) * size.Width / size.Height));
 
+    /// <summary>The smallest view in which a whole area can be seen.</summary>
+    public static View Around(Area area, PictureSize size) => Around(area.XMin, area.YMin, area.XMax, area.YMax, size);
+
     /// <summary>How many times larger everything appears than with a width of 3.</summary>
     public double Zoom => WidthAtZoom1 / Width;
 

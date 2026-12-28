@@ -21,6 +21,37 @@ public class NewtonTests
         }
     }
 
+    // Close to a solution, Newton's step leads there nearly exactly. So half of it halves the distance, and 1.7 of it goes too far by 0.7.
+    [TestCase(0.5, 0.5)]
+    [TestCase(1, 0)]
+    [TestCase(1.7, -0.7)]
+    [TestCase(1.9, -0.9)]
+    public void Steps_of_another_length_leave_another_share_of_the_distance(double length, double left)
+    {
+        foreach (Complex solution in Cube)
+        {
+            Complex far = new(3e-5, -2e-5), z = Newton.NextWith(length, solution + far, Cube)!.Value;
+            Assert.That(((z - solution) / far - left).Magnitude, Is.LessThan(1e-3));
+        }
+    }
+
+    [Test]
+    public void Steps_of_another_length_find_the_solutions_more_slowly()
+    {
+        foreach (Complex start in Places(0.43))
+        {
+            Assert.That(Newton.FindWith(1, start, 200, Cube), Is.EqualTo(Newton.Find(start, 200, Cube)));
+            Assert.That(Newton.FindWith(2, start, 1000, Cube), Is.Null, "from 2 on, no path comes to rest");
+        }
+
+        double with(double length) => Places(0.43).Average(start => Newton.FindWith(length, start, 200, Cube)!.Value.Steps);
+        Assert.That(with(0.5), Is.GreaterThan(1.5 * with(1)));
+        Assert.That(with(1.7), Is.GreaterThan(1.5 * with(1)));
+
+        // After so many steps, 0.9 of the distance have been left often enough: 0.9^n < 0.001.
+        Assert.That(Newton.FindWith(1.9, 1.01, 200, Cube)!.Value.Steps, Is.InRange(20, 24));
+    }
+
     [Test]
     public void For_any_three_solutions_it_is_z_minus_f_through_its_slope()
     {

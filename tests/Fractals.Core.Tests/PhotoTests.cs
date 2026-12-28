@@ -121,4 +121,14 @@ public sealed class PhotoTests
         Assert.That(hidden.Count(light => light > 0.26) / (double)hidden.Count, Is.LessThan(0.02), "hidden, but bright");
         Assert.That(lit.Average(), Is.GreaterThan(2 * hidden.Average()));
     }
+
+    // In small pictures, a pixel is larger than the longest step to the lamp. Here it is about 0.2, and the longest step 0.1.
+    [Test]
+    public void Even_a_tiny_picture_can_be_taken()
+    {
+        PictureSize tiny = new(24, 14);
+        Photo photo = new(new Mandelbulb(8), 8, Photo.NoKnife, View.Around(Photo.Front, tiny), tiny);
+        var seen = from row in Enumerable.Range(0, 14) from column in Enumerable.Range(0, 24) select photo.At(column + 0.5, row + 0.5);
+        Assert.That(seen.Count(place => place is not null), Is.InRange(50, 160));
+    }
 }

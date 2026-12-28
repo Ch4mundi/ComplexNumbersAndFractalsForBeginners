@@ -31,6 +31,9 @@ public sealed record Attractor(AttractorRule Rule, double A, double B, double C,
     private const int LongestLoop = 500;
     private const double SamePlace = 1e-9;
 
+    /// <summary>Where the point begins in every picture. It hardly ever matters: only a few settings have two attractors.</summary>
+    public static Complex Start { get; } = new(0.1, 0.1);
+
     /// <summary>
     /// No jump leads further away from 0 than this, to the right or left and up or down: sine and cosine lie between -1 and 1.
     /// </summary>

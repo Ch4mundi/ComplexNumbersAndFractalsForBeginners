@@ -70,7 +70,7 @@ public static class Bodies
         knife == Highest ? lang.Pick("cuts nothing", "schneidet nichts ab") : lang.Pick($"height {lang.Format(knife, "0.00")}", $"Höhe {lang.Format(knife, "0.00")}");
 
     /// <summary>The height for <see cref="BodyRule.Knife"/>. At its highest place, the knife lies beside the body.</summary>
-    public static double Cut(double knife) => knife == Highest ? BodyRule.NoKnife : knife;
+    public static double Cut(double knife) => knife == Highest ? Photo.NoKnife : knife;
 
     /// <summary>The height without the rounding errors of a slider, so that 0 is really 0.</summary>
     public static double Snapped(double knife) => Math.Round(knife, 2) + 0.0;

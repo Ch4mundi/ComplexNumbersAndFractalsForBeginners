@@ -115,7 +115,7 @@ public class ChapterFourTests
     public void TheFernIsBarnsleys()
     {
         double[][] table = [[0.85, 0.04, -0.04, 0.85, 0, 1.6], [0.2, -0.26, 0.23, 0.22, 0, 1.6], [-0.15, 0.28, 0.26, 0.24, 0, 0.44], [0, 0, 0, 0.16, 0, 0]];
-        IReadOnlyList<Copy> copies = Fern.Copies(Fern.Largest);
+        IReadOnlyList<Copy> copies = Patterns.Fern(Fern.Largest);
 
         foreach (Complex z in new Complex[] { 0, new(-1, 5), new(2, 9) })
         {
@@ -139,7 +139,7 @@ public class ChapterFourTests
         {
             Complex place = Fern.TrackOfTheRing.Nearest(Fern.Shoot + Polar.At(degrees, 5), Everything);
             Complex w = Fern.NumberAt(place);
-            Copy largest = Fern.Copies(w)[0];
+            Copy largest = Patterns.Fern(w)[0];
             Complex[] joints = [0, Fern.Shoot, largest.Of(Fern.Shoot), largest.Of(largest.Of(Fern.Shoot))];
 
             Assert.That(w.Magnitude, Is.InRange(0.88, 0.9 + 1e-9), "never as long as 1");

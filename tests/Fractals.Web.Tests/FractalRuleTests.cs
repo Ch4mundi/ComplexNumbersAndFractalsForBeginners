@@ -125,7 +125,7 @@ public class FractalRuleTests
         int Black(Complex c)
         {
             FractalRule rule = new(Family.Mandelbrot, c);
-            View view = View.Around(rule.Home.XMin, rule.Home.YMin, rule.Home.XMax, rule.Home.YMax, size);
+            View view = View.Around(rule.Home, size);
             var pixels = new byte[4 * 60 * 40];
             for (int row = 0; row < 40; row++)
             {

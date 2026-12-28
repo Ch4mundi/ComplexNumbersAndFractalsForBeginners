@@ -20,9 +20,6 @@ public static class Clouds
     /// <summary>The settings lie between this and its negative.</summary>
     public const double Largest = 3;
 
-    /// <summary>Where the point begins. It does not matter.</summary>
-    public static Complex Start { get; } = new(0.1, 0.1);
-
     /// <summary>Settings with a name.</summary>
     public sealed record Example(string NameEn, string NameDe, Attractor Attractor, Palette Shades);
 
@@ -43,9 +40,6 @@ public static class Clouds
         (double right, double up) = attractor.Reach;
         return new Area(-Space * right, -Space * up, Space * right, Space * up);
     }
-
-    /// <summary>What a view of this size has to show, so that everything in the area can be seen.</summary>
-    public static View ViewOf(Area area, PictureSize size) => View.Around(area.XMin, area.YMin, area.XMax, area.YMax, size);
 
     /// <summary>The name of the person who thought of the rule.</summary>
     public static string Author(AttractorRule rule) => rule == AttractorRule.Clifford ? "Clifford Pickover" : "Peter de Jong";

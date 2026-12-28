@@ -21,6 +21,18 @@ public readonly record struct Seen(double Light, double Shine, double Nearest);
 /// <param name="size">The size of the picture in pixels.</param>
 public sealed class Photo(Body body, int steps, double knife, View view, PictureSize size)
 {
+    /// <summary>A height above everything that fits into a ball with the radius 2.</summary>
+    public const double NoKnife = 3;
+
+    /// <summary>
+    /// The view at the beginning: in front, a little to the right, and from above. So much can be seen in both directions at least; a bulb is
+    /// about 2.3 wide.
+    /// </summary>
+    public static Area Front { get; } = new(-2.6, -1.05, 0.4, 1.95);
+
+    /// <summary>The camera from above, where all numbers lie as in the flat pictures.</summary>
+    public static (double Direction, double Height) Top { get; } = (-Math.PI / 2, Math.PI / 2);
+
     /// <summary>The distance of the camera from the middle. From so far away, the front does not look much larger than the back.</summary>
     public const double Distance = 6;
 
@@ -104,7 +116,7 @@ public sealed class Photo(Body body, int steps, double knife, View view, Picture
         {
             double away = Look(place + gone * lamp).Away;
             shadow = Math.Min(shadow, 12 * away / gone);
-            gone += Math.Clamp(away, _pixel, 0.1);
+            gone += Math.Min(Math.Max(away, _pixel), 0.1); // not Clamp: in a very small picture, a pixel can be larger than 0.1
         }
 
         double facing = surface.Dot(lamp);

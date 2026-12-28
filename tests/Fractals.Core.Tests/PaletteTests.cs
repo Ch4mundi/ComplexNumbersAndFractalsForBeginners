@@ -64,6 +64,38 @@ public class PaletteTests
     }
 
     [Test]
+    public void Own_colours_lie_at_equal_distances_on_the_circle()
+    {
+        Palette palette = Palette.Of([(255, 0, 0), (0, 128, 255), (250, 250, 210)]);
+
+        Assert.That(palette.Key, Is.EqualTo("ff0000-0080ff-fafad2"));
+        Assert.That(palette.At(0), Is.EqualTo(((byte)255, (byte)0, (byte)0)));
+        Assert.That(palette.At(1 / 3.0), Is.EqualTo(((byte)0, (byte)128, (byte)255)));
+        Assert.That(palette.At(2 / 3.0), Is.EqualTo(((byte)250, (byte)250, (byte)210)));
+        Assert.That(Difference(palette.At(0.9999), palette.At(0)), Is.LessThan(1));
+        Assert.That(() => Palette.Of([(1, 2, 3)]), Throws.InstanceOf<ArgumentOutOfRangeException>());
+        Assert.That(() => Palette.Of([.. Enumerable.Repeat(((byte)1, (byte)2, (byte)3), 7)]), Throws.InstanceOf<ArgumentOutOfRangeException>());
+    }
+
+    [Test]
+    public void Palettes_are_found_by_their_key()
+    {
+        foreach (Palette palette in Palette.All)
+        {
+            Assert.That(Palette.Find(palette.Key), Is.SameAs(palette));
+        }
+
+        Palette own = Palette.Of([(255, 0, 0), (0, 128, 255)]);
+        Assert.That(Palette.Find(own.Key), Is.EqualTo(own));
+        Assert.That(Palette.Find("FF0000-0080FF"), Is.EqualTo(own));
+        Assert.That(own, Is.Not.EqualTo(Palette.Classic));
+        foreach (string key in new[] { "", "pink", "ff0000", "ff0000-", "ff0000-0080f", "ff0000-0080fg", "ff0000-0080ff-", "solution-1", string.Join('-', Enumerable.Repeat("ff0000", 7)) })
+        {
+            Assert.That(Palette.Find(key), Is.Null, key);
+        }
+    }
+
+    [Test]
     public void The_strip_for_the_graphics_card()
     {
         byte[] strip = Palette.Embers.Strip(512);

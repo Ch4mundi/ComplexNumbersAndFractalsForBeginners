@@ -5,9 +5,6 @@ using Fractals.Web.Client.Localization;
 
 namespace Fractals.Web.Client.Interop;
 
-/// <summary>A rectangle in the plane of numbers.</summary>
-public readonly record struct Area(double XMin, double YMin, double XMax, double YMax);
-
 /// <summary>
 /// Where a handle may go: anywhere, along a circle or along a line, if wanted only in steps, or among a few places. JavaScript reports the
 /// place of the pointer, and this decides what becomes of it.

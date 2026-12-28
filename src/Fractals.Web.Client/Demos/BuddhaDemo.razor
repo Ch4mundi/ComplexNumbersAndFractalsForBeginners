@@ -1,5 +1,4 @@
 @* "All paths at once": c is drawn by lot, and the stops of all fleeing paths together are the Buddhabrot. *@
-@using Fractals.Core
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -90,7 +89,7 @@
             return;
         }
 
-        _buddhabrot = new Buddhabrot(Clouds.ViewOf(Buddha.Frame, _cloud.Size), _cloud.Size, _random);
+        _buddhabrot = new Buddhabrot(View.Around(Buddha.Frame, _cloud.Size), _cloud.Size, _random);
         _paths.ForEach(path => _buddhabrot.Add(path.C));
         if (_isGrowing is null)
         {

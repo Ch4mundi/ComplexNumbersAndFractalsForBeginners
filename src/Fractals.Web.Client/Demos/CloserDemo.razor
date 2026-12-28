@@ -1,5 +1,4 @@
 @* "Closer and closer": a cloud that is a fractal. Each enlargement begins from nothing and shows that the lines consist of lines. *@
-@using Fractals.Core
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -116,7 +115,7 @@
     private void Begin()
     {
         _map = new HitMap(_view, _cloud!.Size);
-        (_place, _jumps) = (Closer.Ribbon.Arrive(Clouds.Start), 0);
+        (_place, _jumps) = (Closer.Ribbon.Arrive(Attractor.Start), 0);
         _plane!.Show(AreaOf(_view, _cloud.Size));
         _cloud.Grow(JumpOn, Develop);
     }

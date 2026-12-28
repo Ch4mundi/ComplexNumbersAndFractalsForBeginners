@@ -31,7 +31,7 @@ public static class Closer
     public static Area Frame { get; } = new(-2.03, -0.65, 2.13, 2.48);
 
     /// <summary>What a picture of this size shows at the beginning.</summary>
-    public static View Whole(PictureSize size) => Clouds.ViewOf(Frame, size);
+    public static View Whole(PictureSize size) => View.Around(Frame, size);
 
     /// <summary>The view around the ring, one level deeper.</summary>
     public static View Around(Complex ring, View view) => new(ring.Real, ring.Imaginary, view.Width / Factor);

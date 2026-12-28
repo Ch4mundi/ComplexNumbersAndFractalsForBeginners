@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 
 namespace Fractals.Core;
 
@@ -55,39 +56,71 @@ public readonly record struct TwoDoubles
     }
 
     /// <summary>
-    /// The number as text from which <see cref="TryParse"/> makes exactly the same number again, such as 0.1 or 0.1~3E-18.
-    /// It consists only of characters that may stand in an address.
+    /// The number as text with so many decimals at most, such as -0.743643887037158705. Zeros at the end are left out. It is the same in every
+    /// language and consists only of characters that may stand in an address.
     /// </summary>
-    public override string ToString() => Low == 0 ? Text(High) : $"{Text(High)}~{Text(Low)}";
+    public string ToText(int decimals)
+    {
+        // A double is a whole number times a power of 2. So everything can be calculated with whole numbers, and nothing is lost.
+        (BigInteger high, int highShift) = Whole(High);
+        (BigInteger low, int lowShift) = Whole(Low);
+        int shift = Math.Max(highShift, lowShift);
+        BigInteger all = (high << (shift - highShift)) + (low << (shift - lowShift));
 
-    /// <summary>Reads a text written by <see cref="ToString"/>, or a plain decimal number.</summary>
+        BigInteger scaled = BigInteger.Abs(all) * BigInteger.Pow(10, decimals);
+        BigInteger rounded = shift == 0 ? scaled : (scaled + (BigInteger.One << (shift - 1))) >> shift;
+        string digits = rounded.ToString(CultureInfo.InvariantCulture).PadLeft(decimals + 1, '0');
+        string text = decimals == 0 ? digits : $"{digits[..^decimals]}.{digits[^decimals..]}".TrimEnd('0').TrimEnd('.');
+        return all.Sign < 0 && !rounded.IsZero ? $"-{text}" : text;
+    }
+
+    /// <summary>Reads a decimal number. All its digits count, as long as they fit into two doubles.</summary>
     /// <param name="text">The text. It may come from a link, and so from anyone.</param>
     /// <param name="value">The number, or 0 if the text is not one.</param>
     /// <returns>False if the text is not a finite number.</returns>
     public static bool TryParse(string? text, out TwoDoubles value)
     {
         value = default;
-        string[] parts = (text ?? "").Split('~');
-        double low = 0;
-        if (parts.Length > 2 || !TryParseDouble(parts[0], out double high) || (parts.Length == 2 && !TryParseDouble(parts[1], out low)))
+        if (text is null or { Length: > LongestText }
+            || !double.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out double high)
+            || !double.IsFinite(high))
         {
             return false;
         }
 
-        // Very large numbers become infinite when they are read or added.
-        if (!double.IsFinite(high) || !double.IsFinite(low) || !double.IsFinite(high + low))
+        value = high;
+        string[] parts = text.TrimStart('-', '+').Split('.');
+        if (parts.Length == 2 && text.All(sign => char.IsAsciiDigit(sign) || sign is '.' or '-' or '+'))
         {
-            return false;
+            // What is missing between the double and the decimal number, as a fraction of whole numbers.
+            BigInteger digits = BigInteger.Parse($"0{parts[0]}{parts[1]}", CultureInfo.InvariantCulture), one = BigInteger.Pow(10, parts[1].Length);
+            (BigInteger whole, int shift) = Whole(high);
+            BigInteger missing = ((text[0] == '-' ? -digits : digits) << shift) - whole * one;
+            value = new TwoDoubles(high, Math.ScaleB((double)((missing << ExtraDigits) / one), -shift - ExtraDigits));
         }
 
-        value = new TwoDoubles(high, low);
         return true;
     }
 
-    private static string Text(double value) => value.ToString("R", CultureInfo.InvariantCulture).Replace("+", "");
+    // Longer than any number that somebody could have meant.
+    private const int LongestText = 60;
 
-    private static bool TryParseDouble(string text, out double value) =>
-        double.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out value);
+    // More than a double has, so that dividing whole numbers loses nothing.
+    private const int ExtraDigits = 64;
+
+    // The whole number and the shift with which value = whole / 2^shift.
+    private static (BigInteger Whole, int Shift) Whole(double value)
+    {
+        const int DigitsOfADouble = 52;
+        if (value == 0)
+        {
+            return (0, 0);
+        }
+
+        int shift = DigitsOfADouble - Math.ILogB(value);
+        BigInteger whole = new(Math.ScaleB(value, shift));
+        return shift >= 0 ? (whole, shift) : (whole << -shift, 0);
+    }
 
     // The rounded sum, and what rounding took away. Both together are exact.
     private static (double Sum, double Error) ExactSum(double a, double b)

@@ -255,7 +255,7 @@ vec4 look(vec2 place) {
     for (int i = 0; i < LOOKS_FOR_SHADOW && gone < 1.5 && shadow > .01; i++) {
         float d = away(at + gone * lamp);
         shadow = min(shadow, 12. * d / gone);
-        gone += clamp(d, pixel, .1);
+        gone += min(max(d, pixel), .1); // clamp is undefined when a pixel is larger than .1
     }
 
     return vec4(.25 * open + .95 * max(0., dot(surface, lamp)) * shadow * (.4 + .6 * open),

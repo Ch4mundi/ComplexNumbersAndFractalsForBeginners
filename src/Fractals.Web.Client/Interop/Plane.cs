@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
+using Fractals.Core;
 using Fractals.Web.Client.Controls;
 using Fractals.Web.Client.Localization;
 using Microsoft.AspNetCore.Components;

@@ -1,4 +1,5 @@
 using System.Numerics;
+using Fractals.Core;
 using Fractals.Web.Client.Demos;
 using Fractals.Web.Client.Interop;
 using Fractals.Web.Client.Localization;

@@ -92,7 +92,7 @@ public class ChapterNineTests
     [Test]
     public void TheExamplesNeverEndInALoop()
     {
-        Assert.That(Clouds.Examples.Where(example => example.Attractor.Loop(Clouds.Start) is not null), Is.Empty);
+        Assert.That(Clouds.Examples.Where(example => example.Attractor.Loop(Attractor.Start) is not null), Is.Empty);
         Assert.That(Clouds.Examples.Select(example => example.Attractor.Rule), Is.EqualTo(new[]
         {
             AttractorRule.Clifford, AttractorRule.Clifford, AttractorRule.Clifford, AttractorRule.DeJong, AttractorRule.DeJong,
@@ -107,7 +107,7 @@ public class ChapterNineTests
     [TestCase(0, 2)]
     [TestCase(-0.5, 4)]
     public void TheShellFallsApart(double d, int stops) =>
-        Assert.That((Clouds.Examples[0].Attractor with { D = d }).Loop(Clouds.Start), Has.Length.EqualTo(stops));
+        Assert.That((Clouds.Examples[0].Attractor with { D = d }).Loop(Attractor.Start), Has.Length.EqualTo(stops));
 
     // Whatever the sliders say, every landing can be seen, on a computer as on a phone.
     [Test]
@@ -118,8 +118,8 @@ public class ChapterNineTests
         for (int i = 0; i < 300; i++)
         {
             Attractor attractor = new(i % 2 == 0 ? AttractorRule.Clifford : AttractorRule.DeJong, Lot(), Lot(), Lot(), Lot());
-            HitMap map = new(Clouds.ViewOf(Clouds.Frame(attractor), i % 3 == 0 ? Phone : Desktop), i % 3 == 0 ? Phone : Desktop);
-            attractor.Jump(attractor.Arrive(Clouds.Start), 2000, map);
+            HitMap map = new(View.Around(Clouds.Frame(attractor), i % 3 == 0 ? Phone : Desktop), i % 3 == 0 ? Phone : Desktop);
+            attractor.Jump(attractor.Arrive(Attractor.Start), 2000, map);
             if (map.Hits != 2000)
             {
                 wrong.Add($"{attractor}: {map.Hits}");
@@ -213,7 +213,7 @@ public class ChapterNineTests
             double[] boxes = [.. new[] { 128, 512 }.Select(count =>
             {
                 HitMap map = new(new View(0, 0, 6), new PictureSize(count, count));
-                attractor.Jump(attractor.Arrive(Clouds.Start), 40_000_000, map);
+                attractor.Jump(attractor.Arrive(Attractor.Start), 40_000_000, map);
                 double hit = 0;
                 foreach (int hits in map.Counts)
                 {
@@ -302,7 +302,7 @@ public class ChapterNineTests
     private static HitMap Count(View view, PictureSize size, int jumps)
     {
         HitMap map = new(view, size);
-        Closer.Ribbon.Jump(Closer.Ribbon.Arrive(Clouds.Start), jumps, map);
+        Closer.Ribbon.Jump(Closer.Ribbon.Arrive(Attractor.Start), jumps, map);
         return map;
     }
 

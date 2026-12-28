@@ -80,7 +80,7 @@ Plans:
 **Plans**: 5 plans (shared design: `phases/05-generator/05-DESIGN.md`)
 
 Plans:
-- [ ] 05-01: Recipe and link: one description for every picture of all six kinds (kind, numbers, view, colours), written into a link and read back; 30 ready-made pictures, undo, "surprise me". Only C#
+- [x] 05-01: Recipe and link: one description for every picture of all six kinds (kind, numbers, view, colours), written into a link and read back; 30 ready-made pictures, undo, "surprise me". Only C#
 - [ ] 05-02: The workbench: page, layout on computer and phone, Mandelbrot family, Newton and 3D, the small picture with "Swap", colours, the address
 - [ ] 05-03: Copies and clouds: both with zoom, own colours, full screen
 - [ ] 05-04: Own formulas: a parser in C# that gives clear messages and translates into the language of the graphics card. It passes on only what it knows, and limits length and depth, because links can bring formulas from strangers
@@ -117,5 +117,5 @@ Plans:
 | 2. Complex Numbers | 3/3 | Complete | 2026-12-26 |
 | 3. Repetition | 4/4 | Complete | 2026-12-27 |
 | 4. More Fractals | 3/3 | Complete | 2026-12-27 |
-| 5. Fractal Generator | 0/5 | In progress | - |
+| 5. Fractal Generator | 1/5 | In progress | - |
 | 6. Polish and Ship | 0/4 | Not started | - |
