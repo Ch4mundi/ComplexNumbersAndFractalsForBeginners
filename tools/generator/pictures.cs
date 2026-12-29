@@ -9,7 +9,7 @@
 //
 //   for f in <folder>/*.pam; do cwebp -quiet -q 80 -m 6 -sharp_yuv $f -o src/Fractals.Web/wwwroot/images/generator/$(basename $f .pam).webp; done
 //
-// Run it again after a change in ReadyMade.cs. Own formulas follow as soon as the app itself can draw them.
+// Run it again after a change in ReadyMade.cs.
 
 using System.Numerics;
 using System.Text;
@@ -24,16 +24,12 @@ var fine = new PictureSize(Fineness * size.Width, Fineness * size.Height);
 string folder = args is [string given] ? given : ".";
 foreach (ReadyMade picture in ReadyMade.All)
 {
-    if (ColoursOf(picture.Recipe) is { } colourAt)
-    {
-        Write(Path.Combine(folder, picture.Key + ".pam"), colourAt);
-        Console.WriteLine(picture.Key);
-    }
+    Write(Path.Combine(folder, picture.Key + ".pam"), ColoursOf(picture.Recipe));
+    Console.WriteLine(picture.Key);
 }
 
-// The colour at a place of the fine picture, or null for the kinds that this tool cannot draw yet. Beside a body and between copies there is no colour:
-// the board shines through.
-Func<double, double, (byte, byte, byte)?>? ColoursOf(Recipe recipe)
+// The colour at a place of the fine picture. Beside a body and between copies there is none: the board shines through.
+Func<double, double, (byte, byte, byte)?> ColoursOf(Recipe recipe)
 {
     View view = recipe.SeenIn(fine);
     switch (recipe.Motif)
@@ -47,6 +43,9 @@ Func<double, double, (byte, byte, byte)?>? ColoursOf(Recipe recipe)
                     ? recipe.Colours.At(recipe.Colours.HasBands ? Escape.Count(family, start, added, limit) : 0, smooth)
                     : default;
             });
+        case OwnMotif motif:
+            int most = motif.Steps ?? view.StepLimit + (motif.IsJulia ? 700 : 0);
+            return InPlane(point => motif.Flee(point, most) is { } fled ? recipe.Colours.At(fled.Steps, fled.Smooth) : default);
         case NewtonMotif motif:
             return InPlane(point => Newton.FindWith(motif.StepLength, point, view.StepLimit, [.. motif.Solutions]) is { } found ? recipe.Colours.At(found) : default);
         case BodyMotif motif:
@@ -66,7 +65,7 @@ Func<double, double, (byte, byte, byte)?>? ColoursOf(Recipe recipe)
                 return pixel == 0 ? null : ((byte)pixel, (byte)(pixel >> 8), (byte)(pixel >> 16));
             };
         default:
-            return null;
+            throw new NotSupportedException($"Nobody can draw {recipe.Motif.GetType().Name}.");
     }
 
     Func<double, double, (byte, byte, byte)?> InPlane(Func<Complex, (byte, byte, byte)> colourOf) => (right, down) =>

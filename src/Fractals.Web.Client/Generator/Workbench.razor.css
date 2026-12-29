@@ -200,7 +200,7 @@
     align-content: start;
     gap: 1rem;
     min-width: 0;
-    min-height: 38.25rem;
+    min-height: 38.5rem;
 }
 
 .tabs {
@@ -261,6 +261,84 @@
     color: var(--chalk);
     font: 1rem/1.2 var(--font-ui);
     cursor: pointer;
+}
+
+/* The formula of the visitor. */
+.settings ::deep .line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.settings ::deep .arrow-to {
+    flex: none;
+    font: 1.35rem/1 var(--font-math);
+}
+
+.settings ::deep .line input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--chalk-soft);
+    border-radius: 6px;
+    background: var(--board);
+    color: var(--chalk);
+    font: 1rem/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.settings ::deep .line input[aria-invalid="true"] {
+    border-color: var(--accent);
+}
+
+/* The keyboard of a computer has these signs. */
+.settings ::deep .signs {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    .settings ::deep .signs {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr) 1.6fr;
+        gap: 4px;
+        margin-top: 4px; /* or the frame around the field would lie on them */
+    }
+
+    .settings ::deep .signs button {
+        min-width: 0;
+        padding: 0;
+        background: none;
+        color: var(--chalk);
+        box-shadow: inset 0 0 0 1px var(--chalk-soft);
+    }
+}
+
+/* As high as the longest message, so that nothing below it moves. */
+.settings ::deep .about {
+    min-height: 5.7rem;
+    line-height: 1.4;
+}
+
+.settings ::deep .cut {
+    overflow: hidden;
+    font: 1rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    white-space: pre;
+}
+
+.settings ::deep mark {
+    border-radius: 2px;
+    background: var(--accent);
+    color: var(--board);
+}
+
+.settings ::deep mark.gap {
+    display: inline-block;
+    width: 0.6em;
+    height: 1.1em;
+    margin: 0 1px;
+    border: 1px dashed var(--accent);
+    background: none;
+    vertical-align: text-bottom;
 }
 
 .settings ::deep .small {
@@ -346,6 +424,16 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 2px;
+}
+
+/* The name and the buttons in one row, where there is little room. */
+.settings ::deep .beside {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+}
+
+.settings ::deep .beside .either {
+    grid-template-columns: auto auto;
 }
 
 .settings ::deep .either button {

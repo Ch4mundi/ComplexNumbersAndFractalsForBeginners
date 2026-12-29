@@ -1,7 +1,7 @@
 @* The rule of the picture as a formula, and what a point of the picture stands for. *@
 @using Fractals.Core.Recipes
 
-<p class="rule">
+<p class="rule @(Recipe.Motif is OwnMotif ? "own" : "")">
     @switch (Recipe.Motif)
     {
         case FamilyMotif family:
@@ -83,6 +83,17 @@
         case BodyMotif { Body: var bulb }:
             <span class="formula"><var>z</var> → <var>z</var><sup>@bulb.Power</sup> + <var>c</var></span>
             <span>@Lang.Pick("Every point in space is a c.", "Jeder Punkt im Raum ist ein c.")</span>
+            break;
+        case OwnMotif own:
+            <span class="formula"><var>z</var> → @((MarkupString)FormulaLine.Of(own.ReadFormula().Root, Lang))</span>
+            <span>
+                @(own switch
+                {
+                    { IsJulia: true } => Start(own.C ?? 0),
+                    { Start: { } start } => Lang.Pick($"Every point is a c. The start is {Number(start, "z")}.", $"Jeder Punkt ist ein c. Der Start ist {Number(start, "z")}."),
+                    _ => Lang.Pick("Every point is a c, and the start too.", "Jeder Punkt ist ein c und zugleich der Start."),
+                })
+            </span>
             break;
     }
 </p>

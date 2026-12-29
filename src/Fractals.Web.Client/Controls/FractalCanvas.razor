@@ -22,6 +22,7 @@
     private FractalNote? _note; // for a few seconds
     private string? _deepest;
     private int _notes;
+    private bool _isRefused;
     private bool _isLost;
     private bool _isBroken;
 
@@ -77,6 +78,8 @@
             "Deeper is not possible here. The numbers in the graphics card have only seven digits.",
             "Tiefer geht es hier nicht. Die Zahlen in der Grafikkarte haben nur sieben Stellen."),
         _ when IsHidden => "",
+        _ when _isRefused && !IsStill => Lang.Pick(
+            "The graphics card does not accept this formula. The last picture stays.", "Die Grafikkarte nimmt diese Formel nicht an. Das letzte Bild bleibt stehen."),
         _ when _isLost => Lang.Pick(
             "The browser needs the graphics card for something else. The picture comes back by itself.",
             "Der Browser braucht die Grafikkarte gerade für etwas anderes. Das Bild kommt von selbst zurück."),
@@ -159,8 +162,13 @@
     {
         switch (note)
         {
+            case FractalNote.Refused or FractalNote.Replaced:
+                _isRefused = note is FractalNote.Refused;
+                StateHasChanged();
+                break;
             case FractalNote.Lost or FractalNote.Restored:
                 _isLost = note is FractalNote.Lost;
+                _isRefused = false; // the card is asked again
                 StateHasChanged();
                 await Changed.InvokeAsync(_view); // the buttons around the picture look at CanMove
                 break;

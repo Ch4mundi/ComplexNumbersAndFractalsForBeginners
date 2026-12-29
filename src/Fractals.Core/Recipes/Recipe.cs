@@ -31,6 +31,8 @@ public sealed record Recipe(Motif Motif, Colouring Colours, Shape Shape, View? V
     {
         FamilyMotif { IsJulia: true, C: var c } => c ?? 0,
         FamilyMotif { C: var c } => c ?? Middle,
+        OwnMotif { IsJulia: true, C: var c } => c ?? 0,
+        OwnMotif { C: var c } => c ?? Middle,
         BodyMotif { Body: JuliaBody body } => body.C,
         _ => null,
     };
@@ -39,7 +41,12 @@ public sealed record Recipe(Motif Motif, Colouring Colours, Shape Shape, View? V
     /// The other picture for the same rule and the same c: the Julia picture for a map, and the map for a Julia picture. It shows its beginning.
     /// Null for a kind without such a pair.
     /// </summary>
-    public Recipe? Swapped => Motif is FamilyMotif family ? this with { Motif = family with { IsJulia = !family.IsJulia, C = C }, View = null } : null;
+    public Recipe? Swapped => Motif switch
+    {
+        FamilyMotif family => this with { Motif = family with { IsJulia = !family.IsJulia, C = C }, View = null },
+        OwnMotif own => this with { Motif = own with { IsJulia = !own.IsJulia, C = C }, View = null },
+        _ => null,
+    };
 
     private Complex Middle => new(Seen.X.High, Seen.Y.High);
 

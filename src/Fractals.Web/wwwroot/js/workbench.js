@@ -19,6 +19,11 @@ export function begin(changed) {
         changed(read());
     }, { signal });
     addEventListener('pagehide', flush, { signal });
+    addEventListener('keydown', event => {
+        if (event.key === 'Enter' && event.target.enterKeyHint === 'done') {
+            event.target.blur(); // the keyboard of a phone disappears, and the picture can be seen
+        }
+    }, { signal });
     passOn(read());
 }
 
@@ -112,6 +117,16 @@ function leave() {
         const { putBack, left } = whole;
         putBack();
         left();
+    }
+}
+
+/** Types something into a text field where its cursor is, as if it had come from the keyboard. */
+export function type(id, text) {
+    const field = document.getElementById(id);
+    if (field) {
+        field.focus({ preventScroll: true });
+        field.setRangeText(text, field.selectionStart, field.selectionEnd, 'end');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
     }
 }
 

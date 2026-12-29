@@ -179,7 +179,10 @@ public static class RecipeLink
         CopiesMotif copies => new CopiesMotif(copies.Pattern),
         CloudMotif cloud => new CloudMotif(cloud.Attractor is null ? null : CloudMotif.UsualAttractor(cloud.Attractor.Rule)),
         BodyMotif body => new BodyMotif(body.Body is JuliaBody ? new JuliaBody(0) : new Mandelbulb(UsualPower)),
-        _ => new OwnMotif(OwnMotif.UsualFormula),
+        // If only a number was impossible, the formula stays.
+        OwnMotif own when new OwnMotif(own.Formula, own.IsJulia) is { IsPossible: true } readable => readable,
+        OwnMotif => new OwnMotif(OwnMotif.UsualFormula),
+        _ => throw new NotSupportedException($"Nobody knows what is usual for {motif.GetType().Name}."),
     };
 
     private const int UsualPower = 8;
@@ -298,7 +301,10 @@ public static class RecipeLink
                 : Replace<double[]?>(null);
         }
 
-        public string? Formula() => Take("formula") is { } text ? Uri.UnescapeDataString(text) : Replace<string?>(null);
+        /// <summary>The formula as the app would write it. If it cannot be read, it stays as it is, and the motif is not possible.</summary>
+        public string? Formula() =>
+            Take("formula") is not { } text ? Replace<string?>(null)
+            : Uri.UnescapeDataString(text) is var formula && Formulas.Formula.Read(formula).Formula is { } read ? read.Text : formula;
 
         public View? View()
         {

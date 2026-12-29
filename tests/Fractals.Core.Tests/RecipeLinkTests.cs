@@ -40,8 +40,8 @@ public class RecipeLinkTests
         ("julia-body", "1&kind=space&body=julia&c=-0.12,0.75&steps=60&x=-1.1&y=0.45&w=4.4&colours=lagoon,0.75,0.1"),
         ("julia-body-open", "1&kind=space&body=julia&c=-1,0&steps=60&knife=0&x=-1.1&y=0.75&w=3.3&colours=classic,0.5,0.15"),
         ("own-sine", "1&kind=own&formula=c%2Asin%28z%29&side=julia&c=1,0.4"),
-        ("own-cosine", "1&kind=own&formula=c%2Acos%28z%29&x=0&y=0&w=13&colours=embers,0.3,0.55"),
-        ("own-cube", "1&kind=own&formula=z%5E3%20%2B%20c%2Asin%28z%29&colours=lagoon,0.3,0.6"),
+        ("own-cosine", "1&kind=own&formula=c%2Acos%28z%29&c=1.3,0.5&x=0&y=0&w=13&colours=embers,0.3,0.55"),
+        ("own-cube", "1&kind=own&formula=z%5E3%20%2B%20c%2Asin%28z%29&c=-1.1,0.6&x=-0.35&y=0&w=3.4&colours=lagoon,0.6,0.35"),
         ("own-sine-of-square", "1&kind=own&formula=sin%28z%5E2%29%20%2B%20c&side=julia&c=0.3,0.5&x=0&y=0&w=5.6&colours=blossom,0.3,0.6"),
         ("own-holes", "1&kind=own&formula=z%5E2%20%2B%20c%2Fz%5E2&side=julia&c=0.05,0.02&x=0&y=0&w=3.8"),
     ];
@@ -260,6 +260,10 @@ public class RecipeLinkTests
     [TestCase("1&kind=own&formula=%3Cscript%3E", "1&kind=own&formula=z%5E2%20%2B%20c", false)]
     [TestCase("1&kind=own&formula=z%ZZ", "1&kind=own&formula=z%5E2%20%2B%20c", false)]
     [TestCase("1&kind=own&formula=z*z+c", "1&kind=own&formula=z%2Az%2Bc", true)]
+    [TestCase("1&kind=own&formula=Z²%2B%43", "1&kind=own&formula=z%5E2%2Bc", true)]
+    [TestCase("1&kind=own&formula=z%5E&c=1,1", "1&kind=own&formula=z%5E2%20%2B%20c", false)]
+    [TestCase("1&kind=own&formula=sin(z)%2Bc&side=julia&start=99999,3&a=2,0", "1&kind=own&formula=sin%28z%29%2Bc&side=julia", false)]
+    [TestCase("1&kind=own&formula=sin(z)%2Bc&steps=1", "1&kind=own&formula=sin%28z%29%2Bc", false)]
     [TestCase("1&hello=world", "1&kind=mandelbrot", false)]
     public void Damaged_links_still_show_something(string link, string expected, bool isExact)
     {

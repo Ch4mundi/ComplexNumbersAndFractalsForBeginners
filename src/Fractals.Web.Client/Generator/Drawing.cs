@@ -1,6 +1,7 @@
 using System.Numerics;
 using Fractals.Core;
 using Fractals.Core.Drawn;
+using Fractals.Core.Formulas;
 using Fractals.Core.Recipes;
 using Fractals.Web.Client.Interop;
 
@@ -12,9 +13,6 @@ public static class Drawing
     // A ring is placed with doubles, and further down its place would no longer be right to the pixel.
     private const double SmallestWidthForRings = 1e-9;
 
-    /// <summary>True for the kinds that the workbench can show. The last one follows in the next plan.</summary>
-    public static bool CanDraw(Kind kind) => kind is not Kind.Own;
-
     /// <summary>What the graphics card has to draw, for all motifs that C# does not draw itself (<see cref="DrawnPicture.IsFor"/>).</summary>
     public static PictureRule RuleFor(Motif motif) => motif switch
     {
@@ -22,11 +20,15 @@ public static class Drawing
         FamilyMotif family => new FractalRule(family.Family),
         NewtonMotif newton => new NewtonRule(newton.Solutions, newton.Home, StepLength: newton.StepLength),
         BodyMotif body => new BodyRule(body.Body, body.Steps, body.Knife ?? Photo.NoKnife),
-        _ => throw new NotSupportedException($"There is no picture for {motif.Kind} yet."),
+
+        // Whatever makes no difference is left out, or the picture would be counted again while the visitor drags the ring on a map.
+        OwnMotif { IsJulia: true } own => new OwnRule(own with { C = own.C ?? 0, Start = null, Steps = null }),
+        OwnMotif own => new OwnRule(own with { C = null, Steps = null }),
+        _ => throw new NotSupportedException($"C# draws {motif.Kind} itself."),
     };
 
     /// <summary>The number of steps that the visitor has chosen, or null if it grows with the zoom. A body has it in its rule.</summary>
-    public static int? StepsOf(Motif motif) => (motif as FamilyMotif)?.Steps;
+    public static int? StepsOf(Motif motif) => motif switch { FamilyMotif family => family.Steps, OwnMotif own => own.Steps, _ => null };
 
     /// <summary>
     /// The small picture in the settings. Beside a map, it is the Julia picture for the ring, and beside a Julia picture the map on which c lies:
@@ -36,7 +38,9 @@ public static class Drawing
         recipe.Motif is BodyMotif { Body: JuliaBody } ? new Recipe(new FamilyMotif(Family.Mandelbrot)) : recipe.Swapped;
 
     /// <summary>True if the picture is a map, and its ring can be seen and dragged.</summary>
-    public static bool HasRingForC(Recipe recipe) => recipe.Motif is FamilyMotif { IsJulia: false } && recipe.Seen.Width >= SmallestWidthForRings;
+    public static bool HasRingForC(Recipe recipe) => IsMap(recipe.Motif) && recipe.Seen.Width >= SmallestWidthForRings;
+
+    private static bool IsMap(Motif motif) => motif is FamilyMotif { IsJulia: false } or OwnMotif { IsJulia: false };
 
     /// <summary>
     /// The recipe with other numbers. Its beginning may be larger or smaller then, and the present view has to stay close to it. Otherwise, the link would
@@ -61,8 +65,65 @@ public static class Drawing
         {
             FamilyMotif family => family with { C = c },
             BodyMotif { Body: JuliaBody } body => body with { Body = new JuliaBody(c ?? 0) },
+            OwnMotif own => own with { C = c },
             var motif => motif,
         },
+    };
+
+    /// <summary>
+    /// The recipe with another formula of the visitor. Whoever has gone deep into the picture has details in front of them that the new one has somewhere
+    /// else, if at all, and begins again from outside.
+    /// </summary>
+    public static Recipe WithFormula(this Recipe recipe, string formula)
+    {
+        const double Deep = 4;
+        return recipe with
+        {
+            Motif = (OwnMotif)recipe.Motif with { Formula = formula },
+            View = recipe.Home.Width > Deep * recipe.Seen.Width ? null : recipe.View,
+        };
+    }
+
+    /// <summary>
+    /// The rings on a picture for an own formula, with their letters. The start is called z, because it is the first z. In a Julia picture, every point is
+    /// a start.
+    /// </summary>
+    public static IReadOnlyDictionary<string, Complex> RingsOf(Recipe recipe)
+    {
+        Dictionary<string, Complex> rings = [];
+        if (recipe.Motif is not OwnMotif own)
+        {
+            return rings;
+        }
+
+        if (HasRingForC(recipe))
+        {
+            rings["c"] = recipe.C!.Value;
+        }
+
+        if (own is { IsJulia: false, Start: { } start })
+        {
+            rings["z"] = start;
+        }
+
+        foreach ((Letter letter, string name, Complex place) in new[] { (Letter.A, "a", own.Settings.A), (Letter.B, "b", own.Settings.B) })
+        {
+            if (own.ReadFormula().Has(letter))
+            {
+                rings[name] = place;
+            }
+        }
+
+        return rings;
+    }
+
+    /// <summary>The recipe after a ring on a picture for an own formula has been dragged.</summary>
+    public static Recipe WithRing(this Recipe recipe, string name, Complex place) => recipe.Motif is not OwnMotif own ? recipe : name switch
+    {
+        "z" => recipe with { Motif = own with { Start = place } },
+        "a" => recipe with { Motif = own with { A = place } },
+        "b" => recipe with { Motif = own with { B = place } },
+        _ => recipe.WithC(place),
     };
 
     /// <summary>The recipe with one solution at another place.</summary>
@@ -81,7 +142,8 @@ public static class Drawing
     public static Recipe After(this Recipe recipe, View? view, PictureSize size, Area area)
     {
         Recipe moved = view is null ? recipe with { View = null } : recipe.MovedTo(view, size);
-        return moved.Motif is FamilyMotif { IsJulia: false, C: { } c } && !(HasRingForC(moved) && Contains(area, c)) ? moved.WithC(null) : moved;
+        Complex? ring = moved.Motif switch { FamilyMotif { IsJulia: false, C: var c } => c, OwnMotif { IsJulia: false, C: var c } => c, _ => null };
+        return ring is { } place && !(HasRingForC(moved) && Contains(area, place)) ? moved.WithC(null) : moved;
     }
 
     private static bool Contains(Area area, Complex place) =>

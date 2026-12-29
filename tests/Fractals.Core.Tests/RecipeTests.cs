@@ -203,7 +203,13 @@ public class RecipeTests
         new OwnMotif(new string('z', 101)),
         new OwnMotif("z<script>"),
         new OwnMotif("z;c"),
-        new OwnMotif("z", A: new Complex(13, 0)),
+        new OwnMotif("z^2 + "),
+        new OwnMotif("Z"),
+        new OwnMotif(" z"),
+        new OwnMotif("z²"),
+        new OwnMotif("z", A: new Complex(31, 0)),
+        new OwnMotif("z", Start: new Complex(0, -31)),
+        new OwnMotif("z", Steps: 20_001),
     ];
 
     [TestCaseSource(nameof(Impossible))]
@@ -220,7 +226,7 @@ public class RecipeTests
             new CopiesMotif(Pattern.Snowflake, [new(0.5, -0.5)]), new CopiesMotif(Pattern.Fern, [0.9]), new CopiesMotif(Pattern.Tree, [Math.Sqrt(0.5), Math.Sqrt(0.5)]),
             new CloudMotif(new(AttractorRule.DeJong, 3, -3, 3, -3)), new CloudMotif(null, Tone.Veils),
             new BodyMotif(new Mandelbulb(2), 2, -1.3), new BodyMotif(new Mandelbulb(10), 20, 1.3), new BodyMotif(new JuliaBody(new(4, 4)), 100),
-            new OwnMotif(new string('z', 100)),
+            new OwnMotif(new string('z', 41)), new OwnMotif("z" + new string(' ', 98) + "z", C: new Complex(30, -30)),
         ];
         foreach (Motif motif in motifs)
         {

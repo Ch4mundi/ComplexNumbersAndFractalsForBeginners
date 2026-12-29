@@ -1,0 +1,172 @@
+@* The settings for an own formula: the formula itself, the small picture, the start of all paths, and the number of steps.
+   The field keeps what the visitor types, whatever it is. The recipe only gets a formula that can be drawn, so the last picture stays as long as
+   something is missing. *@
+@using Fractals.Core.Formulas
+@using Fractals.Core.Recipes
+@implements IDisposable
+
+<div class="field writing">
+    <label class="name" for="@FieldId">@Lang.Pick("Formula", "Formel")</label>
+    <div class="line">
+        <span class="arrow-to" aria-hidden="true"><var>z</var> →</span>
+        <input type="text" id="@FieldId" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"
+               aria-invalid="@(_shown is null ? "false" : "true")" aria-describedby="@AboutId" value="@_text" @oninput="Write" @onblur="ShowMistake" />
+    </div>
+    <div class="signs" role="group" aria-label="@Lang.Pick("Signs for the formula", "Zeichen für die Formel")">
+        @foreach (string sign in Signs)
+        {
+            @* Without this, the field would lose the cursor, and the keyboard of a phone would disappear. *@
+            <button type="button" aria-label="@sign" @onmousedown:preventDefault @onclick="() => WorkbenchPage.TypeInto(FieldId, sign)">@(sign == "-" ? "−" : sign)</button>
+        }
+    </div>
+    <div class="about" id="@AboutId" role="status">
+        @if (_shown is { } mistake)
+        {
+            (string before, string marked, string after) = Mistakes.Cut(_text, mistake);
+            <p class="cut" aria-hidden="true">@before<mark class="@(marked == "" ? "gap" : "")">@marked</mark>@after</p>
+            <p>@mistake.Sentence(Lang)</p>
+        }
+        else
+        {
+            <p class="said">@Hint</p>
+        }
+    </div>
+</div>
+
+@if (HasCard && Drawing.SmallOf(Recipe) is { } small)
+{
+    <SmallPicture Lang="Lang" Recipe="small" Label="@Names.SmallPicture(Recipe, Lang)" Ring="@(Motif.IsJulia ? Recipe.C : null)"
+                  RingMoved="@(c => Changed.InvokeAsync(new(Recipe.WithC(c), "c")))">
+        <button type="button" class="quiet swap" @onclick="Swap">@SwapText</button>
+    </SmallPicture>
+}
+else
+{
+    <button type="button" class="quiet" @onclick="Swap">@SwapText</button>
+}
+
+<Slider Lang="Lang" Label="@Lang.Pick("Steps", "Schritte")" Min="0" Max="@StepScale.Last" Step="1" Colour="Colour.Arrow2" Text="@StepScale.Text(Motif.Steps, Limit, Lang)"
+        Value="@StepScale.NotchOf(Motif.Steps)" ValueChanged="@(notch => Change(Motif with { Steps = StepScale.StepsAt((int)notch) }, "steps"))" />
+
+@if (!Motif.IsJulia)
+{
+    <div class="field beside">
+        <p class="name" id="start">@Lang.Pick("Start of the paths", "Start der Wege")</p>
+        <div class="either" role="group" aria-labelledby="start">
+            <button type="button" aria-pressed="@(Motif.Start is null ? "true" : "false")" @onclick="() => Change(Motif with { Start = null }, null)">@Lang.Pick("at c", "bei c")</button>
+            <button type="button" aria-pressed="@(Motif.Start is null ? "false" : "true")" @onclick="() => Change(Motif with { Start = Motif.Start ?? OwnMotif.UsualStart }, null)">@OwnStart</button>
+        </div>
+    </div>
+}
+
+@code {
+    private const string FieldId = "formula";
+    private const string AboutId = "about-formula";
+
+    // Whoever is still typing knows that something is missing.
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(0.7);
+
+    // On the keyboard of a phone, these are on the second or third page.
+    private static readonly string[] Signs = ["^", "+", "-", "*", "/", "(", ")", "sin("];
+
+    private string _text = "";
+    private string? _formula; // the last one that has come from the field or from the recipe
+    private Mistake? _mistake;
+    private Mistake? _shown; // the same after a pause
+    private CancellationTokenSource? _waiting;
+    private int _lastRound;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public Recipe Recipe { get; set; } = default!;
+
+    /// <summary>Whenever this number changes, the field gets the formula of the recipe, whatever has been typed.</summary>
+    [Parameter]
+    public int Round { get; set; }
+
+    /// <summary>After so many steps the large picture gives up now.</summary>
+    [Parameter]
+    public int Limit { get; set; }
+
+    /// <summary>False if this browser cannot use the graphics card. Then there is no small picture, and there are no rings.</summary>
+    [Parameter]
+    public bool HasCard { get; set; }
+
+    [Parameter]
+    public EventCallback<Change> Changed { get; set; }
+
+    private OwnMotif Motif => (OwnMotif)Recipe.Motif;
+
+    private string SwapText => Lang.Pick("Swap", "Tauschen");
+
+    // Without the graphics card, there is no ring that could be dragged there.
+    private string OwnStart => HasCard ? Lang.Pick("at ring z", "beim Ring z") : $"z = {PlaneNumber.Write(Lang, Motif.Start ?? OwnMotif.UsualStart)}";
+
+    private string Hint
+    {
+        get
+        {
+            Formula formula = Motif.ReadFormula();
+            string[] numbers =
+            [
+                .. formula.Has(Letter.A) ? [$"a\u00A0=\u00A0{PlaneNumber.Write(Lang, Motif.Settings.A)}"] : Array.Empty<string>(),
+                .. formula.Has(Letter.B) ? [$"b\u00A0=\u00A0{PlaneNumber.Write(Lang, Motif.Settings.B)}"] : Array.Empty<string>(),
+            ];
+            string all = string.Join(Lang.Pick(" and ", " und "), numbers);
+            return numbers.Length == 0 ? Mistakes.Possible(Lang)
+                : !HasCard ? $"{all}."
+                : numbers.Length == 1 ? Lang.Pick($"{all}. Drag its ring in the picture.", $"{all}. Zieh den Ring im Bild an eine andere Stelle.")
+                : Lang.Pick($"{all}. Drag their rings in the picture.", $"{all}. Zieh die Ringe im Bild an andere Stellen.");
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Motif.Formula != _formula || Round != _lastRound)
+        {
+            (_text, _formula, _lastRound) = (Motif.Formula, Motif.Formula, Round);
+            (_mistake, _shown) = (null, null);
+            _waiting?.Cancel();
+        }
+    }
+
+    private async Task Write(ChangeEventArgs typed)
+    {
+        _text = (string?)typed.Value ?? "";
+        _waiting?.Cancel();
+        (Formula? formula, _mistake) = Formula.Read(_text);
+        if (formula is not null)
+        {
+            _shown = null;
+            _formula = formula.Text;
+            await Changed.InvokeAsync(new(Recipe.WithFormula(formula.Text), "formula"));
+            return;
+        }
+
+        // Once there is a message, it follows at once: the visitor is looking for the mistake.
+        if (_shown is null)
+        {
+            _waiting = new CancellationTokenSource();
+            try
+            {
+                await Task.Delay(Pause, _waiting.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return; // they have gone on typing
+            }
+        }
+
+        _shown = _mistake;
+    }
+
+    private void ShowMistake() => _shown = _mistake;
+
+    private Task Change(OwnMotif motif, string? what) => Changed.InvokeAsync(new(Recipe with { Motif = motif }, what));
+
+    private Task Swap() => Changed.InvokeAsync(new(Recipe.Swapped!));
+
+    public void Dispose() => _waiting?.Cancel();
+}

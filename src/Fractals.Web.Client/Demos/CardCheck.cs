@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using Fractals.Core;
+using Fractals.Core.Recipes;
 using Fractals.Web.Client.Interop;
 using Microsoft.AspNetCore.Components;
 
@@ -30,6 +31,20 @@ public sealed class CardCheck : IDisposable
     private const double LeastDeep = 0.85;
     private const double LeastDeepest = 0.72;
 
+    // Together, these have all functions, all signs, and a start of their own. In all of them, most paths are short: some computers calculate sin with
+    // only four digits, and a long path would lead somewhere else.
+    private static readonly (OwnMotif Motif, View View)[] Formulas =
+    [
+        (new("z^3 + c*sin(z)"), new(0.4, 0.5, 3)),
+        (new("z^3 + c*cos(z)", IsJulia: true, C: new Complex(0.3, 0.4)), new(0.3, 0.2, 4)),
+        (new("z^3 + a*sinh(z) - c*cosh(z)", A: new Complex(0.3, 0.2)), new(0.2, 0.3, 3)),
+        (new("tan(z)*z^2 + exp(z)/b*c", B: new Complex(2, 0.7)), new(0.1, 0.4, 3)),
+        (new("log(z)*z^2 + sqrt(z)*c"), new(-0.4, 0.5, 4)),
+        (new("conj(z)^3 + abs(z)*re(z) - im(z)*i*c"), new(0.3, 0.2, 4)),
+        (new("z^2.5 + c/z^2", Start: new Complex(0.9, 0.3)), new(0.2, 0.4, 4)),
+        (new("-z^15/(1.5 - z^7) + z^5 + c"), new(0.1, 0.3, 3)),
+    ];
+
     // Every rule the app can draw, and for each a view that looks different when it is mirrored or upside down. None goes deep: five times
     // closer to the black spot of the Newton map, the last digit decides in every tenth pixel, and a good card would seem to be wrong.
     private static readonly (string Name, PictureRule Rule, View View)[] Shallow =
@@ -44,6 +59,7 @@ public sealed class CardCheck : IDisposable
         ("Newton, five", new NewtonRule([new(-0.9, -0.6), new(1, -0.4), new(0.2, 1.1), new(-0.8, 0.9), new(0.3, -1.2)], default, StepLength: 0.6), new(0.2, 0.1, 3)),
         ("Newton, long steps", new NewtonRule([1, new(-0.5, 0.8), new(-0.4, -0.9)], default, StepLength: 1.6), new(0.2, 0.1, 3)),
         ("Newton, map", new NewtonRule([-1, 1, 0], default, IsMap: true), new(0.05, 2.9, 0.5)),
+        .. from formula in Formulas select (formula.Motif.Formula, (PictureRule)new OwnRule(formula.Motif), formula.View),
     ];
 
     // The same for bodies. After more steps, the last digit decides on which hair a ray ends.
@@ -163,6 +179,8 @@ public sealed class CardCheck : IDisposable
         {
             case NewtonRule newton:
                 return newton.Find(point, limit) is { } found ? new(found.Solution + 1, found.Steps, found.Smooth) : new(0, limit, StaysInside);
+            case OwnRule own:
+                return own.Motif.Flee(point, limit) is { } fled ? new(0, fled.Steps, fled.Smooth) : new(0, limit, StaysInside);
             case FractalRule { JuliaC: var juliaC, Family: var family }:
                 (Complex start, Complex c) = juliaC is { } fixedC ? (point, fixedC) : (0, point);
                 return new(0, Escape.Count(family, start, c, limit), Escape.Smooth(family, start, c, limit) ?? StaysInside);

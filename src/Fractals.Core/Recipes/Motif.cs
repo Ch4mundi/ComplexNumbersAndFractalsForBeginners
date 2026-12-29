@@ -1,4 +1,5 @@
 using System.Numerics;
+using Fractals.Core.Formulas;
 
 namespace Fractals.Core.Recipes;
 
@@ -367,7 +368,7 @@ public sealed record BodyMotif(Body Body, int Steps, double? Knife = null) : Mot
 }
 
 /// <summary>A picture for a formula that the visitor has written. As in <see cref="FamilyMotif"/>, it is a map or a Julia picture.</summary>
-/// <param name="Formula">What becomes of z in each step, as the visitor has written it.</param>
+/// <param name="Formula">What becomes of z in each step, as <see cref="Formulas.Formula.Text"/> gives it.</param>
 /// <param name="IsJulia">See <see cref="FamilyMotif"/>.</param>
 /// <param name="C">See <see cref="FamilyMotif"/>.</param>
 /// <param name="Start">
@@ -379,20 +380,20 @@ public sealed record BodyMotif(Body Body, int Steps, double? Knife = null) : Mot
 public sealed record OwnMotif(
     string Formula, bool IsJulia = false, Complex? C = null, Complex? Start = null, Complex? A = null, Complex? B = null, int? Steps = null) : Motif
 {
-    /// <summary>A longer formula is not read.</summary>
-    public const int LongestFormula = 100;
-
     /// <summary>The formula of the Mandelbrot set, as a beginning.</summary>
     public const string UsualFormula = "z^2 + c";
 
-    // Besides letters and digits.
-    private const string Signs = " .,+-*/^()";
+    // Nobody can drag a ring further than this.
+    private const double Farthest = 30;
 
     /// <summary>The number a as long as nobody has changed it.</summary>
     public static Complex UsualA => 1;
 
     /// <summary>The number b as long as nobody has changed it.</summary>
     public static Complex UsualB => 0.5;
+
+    /// <summary>Where a start of its own lies at first. Not at 0, because many formulas never leave it.</summary>
+    public static Complex UsualStart => new(0, 0.5);
 
     public override Kind Kind => Kind.Own;
 
@@ -401,6 +402,18 @@ public sealed record OwnMotif(
     public override double DeepestZoom => FamilyMotif.DeepestWithSevenDigits;
 
     public override bool IsPossible => Steps is null or (>= FamilyMotif.FewestSteps and <= FamilyMotif.MostSteps)
-        && new[] { C, Start, A, B }.All(number => IsNear(number ?? 0, 3 * Far))
-        && Formula.Length is > 0 and <= LongestFormula && Formula.All(sign => char.IsAsciiLetterOrDigit(sign) || Signs.Contains(sign));
+        && new[] { C, Start, A, B }.All(number => IsNear(number ?? 0, Farthest))
+        && Formulas.Formula.Read(Formula).Formula?.Text == Formula;
+
+    /// <summary>The formula, ready for calculating. There is none if this motif is not possible.</summary>
+    public Formula ReadFormula() => Formulas.Formula.Read(Formula).Formula ?? throw new InvalidOperationException("Nobody can calculate with this formula.");
+
+    /// <summary>The numbers a and b.</summary>
+    public Settings Settings => new(A ?? UsualA, B ?? UsualB);
+
+    /// <summary>When the path for a point of the picture flees. Null if it stays.</summary>
+    /// <param name="point">The point: the start in a Julia picture, and c on the map.</param>
+    /// <param name="limit">After so many steps the search ends.</param>
+    public Fled? Flee(Complex point, int limit) =>
+        IsJulia ? ReadFormula().Flee(point, C ?? 0, Settings, limit) : ReadFormula().Flee(Start ?? point, point, Settings, limit);
 }

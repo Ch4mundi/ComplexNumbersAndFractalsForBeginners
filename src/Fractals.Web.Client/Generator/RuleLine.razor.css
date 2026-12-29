@@ -32,9 +32,36 @@ var {
 }
 
 sup,
-sub {
+sub,
+.own ::deep sup {
     font-size: 0.65em;
     line-height: 0; /* or the line would become higher than without them */
+}
+
+.own ::deep var {
+    font-style: italic;
+}
+
+/* A formula of the visitor can have any length. It stays on one line that can be scrolled, so that nothing moves while they are typing. */
+.own,
+.own .formula {
+    min-width: 0;
+}
+
+.own .formula {
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+}
+
+@media (min-width: 60.0625rem) {
+    .own {
+        flex-wrap: nowrap;
+    }
+
+    .own span:last-child {
+        flex: none;
+    }
 }
 
 @media (max-width: 60rem) {

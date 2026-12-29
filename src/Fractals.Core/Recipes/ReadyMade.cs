@@ -41,8 +41,8 @@ public sealed record ReadyMade(string Key, Recipe Recipe)
         Of("julia-body-open", new BodyMotif(new JuliaBody(-1), Steps: 60, Knife: 0), Colours(Palette.Classic, 0.5, 0.15), new(-1.1, 0.75, 3.3)),
 
         new("own-sine", new Recipe(new OwnMotif("c*sin(z)", IsJulia: true, new Complex(1, 0.4)))),
-        Of("own-cosine", new OwnMotif("c*cos(z)"), Colours(Palette.Embers, 0.3, 0.55), new(0, 0, 13)),
-        Of("own-cube", new OwnMotif("z^3 + c*sin(z)"), Colours(Palette.Lagoon, 0.3, 0.6)),
+        Of("own-cosine", new OwnMotif("c*cos(z)", C: new Complex(1.3, 0.5)), Colours(Palette.Embers, 0.3, 0.55), new(0, 0, 13)),
+        Of("own-cube", new OwnMotif("z^3 + c*sin(z)", C: new Complex(-1.1, 0.6)), Colours(Palette.Lagoon, 0.6, 0.35), new(-0.35, 0, 3.4)),
         Of("own-sine-of-square", new OwnMotif("sin(z^2) + c", IsJulia: true, new Complex(0.3, 0.5)), Colours(Palette.Blossom, 0.3, 0.6), new(0, 0, 5.6)),
         Of("own-holes", new OwnMotif("z^2 + c/z^2", IsJulia: true, new Complex(0.05, 0.02)), null, new(0, 0, 3.8)),
     ];

@@ -25,6 +25,7 @@ const MOST_PIXELS = 3840 * 2160; // even if a screen has more: each of them need
 const ORBIT_WIDTH = 1024; // points in one row of the texture
 const STAYS_INSIDE = '-1000.'; // in place of a number of steps, which can be a little below 0
 const BRIGHTEST = '.001', DARKEST = '.95'; // as in Palette.cs: a solution only gets darker, however many steps it takes
+const MOST_PROGRAMS = 16; // on the card. Whoever types a formula makes a new one with every key
 const STEP_BITS = 24; // the lower part of the first number. The upper part is the number of a solution, or 0
 
 const VERTEX_SHADER = `#version 300 es
@@ -33,7 +34,7 @@ void main() { // one triangle that covers the whole picture
 }`;
 
 // It is translated once for every rule, so no pixel has to ask which rule it is.
-const countShader = rule => rule.body ? bodyShader(rule) : rule.solutions > 0 ? searchShader(rule) : fleeShader(rule);
+const countShader = rule => rule.body ? bodyShader(rule) : rule.formula ? formulaShader(rule) : rule.solutions > 0 ? searchShader(rule) : fleeShader(rule);
 
 // The twin of Escape.cs and Differences.cs.
 const fleeShader = ({ power, fold, isStart, hasDifferences }) => `#version 300 es
@@ -102,6 +103,128 @@ void main() {
     }
     float distance2 = dot(z, z);
     float smoothSteps = distance2 > 1e4 ? float(far) - log2(.5 * log2(distance2)) / log2(${power}.) : float(steps);
+    result = uvec2(uint(steps), floatBitsToUint(smoothSteps));
+}`;
+
+// z to a whole power, with as few multiplications as possible and without a loop. The twin of Held.Power.
+const writtenPower = power => {
+    const steps = [];
+    let result = '';
+    for (let rest = power; rest > 0; rest >>= 1) {
+        if (rest & 1) {
+            steps.push(result ? 'result = times(result, z);' : 'vec2 result = z;');
+            result = 'result';
+        }
+        if (rest > 1) steps.push('z = times(z, z);');
+    }
+    return `vec2 power${power}(vec2 z) { ${steps.join(' ')} return ${result || 'vec2(1., 0.)'}; }`;
+};
+
+// The twin of Formula.cs and Held.cs, which explain how it works. Both have to change together. The formula does not come from the visitor, but from
+// CardText.cs, and consists only of the words below.
+const formulaShader = ({ formula, isStart }) => `#version 300 es
+precision highp float;
+precision highp int;
+
+uniform vec2 centre;
+uniform vec2 halfSize;
+uniform float pixelStep;
+uniform float coarseness;
+uniform int limit;
+uniform vec2 juliaC;
+uniform vec2 start;       // of all paths on a map
+uniform bool startsAtC;   // instead
+uniform vec2 a;
+uniform vec2 b;
+
+out uvec2 result; // the number of steps, and the same with decimals, or STAYS_INSIDE
+
+const int MOST_STEPS = 1 << 20;
+const float FAR = 1000., LARGEST = 1e18, SMALLEST_SQUARE = 1e-36, SMALLEST_DIFFERENCE = 1e-9;
+const float LARGEST_ANGLE = 1e6, LARGEST_EXPONENT = 42., LARGEST_FOR_TAN = 20., HALF_TURN = 3.14159265;
+
+vec2 hold(vec2 z) { return clamp(z, -LARGEST, LARGEST); }
+
+vec2 times(vec2 a, vec2 b) { return hold(vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x)); }
+
+vec2 dividedBy(vec2 a, vec2 b) {
+    float size = max(abs(b.x), abs(b.y));
+    if (size < 1. / LARGEST) return vec2(LARGEST, 0.);
+    b /= size;
+    return hold(vec2(a.x * b.x + a.y * b.y, a.y * b.x - a.x * b.y) / dot(b, b) / size);
+}
+
+float angle(float x) { return abs(x) > LARGEST_ANGLE ? 0. : x; }
+
+float exponent(float x) { return clamp(x, -LARGEST_EXPONENT, LARGEST_EXPONENT); }
+
+vec2 complexExp(vec2 z) { return hold(exp(min(z.x, LARGEST_EXPONENT)) * vec2(cos(angle(z.y)), sin(angle(z.y)))); }
+
+vec2 complexLog(vec2 z) { return vec2(.5 * log(max(dot(z, z), SMALLEST_SQUARE)), z.y == 0. ? (z.x < 0. ? HALF_TURN : 0.) : atan(z.y, z.x)); }
+
+vec2 complexSqrt(vec2 z) {
+    float root = sqrt(.5 * (length(z) + abs(z.x)));
+    if (root == 0.) return vec2(0.);
+    return z.x >= 0. ? vec2(root, z.y / (2. * root)) : vec2(abs(z.y) / (2. * root), z.y < 0. ? -root : root);
+}
+
+vec2 complexSin(vec2 z) {
+    vec2 at = vec2(angle(z.x), exponent(z.y));
+    return hold(vec2(sin(at.x) * cosh(at.y), cos(at.x) * sinh(at.y)));
+}
+
+vec2 complexCos(vec2 z) {
+    vec2 at = vec2(angle(z.x), exponent(z.y));
+    return hold(vec2(cos(at.x) * cosh(at.y), -sin(at.x) * sinh(at.y)));
+}
+
+vec2 complexTan(vec2 z) {
+    vec2 at = 2. * vec2(angle(z.x), clamp(z.y, -LARGEST_FOR_TAN, LARGEST_FOR_TAN));
+    return hold(vec2(sin(at.x), sinh(at.y)) / max(cos(at.x) + cosh(at.y), 1. / LARGEST));
+}
+
+vec2 complexSinh(vec2 z) {
+    vec2 at = vec2(exponent(z.x), angle(z.y));
+    return hold(vec2(sinh(at.x) * cos(at.y), cosh(at.x) * sin(at.y)));
+}
+
+vec2 complexCosh(vec2 z) {
+    vec2 at = vec2(exponent(z.x), angle(z.y));
+    return hold(vec2(cosh(at.x) * cos(at.y), sinh(at.x) * sin(at.y)));
+}
+
+vec2 complexConj(vec2 z) { return vec2(z.x, -z.y); }
+
+vec2 complexAbs(vec2 z) { return vec2(length(z), 0.); }
+
+vec2 complexRe(vec2 z) { return vec2(z.x, 0.); }
+
+vec2 complexIm(vec2 z) { return vec2(z.y, 0.); }
+
+vec2 power(vec2 z, vec2 p) { return complexExp(times(p, complexLog(z))); }
+
+${Array.from({ length: 16 }, (_, power) => writtenPower(power)).join('\n')}
+
+float height(float far) { return log(log(far * far + 2.71828183)); }
+
+void main() {
+    vec2 point = centre + (gl_FragCoord.xy * coarseness - halfSize) * pixelStep;
+    vec2 c = ${isStart ? 'juliaC' : 'point'};
+    vec2 z = ${isStart ? 'point' : 'startsAtC ? point : start'};
+    float before = 0., far = length(z);
+    int steps = 0;
+    for (; steps < MOST_STEPS; steps++) {
+        if (steps >= limit || far > FAR) break;
+        z = ${formula};
+        before = far;
+        far = length(z);
+    }
+    if (far <= FAR) {
+        result = uvec2(uint(limit), floatBitsToUint(${STAYS_INSIDE}));
+        return;
+    }
+    float last = height(min(far, LARGEST));
+    float smoothSteps = steps == 0 ? 0. : float(steps) - (last - height(FAR)) / max(last - height(before), SMALLEST_DIFFERENCE);
     result = uvec2(uint(steps), floatBitsToUint(smoothSteps));
 }`;
 
@@ -334,8 +457,8 @@ const fractals = new Map(); // element id -> Fractal
 /**
  * Returns false if this browser cannot do it. "resized" gets the size of the picture in pixels, also at the beginning, "moved" how
  * far the visitor has dragged it to the right and down, "zoomed" a factor and the place that should stay where it is, all in these
- * pixels. "noted" gets "wheel" or "finger" if the visitor tries something that needs an explanation, "home" for the key 0, and "lost",
- * "restored" or "broken" if something happens to the graphics card.
+ * pixels. "noted" gets "wheel" or "finger" if the visitor tries something that needs an explanation, "home" for the key 0, "lost",
+ * "restored" or "broken" if something happens to the graphics card, and "refused" if it does not accept a formula of the visitor.
  */
 export function create(id, description, sharpness, resized, moved, zoomed, noted) {
     dispose(id);
@@ -370,6 +493,17 @@ export function show(id, power, fold, isStart, hasDifferences, centreX, centreY,
     fractals.get(id)?.show({
         rule: { power, fold, isStart, hasDifferences, solutions: solutions.length / 2 }, centre: [centreX, centreY], pixelStep, limit, atLeast: allFlee ? limit : -1,
         juliaC: [juliaX, juliaY], solutions, stepLength, fromReference: [fromX, fromY],
+    }, factor, right, up);
+}
+
+/**
+ * The same for a formula, which has to come from CardText.cs. "numbers" are c, the start of all paths, a and b, two of each. On a map, "startsAtC"
+ * says that a path starts at the c to which it belongs.
+ */
+export function showFormula(id, formula, isStart, startsAtC, numbers, centreX, centreY, pixelStep, limit, factor, right, up) {
+    fractals.get(id)?.show({
+        rule: { formula, isStart }, startsAtC, juliaC: numbers.slice(0, 2), start: numbers.slice(2, 4), a: numbers.slice(4, 6), b: numbers.slice(6, 8),
+        centre: [centreX, centreY], pixelStep, limit, atLeast: -1,
     }, factor, right, up);
 }
 
@@ -650,7 +784,20 @@ class Fractal {
 
     /** Begins a picture with its first portion. Returns false if the program for it is still being translated. */
     #start(coarseness, looks) {
-        const program = this.#program(countShader(this.#wanted.rule));
+        let program;
+        try {
+            program = this.#program(countShader(this.#wanted.rule));
+        } catch (error) {
+            if (!this.#wanted.rule.formula) {
+                throw error;
+            }
+
+            // Only this formula cannot be drawn. The last picture stays, until there is another one.
+            this.#waiting.splice(0).forEach(({ reject }) => reject(error));
+            this.#tell.noted('refused');
+            console.error(error);
+            return true;
+        }
         if (!program) {
             this.#wait(10);
             return false;
@@ -690,6 +837,8 @@ class Fractal {
         gl.uniform2f(places.juliaC, ...this.#wanted.juliaC);
         if (isBody) {
             this.#placeBody(places, looks);
+        } else if (this.#wanted.rule.formula) {
+            this.#placeFormula(places);
         } else {
             this.#placePlane(places);
         }
@@ -719,6 +868,16 @@ class Fractal {
         gl.uniform2f(places.fromReference, ...fromReference);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, this.#textures.orbit);
+    }
+
+    #placeFormula(places) {
+        const gl = this.#gl;
+        const { centre, startsAtC } = this.#wanted;
+        gl.uniform2f(places.centre, ...centre);
+        gl.uniform1i(places.startsAtC, startsAtC);
+        for (const name of ['start', 'a', 'b']) {
+            gl.uniform2f(places[name], ...this.#wanted[name]);
+        }
     }
 
     #placeBody(places, looks) {
@@ -922,6 +1081,7 @@ class Fractal {
     #program(shader, mustWait = false) {
         const gl = this.#gl;
         let entry = this.#programs.get(shader);
+        this.#programs.delete(shader); // the last one that was needed stands at the end
         if (!entry) {
             const program = gl.createProgram();
             for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX_SHADER], [gl.FRAGMENT_SHADER, shader]]) {
@@ -929,10 +1089,17 @@ class Fractal {
                 gl.shaderSource(part, text);
                 gl.compileShader(part);
                 gl.attachShader(program, part);
+                gl.deleteShader(part); // as soon as its program is deleted
             }
             gl.linkProgram(program);
             entry = { program, places: null };
-            this.#programs.set(shader, entry);
+        }
+        this.#programs.set(shader, entry);
+        if (this.#programs.size > MOST_PROGRAMS) {
+            // The picture that is being drawn has asked for its program just before.
+            const [oldest, { program }] = this.#programs.entries().next().value;
+            this.#programs.delete(oldest);
+            gl.deleteProgram(program);
         }
         if (!entry.places) {
             const parallel = gl.getExtension('KHR_parallel_shader_compile');

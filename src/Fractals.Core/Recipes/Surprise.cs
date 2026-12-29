@@ -14,7 +14,7 @@ public sealed class Surprise(Random random)
     private const int Rays = 135;
 
     /// <summary>A picture of this kind that nobody has seen before.</summary>
-    /// <param name="kind">Every kind but <see cref="Kind.Own"/>.</param>
+    /// <param name="kind">What it is to be.</param>
     /// <param name="shape">The shape of the picture.</param>
     public Recipe Draw(Kind kind, Shape shape)
     {
@@ -38,7 +38,7 @@ public sealed class Surprise(Random random)
         Kind.Copies => TryCopies(shape),
         Kind.Clouds => TryCloud(shape),
         Kind.Space => TryBody(shape),
-        _ => throw new NotSupportedException("Formulas cannot be drawn by lot yet."),
+        _ => TryOwn(shape),
     };
 
     private Recipe? TryFamily(Shape shape)
@@ -83,13 +83,17 @@ public sealed class Surprise(Random random)
         const double PixelsInARow = 1000, Clear = 0.15; // two colours so far apart in a palette are clearly different
         PictureSize size = SizeFor(recipe.Shape, Points);
         double pixel = recipe.Seen.Width / PixelsInARow;
-        double?[] seen = Look(recipe, size, steps), beside = Look(recipe, size, point => steps(point + pixel));
-
+        double?[] seen = Look(recipe, size, steps);
         int fled = seen.Count(value => value is not null);
+        if (fled < 0.4 * seen.Length || seen.OfType<double>().Select(value => (int)value).Distinct().Count() < 12)
+        {
+            return false;
+        }
+
+        double?[] beside = Look(recipe, size, point => steps(point + pixel));
         int rough = seen.Zip(beside, (here, there) => here is not null && !(Math.Abs(Place(there) - Place(here)) < Clear)).Count(isRough => isRough);
-        return fled >= 0.4 * seen.Length && rough <= 0.6 * fled
-            && seen.OfType<double>().Select(value => (int)value).Distinct().Count() >= 12
-            && (recipe.Motif is FamilyMotif { IsJulia: true } || Bends(seen, size.Width) >= 0.1);
+        return rough <= 0.6 * fled
+            && (recipe.Motif is FamilyMotif { IsJulia: true } or OwnMotif { IsJulia: true } || Bends(seen, size.Width) >= 0.1);
 
         double Place(double? value) => value is { } known ? Math.Sqrt(Math.Max(0, known + 2)) * recipe.Colours.Density : double.NaN;
     }
@@ -107,6 +111,47 @@ public sealed class Surprise(Random random)
         }
 
         return (double)bends / Math.Max(1, all);
+    }
+
+    private Recipe? TryOwn(Shape shape)
+    {
+        string formula = SomeFormula();
+        Complex? a = formula.Contains('a') ? Rounded(Somewhere(1.5), 2) : null;
+        OwnMotif motif = new(formula, A: a);
+        View home = new Recipe(motif, motif.UsualColours, shape).Home;
+        if (Edge(motif.Home, c => motif.Flee(c, 300) is null) is not { } edge)
+        {
+            return null;
+        }
+
+        bool isJulia = random.Next(2) == 0;
+        motif = isJulia ? motif with { IsJulia = true, C = Rounded(edge + Somewhere(0.05), 3) } : motif;
+        Recipe recipe = new(motif, SomeColours(0.2, 0.5), shape, isJulia
+            ? home with { Width = home.Width * Between(0.45, 1) }
+            : Around(edge, home.Width / Math.Pow(10, Between(0.2, 2)), home));
+
+        // A formula takes longer than z² + c, and for a look so many steps are enough.
+        return IsWorthALook(recipe, point => motif.Flee(point, 250)?.Smooth) ? recipe : null;
+    }
+
+    /// <summary>A formula from one of a few patterns. Each of them has been looked at, and most of its pictures are worth it.</summary>
+    private string SomeFormula()
+    {
+        string function = One("sin", "cos", "sinh", "cosh"), power = One("2", "3", "4");
+        return random.Next(9) switch
+        {
+            0 => $"c*{function}(z)",
+            1 => $"z^{power} + c*{function}(z)",
+            2 => $"{function}(z^{power}) + c",
+            3 => $"z^{power} + c/z^{One("2", "3")}",
+            4 => $"z^{power} + a*z + c",
+            5 => $"z^2*{function}(z) + c",
+            6 => $"conj(z)^{power} + a*z^2 + c",
+            7 => $"c*z*(a - z^{One("1", "2")})".Replace("z^1", "z"),
+            _ => $"(z^{power} + c)/(z + a)",
+        };
+
+        string One(params string[] all) => all[random.Next(all.Length)];
     }
 
     private Recipe? TryNewton(Shape shape)

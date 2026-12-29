@@ -14,12 +14,10 @@ public class GeneratorTests
     private static readonly PictureSize Desktop = new(1000, 600);
     private static readonly Complex Ring = new(-0.8, 0.156);
 
-    private static IEnumerable<ReadyMade> Drawable => ReadyMade.All.Where(picture => Drawing.CanDraw(picture.Recipe.Motif.Kind));
-
     // ---------------------------------------------------------------- from the recipe to the picture
 
     [Test]
-    public void EveryKindThatCanBeChosenHasPicturesAndTheOthersHaveNone()
+    public void EveryPictureIsDrawnEitherByTheCardOrByCSharp()
     {
         foreach (ReadyMade picture in ReadyMade.All)
         {
@@ -33,9 +31,7 @@ public class GeneratorTests
                 isForTheCard = false;
             }
 
-            bool isForCSharp = DrawnPicture.IsFor(picture.Recipe.Motif);
-            Assert.That(isForTheCard && isForCSharp, Is.False, picture.Key);
-            Assert.That(isForTheCard || isForCSharp, Is.EqualTo(Drawing.CanDraw(picture.Recipe.Motif.Kind)), picture.Key);
+            Assert.That(isForTheCard, Is.Not.EqualTo(DrawnPicture.IsFor(picture.Recipe.Motif)), picture.Key);
         }
     }
 
@@ -184,7 +180,7 @@ public class GeneratorTests
     [Test]
     public void TheSlidersReachTheColoursOfEveryPicture()
     {
-        foreach (ReadyMade picture in Drawable)
+        foreach (ReadyMade picture in ReadyMade.All)
         {
             ColourScale scale = ColourScale.For(picture.Recipe.Motif.Kind);
             Colouring colours = picture.Recipe.Colours;
@@ -229,10 +225,9 @@ public class GeneratorTests
     public void EveryButtonHasItsPicture()
     {
         string folder = Path.Combine(FindRoot(), "src", "Fractals.Web", "wwwroot", "images", "generator");
-        IEnumerable<string> needed = Drawable.Concat(Enum.GetValues<Kind>().Select(kind => ReadyMade.Of(kind).First())).Select(picture => picture.Key).Distinct();
         string[] there = [.. Directory.GetFiles(folder).Select(file => Path.GetFileName(file))];
 
-        Assert.That(there, Is.EquivalentTo(needed.Select(key => $"{key}.webp")));
+        Assert.That(there, Is.EquivalentTo(ReadyMade.All.Select(picture => $"{picture.Key}.webp")));
         Assert.That(there.Max(file => new FileInfo(Path.Combine(folder, file)).Length), Is.LessThan(60_000));
     }
 

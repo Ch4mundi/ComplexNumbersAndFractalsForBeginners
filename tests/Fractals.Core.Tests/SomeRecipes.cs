@@ -6,8 +6,6 @@ namespace Fractals.Core.Tests;
 /// <summary>Any recipe that the workbench can make, by lot.</summary>
 internal sealed class SomeRecipes(Random random)
 {
-    private const string Signs = "zcabipe0123456789 .,+-*/^()";
-
     public Recipe Next()
     {
         Motif motif = SomeMotif();
@@ -31,7 +29,7 @@ internal sealed class SomeRecipes(Random random)
                 ? new BodyMotif(new Mandelbulb(random.Next(2, 11)), random.Next(2, 21), IsLeftOut ? null : Between(-1.3, 1.3))
                 : new BodyMotif(new JuliaBody(Place()), random.Next(2, 101), IsLeftOut ? null : Between(-1.3, 1.3)),
             _ => new OwnMotif(
-                string.Concat(Enumerable.Range(0, random.Next(1, 101)).Select(_ => Signs[random.Next(Signs.Length)])),
+                new SomeFormulas(random).Next().Text,
                 random.Next(2) == 0, SomePlace(), SomePlace(), SomePlace(), SomePlace(), SomeSteps()),
         };
         return motif.IsPossible ? motif : SomeMotif();

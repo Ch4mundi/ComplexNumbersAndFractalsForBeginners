@@ -140,6 +140,12 @@ public enum FractalNote
 
     /// <summary>The graphics card does not accept the program.</summary>
     Broken,
+
+    /// <summary>The graphics card does not accept the program for a formula of the visitor. All others can still be drawn.</summary>
+    Refused,
+
+    /// <summary>There is something else to draw than the refused formula.</summary>
+    Replaced,
 }
 
 /// <summary>
@@ -160,6 +166,7 @@ public sealed partial class FractalView : MovableView, IDisposable
     private Colouring? _colouring;
     private int? _limit;
     private View? _sent;
+    private string? _refused; // the formula that the graphics card does not accept, as long as nothing else is to be drawn
     private ReferenceOrbit? _reference;
     private (TwoDoubles X, TwoDoubles Y)? _pointer;
 
@@ -294,6 +301,8 @@ public sealed partial class FractalView : MovableView, IDisposable
         ShowStill(_id, _description, pixels, size.Width, size.Height);
     }
 
+    private static string? FormulaOf(PictureRule rule) => (rule as OwnRule)?.Formula.ForTheCard;
+
     public void Dispose() => Dispose(_id);
 
     protected override void Stay() => Stay(_id);
@@ -318,6 +327,10 @@ public sealed partial class FractalView : MovableView, IDisposable
             case "restored":
                 _noted(FractalNote.Restored);
                 break;
+            case "refused":
+                _refused = FormulaOf(_rule);
+                _noted(FractalNote.Refused);
+                break;
             case "broken":
                 IsSupported = false;
                 _noted(FractalNote.Broken);
@@ -335,6 +348,12 @@ public sealed partial class FractalView : MovableView, IDisposable
             return;
         }
 
+        if (_refused is not null && _refused != FormulaOf(_rule))
+        {
+            _refused = null;
+            _noted(FractalNote.Replaced);
+        }
+
         (double factor, double right, double up) = (_sent ?? View).Within(View, Size);
         _sent = View;
         if (_rule is BodyRule body)
@@ -343,6 +362,14 @@ public sealed partial class FractalView : MovableView, IDisposable
             (Point3 toRight, Point3 toTop, Point3 back) = Photo.CameraAt(View.X.High, View.Y.High);
             ShowBody(_id, name, body.Body.Power, c.Real, c.Imaginary, Limit, body.Knife,
                 [toRight.X, toRight.Y, toRight.Z, toTop.X, toTop.Y, toTop.Z, back.X, back.Y, back.Z], View.PixelStep(Size), factor);
+            return;
+        }
+
+        if (_rule is OwnRule own)
+        {
+            Complex[] numbers = [own.Motif.C ?? 0, own.Motif.Start ?? 0, own.Motif.Settings.A, own.Motif.Settings.B];
+            ShowFormula(_id, own.Formula.ForTheCard, own.Motif.IsJulia, own.Motif.Start is null, [.. numbers.SelectMany(number => new[] { number.Real, number.Imaginary })],
+                View.X.High, View.Y.High, View.PixelStep(Size), Limit, factor, right, up);
             return;
         }
 
@@ -407,6 +434,10 @@ public sealed partial class FractalView : MovableView, IDisposable
     [JSImport("showBody", "fractal")]
     private static partial void ShowBody(string id, string body, int power, double juliaX, double juliaY, int limit, double knife, double[] camera,
         double pixelStep, double factor);
+
+    [JSImport("showFormula", "fractal")]
+    private static partial void ShowFormula(string id, string formula, bool isStart, bool startsAtC, double[] numbers, double centreX, double centreY,
+        double pixelStep, int limit, double factor, double right, double up);
 
     [JSImport("setOrbit", "fractal")]
     private static partial void SetOrbit(string id, [JSMarshalAs<JSType.MemoryView>] Span<byte> points);

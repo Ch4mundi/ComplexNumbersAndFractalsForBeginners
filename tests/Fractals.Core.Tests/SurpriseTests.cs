@@ -11,6 +11,7 @@ public class SurpriseTests
     [TestCase(Kind.Copies)]
     [TestCase(Kind.Clouds)]
     [TestCase(Kind.Space)]
+    [TestCase(Kind.Own)]
     public void Every_draw_is_possible_and_another_one(Kind kind)
     {
         Surprise surprise = new(new Random(1));
@@ -67,6 +68,41 @@ public class SurpriseTests
         }
     }
 
+    // The same for formulas, here with all steps. A little more is allowed, because the draw has counted fewer of them.
+    [Test]
+    public void Own_formulas_are_not_nearly_black_and_no_sand()
+    {
+        Surprise surprise = new(new Random(6));
+        PictureSize size = new(41, 25);
+        HashSet<string> formulas = [];
+        for (int i = 0; i < Draws; i++)
+        {
+            Recipe recipe = surprise.Draw(Kind.Own, Shape.Usual);
+            var motif = (OwnMotif)recipe.Motif;
+            View view = recipe.SeenIn(size);
+            int black = 0, rough = 0;
+            for (int pixel = 0; pixel < size.Width * size.Height; pixel++)
+            {
+                double? here = StepsAt(0.5), beside = StepsAt(0.541);
+                black += here is null ? 1 : 0;
+                rough += here is { } a && !(beside is { } b && recipe.Colours.Density * Math.Abs(Math.Sqrt(a + 2) - Math.Sqrt(b + 2)) < 0.15) ? 1 : 0;
+
+                double? StepsAt(double right)
+                {
+                    (TwoDoubles x, TwoDoubles y) = view.At(pixel % size.Width + right, pixel / size.Width + 0.5, size);
+                    return motif.Flee(new(x.High, y.High), view.StepLimit)?.Smooth;
+                }
+            }
+
+            Assert.That(black, Is.LessThan(0.75 * size.Width * size.Height), RecipeLink.Write(recipe));
+            Assert.That(rough, Is.LessThan(0.75 * (size.Width * size.Height - black)), RecipeLink.Write(recipe));
+            Assert.That(motif.A is not null, Is.EqualTo(motif.ReadFormula().Has(Formulas.Letter.A)), motif.Formula);
+            formulas.Add(motif.Formula);
+        }
+
+        Assert.That(formulas, Has.Count.GreaterThan(30));
+    }
+
     [Test]
     public void Newton_pictures_have_several_colours()
     {
@@ -108,7 +144,7 @@ public class SurpriseTests
     [Test]
     public void The_same_lots_draw_the_same_picture()
     {
-        foreach (Kind kind in new[] { Kind.Mandelbrot, Kind.Newton, Kind.Copies, Kind.Clouds, Kind.Space })
+        foreach (Kind kind in Enum.GetValues<Kind>())
         {
             Assert.That(new Surprise(new Random(5)).Draw(kind, Shape.Usual), Is.EqualTo(new Surprise(new Random(5)).Draw(kind, Shape.Usual)));
         }

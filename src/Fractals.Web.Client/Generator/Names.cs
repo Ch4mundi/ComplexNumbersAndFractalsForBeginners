@@ -85,6 +85,12 @@ public static class Names
         _ => throw new ArgumentOutOfRangeException(nameof(picture), picture.Key, "This picture has no name yet."),
     };
 
+    /// <summary>What stands above the small picture beside this one, see <see cref="Drawing.SmallOf"/>.</summary>
+    public static string SmallPicture(Recipe recipe, Lang lang) =>
+        recipe.Motif is FamilyMotif { IsJulia: true } or OwnMotif { IsJulia: true } ? lang.Pick("Map: where is c?", "Karte: Wo liegt c?")
+        : Drawing.HasRingForC(recipe) ? lang.Pick("Julia picture of the ring", "Julia-Bild zum Ring")
+        : lang.Pick("Julia picture of the middle", "Julia-Bild zur Mitte");
+
     /// <summary>The letters of the solutions in the equation, and beside their rings.</summary>
     public static string Letter(int solution) => "abcde"[solution].ToString();
 

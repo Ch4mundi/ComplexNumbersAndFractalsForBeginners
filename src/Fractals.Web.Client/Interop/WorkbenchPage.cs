@@ -42,6 +42,11 @@ public sealed partial class WorkbenchPage : IDisposable
     /// <summary>Goes back from the full screen.</summary>
     public void Reduce() => ReduceElement();
 
+    /// <summary>Types something into a text field where its cursor is. The keyboard of a phone stays open.</summary>
+    /// <param name="id">The id of the field.</param>
+    /// <param name="text">Mostly a single sign. It takes the place of whatever is marked.</param>
+    public static void TypeInto(string id, string text) => TypeText(id, text);
+
     public void Dispose() => End();
 
     [JSImport("begin", "workbench")]
@@ -61,6 +66,9 @@ public sealed partial class WorkbenchPage : IDisposable
 
     [JSImport("reduce", "workbench")]
     private static partial void ReduceElement();
+
+    [JSImport("type", "workbench")]
+    private static partial void TypeText(string id, string text);
 
     [JSImport("end", "workbench")]
     private static partial void End();

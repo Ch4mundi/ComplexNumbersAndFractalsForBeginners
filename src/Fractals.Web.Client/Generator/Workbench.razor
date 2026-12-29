@@ -12,8 +12,7 @@
     <div class="kinds" role="group" aria-label="@Lang.Pick("Kinds of fractals", "Arten von Fraktalen")">
         @foreach (Kind kind in Enum.GetValues<Kind>())
         {
-            <button type="button" id="@IdOf(kind)" aria-pressed="@(kind == Now.Motif.Kind ? "true" : "false")" disabled="@(!Drawing.CanDraw(kind))"
-                    @onclick="() => Choose(kind)">
+            <button type="button" id="@IdOf(kind)" aria-pressed="@(kind == Now.Motif.Kind ? "true" : "false")" @onclick="() => Choose(kind)">
                 <img src="@ImageOf(ReadyMade.Of(kind).First())" width="480" height="288" alt="" />
                 @kind.Name(Lang)
             </button>
@@ -49,7 +48,7 @@
             <RuleLine Lang="Lang" Recipe="Now" />
 
             <div class="tools">
-                <button type="button" @onclick="@(() => Change(_surprise.Draw(Now.Motif.Kind, Now.Shape)))">@Lang.Pick("Surprise me", "Überrasch mich")</button>
+                <button type="button" @onclick="@(() => Replace(_surprise.Draw(Now.Motif.Kind, Now.Shape)))">@Lang.Pick("Surprise me", "Überrasch mich")</button>
                 <button type="button" class="quiet arrow" disabled="@(!_history.CanUndo)" aria-label="@Lang.Pick("Undo", "Rückgängig")" title="@Lang.Pick("Undo", "Rückgängig")" @onclick="Undo">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)" /></svg>
                 </button>
@@ -83,7 +82,7 @@
                 @switch (Now.Motif)
                 {
                     case FamilyMotif:
-                        <FamilySettings Lang="Lang" Recipe="Now" Limit="@(_view is { Limit: > 0 } view ? view.Limit : Now.Seen.StepLimit)" HasCard="HasCard" Changed="Take" />
+                        <FamilySettings Lang="Lang" Recipe="Now" Limit="@Limit" HasCard="HasCard" Changed="Take" />
                         break;
                     case NewtonMotif:
                         <NewtonSettings Lang="Lang" Recipe="Now" HasCard="HasCard" Changed="Take" />
@@ -96,6 +95,9 @@
                         break;
                     case BodyMotif:
                         <SpaceSettings Lang="Lang" Recipe="Now" HasCard="HasCard" Changed="Take" LookFromAbove="LookFromAbove" />
+                        break;
+                    case OwnMotif:
+                        <OwnSettings Lang="Lang" Recipe="Now" Round="_round" Limit="@Limit" HasCard="HasCard" Changed="Take" />
                         break;
                 }
             </div>
@@ -110,7 +112,7 @@
         <div class="strip">
             @foreach (ReadyMade picture in ReadyMade.Of(Now.Motif.Kind))
             {
-                <button type="button" @key="picture.Key" aria-pressed="@(picture.Recipe == Now ? "true" : "false")" @onclick="() => Change(picture.Recipe)">
+                <button type="button" @key="picture.Key" aria-pressed="@(picture.Recipe == Now ? "true" : "false")" @onclick="() => Replace(picture.Recipe)">
                     <img src="@ImageOf(picture)" width="480" height="288" alt="" />
                     @picture.Name(Lang)
                 </button>
@@ -141,6 +143,7 @@
     private bool _isReplaced;
     private bool _isWhole; // the picture fills the screen
     private bool _isGone;
+    private int _round; // grows whenever a whole new recipe takes the place of the old one, and not only one of its numbers
     private bool _isOurMove; // the picture moves because of a button, not because of the visitor's hand
     private PictureSize _size;
     private (PictureRule Rule, View? View, int? Steps)? _drawn;
@@ -168,6 +171,9 @@
     private MovableView? Active => IsDrawn ? _drawnView : _view;
 
     private bool CanMove => IsDrawn ? _drawnView is not null : _canvas is { CanMove: true };
+
+    // After so many steps the large picture gives up.
+    private int Limit => _view is { Limit: > 0 } view ? view.Limit : Now.Seen.StepLimit;
 
     private string Description =>
         Lang.Pick("Your picture. The settings beside it say what it shows.", "Dein Bild. Die Einstellungen daneben sagen, was es zeigt.");
@@ -271,14 +277,22 @@
         Show();
     }
 
+    private void Replace(Recipe next)
+    {
+        _round++;
+        Change(next);
+    }
+
     private void Undo()
     {
+        _round++;
         _history.Undo();
         Show();
     }
 
     private void Redo()
     {
+        _round++;
         _history.Redo();
         Show();
     }
@@ -287,7 +301,7 @@
     {
         if (kind != Now.Motif.Kind)
         {
-            Change(ReadyMade.Of(kind).First().Recipe);
+            Replace(ReadyMade.Of(kind).First().Recipe);
         }
     }
 
@@ -296,6 +310,7 @@
     {
         if (Read(address) is { } recipe)
         {
+            _round++;
             _history.Change(recipe);
             Draw();
             StateHasChanged();
@@ -310,9 +325,8 @@
             return null;
         }
 
-        bool canDraw = Drawing.CanDraw(recipe.Motif.Kind);
-        _isReplaced = !isExact || !canDraw;
-        return canDraw ? recipe : ReadyMade.All[0].Recipe;
+        _isReplaced = !isExact;
+        return recipe;
     }
 
     // ---------------------------------------------------------------- the picture
@@ -463,6 +477,7 @@
             _ when !IsDrawn && !HasCard => [], // the picture is still
             NewtonMotif newton => newton.Solutions.Index().ToDictionary(solution => new Ring(Kind.Newton, Names.Letter(solution.Index), solution.Index), solution => solution.Item),
             CopiesMotif copies => copies.Rings().Index().ToDictionary(ring => new Ring(Kind.Copies, Names.Letters(copies.Pattern)[ring.Index], ring.Index), ring => ring.Item),
+            OwnMotif => Drawing.RingsOf(Now).ToDictionary(ring => new Ring(Kind.Own, ring.Key, 0), ring => ring.Value),
             _ when Drawing.HasRingForC(Now) => new() { [new Ring(Now.Motif.Kind, "c", 0)] = Now.C!.Value },
             _ => [],
         };
@@ -483,6 +498,7 @@
                     {
                         NewtonMotif => Now.WithSolution(ring.Number, moved),
                         CopiesMotif copies => Now with { Motif = copies.WithRing(ring.Number, moved) },
+                        OwnMotif => Now.WithRing(ring.Name, moved),
                         _ => Now.WithC(moved),
                     }, ring.Name);
                     StateHasChanged();

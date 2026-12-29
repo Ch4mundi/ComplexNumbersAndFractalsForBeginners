@@ -13,7 +13,7 @@
 
 @if (HasCard && Drawing.SmallOf(Recipe) is { } small)
 {
-    <SmallPicture Lang="Lang" Recipe="small" Label="@Label" Ring="@(Motif.IsJulia ? Recipe.C : null)"
+    <SmallPicture Lang="Lang" Recipe="small" Label="@Names.SmallPicture(Recipe, Lang)" Ring="@(Motif.IsJulia ? Recipe.C : null)"
                   RingMoved="@(c => Changed.InvokeAsync(new(Recipe.WithC(c), "c")))">
         <button type="button" class="quiet swap" @onclick="Swap">@SwapText</button>
     </SmallPicture>
@@ -23,7 +23,7 @@ else
     <button type="button" class="quiet" @onclick="Swap">@SwapText</button>
 }
 
-<Slider Lang="Lang" Label="@Lang.Pick("Steps", "Schritte")" Min="0" Max="@StepScale.Last" Step="1" Colour="Colour.Arrow2" Text="@StepsText"
+<Slider Lang="Lang" Label="@Lang.Pick("Steps", "Schritte")" Min="0" Max="@StepScale.Last" Step="1" Colour="Colour.Arrow2" Text="@StepScale.Text(Motif.Steps, Limit, Lang)"
         Value="@StepScale.NotchOf(Motif.Steps)" ValueChanged="@(notch => Changed.InvokeAsync(new(Recipe with { Motif = Motif with { Steps = StepScale.StepsAt((int)notch) } }, "steps")))" />
 
 @code {
@@ -46,15 +46,7 @@ else
 
     private FamilyMotif Motif => (FamilyMotif)Recipe.Motif;
 
-    private string Label => Motif.IsJulia
-        ? Lang.Pick("Map: where is c?", "Karte: Wo liegt c?")
-        : Drawing.HasRingForC(Recipe)
-            ? Lang.Pick("Julia picture of the ring", "Julia-Bild zum Ring")
-            : Lang.Pick("Julia picture of the middle", "Julia-Bild zur Mitte");
-
     private string SwapText => Lang.Pick("Swap", "Tauschen");
-
-    private string StepsText => Motif.Steps is { } steps ? Lang.Count(steps) : Lang.Pick($"automatic: {Lang.Count(Limit)}", $"automatisch: {Lang.Count(Limit)}");
 
     private static int Number(Family family) => Names.Families.Index().First(known => known.Item == family).Index;
 
