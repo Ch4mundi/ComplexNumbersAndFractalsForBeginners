@@ -102,6 +102,33 @@ public static class Names
         _ => ["w"],
     };
 
+    /// <summary>The size of a picture as people write it: 3840 × 2304.</summary>
+    public static string Size(PictureSize size) => $"{size.Width}\u00A0×\u00A0{size.Height}";
+
+    /// <summary>The name of a file with this picture: what it is, and its size. Every system can store it, also with German words.</summary>
+    public static string File(Recipe recipe, PictureSize size, Lang lang)
+    {
+        string what = recipe.Motif switch
+        {
+            FamilyMotif { IsJulia: true } => "Julia",
+            FamilyMotif { Family.Fold: not Fold.None, Family: var family } => family.Name(lang),
+            FamilyMotif => "Mandelbrot",
+            NewtonMotif => "Newton",
+            CopiesMotif copies => copies.Pattern.Name(lang),
+            CloudMotif cloud => (cloud.Attractor?.Rule).Name(),
+            BodyMotif { Body: JuliaBody } => lang.Pick("Julia body", "Julia-Körper"),
+            BodyMotif => "Mandelbulb",
+            _ => lang.Pick("Own formula", "Eigene Formel"),
+        };
+        string plain = what.ToLowerInvariant().Replace(' ', '-').Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss");
+        return $"{lang.Pick("fractal", "fraktal")}-{plain}-{size.Width}x{size.Height}.png";
+    }
+
+    /// <summary>The complete link to a picture.</summary>
+    /// <param name="address">The address of the generator, with or without the recipe of another picture.</param>
+    /// <param name="recipe">The picture.</param>
+    public static string Link(string address, Recipe recipe) => $"{address.Split('#')[0]}#{RecipeLink.Write(recipe)}";
+
     /// <summary>What the visitor reads who wants to go deeper than possible into a picture that C# draws.</summary>
     public static string Deepest(Motif motif, Lang lang) => motif switch
     {

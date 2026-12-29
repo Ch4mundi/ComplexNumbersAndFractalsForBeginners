@@ -1,12 +1,13 @@
-@* Chapter 11. Until it is published, no link leads here, and search engines stay out. *@
 @page "/{LangCode:regex(^(en|de)$)}/generator"
+@using Fractals.Core.Recipes
+@using Fractals.Web.Client.Controls
 @using Fractals.Web.Client.Generator
 @inherits LocalizedPage
 
-<PageTitle>@Lang.Pick("Fractal generator", "Fraktal-Generator")</PageTitle>
-<HeadContent>
-    <meta name="robots" content="noindex" />
-</HeadContent>
+<PageHead Lang="Lang" Title="@Lang.Pick("Fractal generator", "Fraktal-Generator")"
+          Description="@Lang.Pick(
+              "Make your own fractals: Mandelbrot and Julia sets, Newton pictures, copies, clouds, bodies in 3D, or a formula that you type in. Save them as large pictures, or share them as a link.",
+              "Mach deine eigenen Fraktale: Mandelbrot- und Julia-Mengen, Newton-Bilder, Kopien, Punktwolken, Körper in 3D oder eine Formel, die du selbst eintippst. Speichere sie als große Bilder oder teile sie als Link.")" />
 
 <h1>@Lang.Pick("Fractal generator", "Fraktal-Generator")</h1>
 <p>
@@ -21,9 +22,314 @@
     <noscript>
         <p>
             <L Lang="Lang">
-                <En>The generator needs JavaScript, and your browser has JavaScript switched off.</En>
-                <De>Der Generator braucht JavaScript, und das ist in deinem Browser abgeschaltet.</De>
+                <En>The generator needs JavaScript, and your browser has JavaScript switched off. You can read the text below without it.</En>
+                <De>Der Generator braucht JavaScript, und das ist in deinem Browser abgeschaltet. Den Text darunter kannst du trotzdem lesen.</De>
             </L>
         </p>
     </noscript>
 </div>
+
+<L Lang="Lang">
+    <En>
+        <p>
+            Did you come here first? Then start with one of the small pictures below the large one, and drag whatever can be dragged. Nothing can break.
+        </p>
+        <p>
+            How the pictures come about is explained in the chapters: copies in <ChapterLink Lang="Lang" Slug="copies" />, the Mandelbrot family in
+            <ChapterLink Lang="Lang" Slug="julia" /> and <ChapterLink Lang="Lang" Slug="mandelbrot" />, Newton in <ChapterLink Lang="Lang" Slug="newton" />,
+            clouds in <ChapterLink Lang="Lang" Slug="clouds" />, and 3D in <ChapterLink Lang="Lang" Slug="space" />.
+        </p>
+    </En>
+    <De>
+        <p>
+            Du bist zuerst hier gelandet? Dann fang mit einem der kleinen Bilder unter dem großen an und zieh an allem, was sich ziehen lässt. Kaputtgehen kann nichts.
+        </p>
+        <p>
+            Wie die Bilder entstehen, steht in den Kapiteln: Kopien in <ChapterLink Lang="Lang" Slug="copies" />, die Mandelbrot-Familie in
+            <ChapterLink Lang="Lang" Slug="julia" /> und <ChapterLink Lang="Lang" Slug="mandelbrot" />, Newton in <ChapterLink Lang="Lang" Slug="newton" />,
+            Punktwolken in <ChapterLink Lang="Lang" Slug="clouds" /> und 3D in <ChapterLink Lang="Lang" Slug="space" />.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Rebuild three pictures", "Drei Bilder nachbauen")</h2>
+<p>
+    <L Lang="Lang">
+        <En>These three pictures come from the generator. Can you make them, too? The colours do not matter, and close enough is good enough.</En>
+        <De>Diese drei Bilder stammen aus dem Generator. Bekommst du sie auch hin? Auf die Farben kommt es nicht an, und ungefähr reicht.</De>
+    </L>
+</p>
+<ol class="questions">
+    <li>
+        <img src="images/rebuild/inwards.webp" width="960" height="576" loading="lazy"
+             alt="@Lang.Pick("A jagged outline: a narrow tower of small closed shapes on top, and below it one jagged arch on the left and one on the right.", "Ein gezackter Umriss: oben ein schmaler Turm aus kleinen geschlossenen Formen, darunter links und rechts je ein gezackter Bogen.")" />
+        <p>
+            <L Lang="Lang">
+                <En>Believe it or not, this is a snowflake. You find it under “Copies”. It has a single ring. Where does it have to go?</En>
+                <De>Ob du es glaubst oder nicht: Das ist eine Schneeflocke. Du findest sie unter „Kopien“. Sie hat nur einen Ring. Wo muss er hin?</De>
+            </L>
+        </p>
+        <Fold Title="@Solution">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        To the other side of its line. The ring is the tip of a tooth on a line from 0 to 1. Usually it lies at <span class="keep">0.5 + 0.29i,</span> and here at <span class="keep">0.5 − 0.29i.</span> The large teeth now point inwards, and all smaller ones have changed sides, too.
+                    </En>
+                    <De>
+                        Auf die andere Seite seiner Linie. Der Ring ist die Spitze eines Zackens auf einer Linie von 0 bis 1. Sonst liegt sie bei <span class="keep">0,5 + 0,29i</span> und hier bei <span class="keep">0,5 − 0,29i.</span> Die großen Zacken zeigen jetzt nach innen, und auch alle kleineren haben die Seite gewechselt.
+                    </De>
+                </L>
+            </p>
+            <p><GeneratorLink Lang="Lang" Recipe="Riddle.All[0].Recipe">@Open</GeneratorLink></p>
+        </Fold>
+    </li>
+    <li>
+        <img src="images/rebuild/middle.webp" width="960" height="576" loading="lazy"
+             alt="@Lang.Pick("Four coloured areas: one at the top, one at the bottom left, one at the bottom right, and between them a fourth that reaches outwards in three directions. Small drops in the other colours hang along the borders.", "Vier farbige Flächen: eine oben, eine unten links, eine unten rechts und dazwischen eine vierte, die in drei Richtungen nach außen reicht. An den Grenzen hängen kleine Tropfen in den anderen Farben.")" />
+        <p>
+            <L Lang="Lang">
+                <En>This is a Newton picture. Count the colours first. Then look for the brightest spot of each colour.</En>
+                <De>Das ist ein Newton-Bild. Zähl zuerst die Farben. Such dann in jeder Farbe die hellste Stelle.</De>
+            </L>
+        </p>
+        <Fold Title="@Solution">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        Four colours mean four solutions. Every colour is brightest around its solution, because from there the way is shortest. So three rings belong in the corners of a triangle, and the fourth in its middle. It makes no difference which ring goes where.
+                    </En>
+                    <De>
+                        Vier Farben bedeuten vier Lösungen. Rings um ihre Lösung ist jede Farbe am hellsten, denn von dort ist der Weg am kürzesten. Drei Ringe gehören also in die Ecken eines Dreiecks und der vierte in seine Mitte. Welcher Ring wohin kommt, ist egal.
+                    </De>
+                </L>
+            </p>
+            <p><GeneratorLink Lang="Lang" Recipe="Riddle.All[1].Recipe">@Open</GeneratorLink></p>
+        </Fold>
+    </li>
+    <li>
+        <img src="images/rebuild/mirrored.webp" width="960" height="576" loading="lazy"
+             alt="@Lang.Pick("A black shape with three long tips, one to the left, one to the upper right and one to the lower right. Its sides curve inwards.", "Eine schwarze Form mit drei langen Spitzen: eine nach links, eine nach rechts oben und eine nach rechts unten. Ihre Seiten sind nach innen gewölbt.")" />
+        <p>
+            <L Lang="Lang">
+                <En>
+                    Three tips instead of a heart. For this one, choose “Own formula”. The formula differs from <span class="keep">z^2 + c</span> only in one thing: before z is squared, it is mirrored at the number line. The table below has the word for that.
+                </En>
+                <De>
+                    Drei Spitzen statt eines Herzens. Wähl dafür „Eigene Formel“. Die Formel unterscheidet sich von <span class="keep">z^2 + c</span> nur in einem Punkt: Bevor z quadriert wird, wird es an der Zahlengeraden gespiegelt. Das Wort dafür steht in der Tabelle weiter unten.
+                </De>
+            </L>
+        </p>
+        <Fold Title="@Solution">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        The formula is <span class="keep">conj(z)^2 + c.</span> The fractal is called Tricorn, the one with three horns, and you also find it as a rule of the Mandelbrot family. How many tips do you get with <span class="keep">conj(z)^3 + c,</span> and how many with <span class="keep">conj(z)^4 + c?</span> It is always one more than the power.
+                    </En>
+                    <De>
+                        Die Formel ist <span class="keep">conj(z)^2 + c.</span> Das Fraktal heißt Tricorn, das mit den drei Hörnern, und du findest es auch als Regel der Mandelbrot-Familie. Wie viele Spitzen bekommst du mit <span class="keep">conj(z)^3 + c</span> und wie viele mit <span class="keep">conj(z)^4 + c?</span> Es ist immer eine mehr als die Potenz.
+                    </De>
+                </L>
+            </p>
+            <p><GeneratorLink Lang="Lang" Recipe="Riddle.All[2].Recipe">@Open</GeneratorLink></p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("Your own formula", "Deine eigene Formel")</h2>
+<p>
+    <L Lang="Lang">
+        <En>
+            Under “Own formula”, you write the rule yourself. It says where the path goes next: from the stop z to the next one. At first it is <span class="keep">z^2 + c,</span> the rule of the Mandelbrot set. These words and signs are possible:
+        </En>
+        <De>
+            Unter „Eigene Formel“ schreibst du die Regel selbst. Sie sagt, wohin der Weg als Nächstes geht: vom Stopp z zum nächsten. Am Anfang steht dort <span class="keep">z^2 + c,</span> die Regel der Mandelbrot-Menge. Diese Wörter und Zeichen gibt es:
+        </De>
+    </L>
+</p>
+<table class="words">
+    <thead>
+        <tr>
+            <th scope="col">@Lang.Pick("You type", "Du tippst")</th>
+            <th scope="col">@Lang.Pick("It means", "Das bedeutet es")</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <th scope="row">z</th>
+            <td>@Lang.Pick("the stop where the path is now", "der Stopp, bei dem der Weg gerade ist")</td>
+        </tr>
+        <tr>
+            <th scope="row">c</th>
+            <td>@Lang.Pick("the number that is added in the Mandelbrot set. On the map, every pixel has its own.", "die Zahl, die bei der Mandelbrot-Menge dazukommt. Auf der Karte hat jedes Pixel seine eigene.")</td>
+        </tr>
+        <tr>
+            <th scope="row">a, b</th>
+            <td>@Lang.Pick("two more numbers. Each gets a ring in the picture, and you can drag it.", "zwei weitere Zahlen. Jede bekommt einen Ring im Bild, an dem du ziehen kannst.")</td>
+        </tr>
+        <tr>
+            <th scope="row">@Lang.Pick("2, 0.5, i, pi, e", "2; 0,5; i; pi; e")</th>
+            <td>@Lang.Pick("numbers that stay as they are", "Zahlen, die bleiben, wie sie sind")</td>
+        </tr>
+        <tr>
+            <th scope="row">+ − * / ^ ( )</th>
+            <td>@Lang.Pick("calculating. z^3 is z to the power of 3, and 2z is the same as 2*z.", "Rechenzeichen. z^3 ist z hoch 3, und 2z ist dasselbe wie 2*z.")</td>
+        </tr>
+        <tr>
+            <th scope="row">conj(z)</th>
+            <td>@Lang.Pick("z, mirrored at the number line", "z, gespiegelt an der Zahlengeraden")</td>
+        </tr>
+        <tr>
+            <th scope="row">abs(z)</th>
+            <td>@Lang.Pick("the length of the arrow", "die Länge des Pfeils")</td>
+        </tr>
+        <tr>
+            <th scope="row">re(z), im(z)</th>
+            <td>@Lang.Pick("its real part and its imaginary part", "sein Realteil und sein Imaginärteil")</td>
+        </tr>
+        <tr>
+            <th scope="row">sqrt(z)</th>
+            <td>@Lang.Pick("a square root of z", "eine Quadratwurzel von z")</td>
+        </tr>
+        <tr>
+            <th scope="row">exp(z), log(z)</th>
+            <td>@Lang.Pick("e to the power of z, and the way back", "e hoch z und der Weg zurück")</td>
+        </tr>
+        <tr>
+            <th scope="row">sin(z), cos(z), tan(z), sinh(z), cosh(z)</th>
+            <td>@Lang.Pick("functions that you may know from a calculator. Here they take every complex number, and half a turn is pi for them.", "Funktionen, die du vielleicht vom Taschenrechner kennst. Hier nehmen sie jede komplexe Zahl, und eine halbe Drehung ist für sie pi.")</td>
+        </tr>
+    </tbody>
+</table>
+<p>
+    <L Lang="Lang">
+        <En>
+            Here, a path does not start at 0 but at c. For <span class="keep">z^2 + c</span> this makes no difference, because the first step from 0 leads to c anyway. But with <span class="keep">z^3 + c*sin(z),</span> a path from 0 would never get away: 0 becomes 0 again, whatever c is. The whole picture would be black.
+        </En>
+        <De>
+            Ein Weg startet hier nicht bei 0, sondern bei c. Für <span class="keep">z^2 + c</span> ist das egal, denn der erste Schritt von der 0 führt sowieso zu c. Aber mit <span class="keep">z^3 + c*sin(z)</span> käme ein Weg von der 0 nie weg: Aus 0 wird wieder 0, egal, was c ist. Das ganze Bild wäre schwarz.
+        </De>
+    </L>
+</p>
+<h3>@Lang.Pick("Four formulas to try", "Vier Formeln zum Ausprobieren")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><GeneratorLink Lang="Lang" Recipe="Suggestion.Fingers"><span class="keep">exp(z) + c</span></GeneratorLink> is black on the left, and on the right black fingers reach into the picture.</li>
+            <li><GeneratorLink Lang="Lang" Recipe="Suggestion.Lightning"><span class="keep">sin(z)*z + c</span></GeneratorLink> looks like lightning. Zoom in on the horizontal line, just to the right of the large bolt: a whole <GeneratorLink Lang="Lang" Recipe="Suggestion.Hidden">Mandelbrot set</GeneratorLink> hides there. You meet it in many formulas.</li>
+            <li><GeneratorLink Lang="Lang" Recipe="Suggestion.BetweenPowers"><span class="keep">z^a + c</span></GeneratorLink> with <span class="keep">a = 2.5</span> lies between two powers. Drag a from 2 to 3, and watch the picture tear on the left. There, the angle of z jumps from a half turn left to a half turn right, and only whole powers hide this jump.</li>
+            <li><GeneratorLink Lang="Lang" Recipe="Suggestion.TwoRings"><span class="keep">a*z^b + c</span></GeneratorLink> is all black at first, because no path flees with <span class="keep">b = 0.5.</span> Drag b to 2. Do you recognise the picture?</li>
+        </En>
+        <De>
+            <li><GeneratorLink Lang="Lang" Recipe="Suggestion.Fingers"><span class="keep">exp(z) + c</span></GeneratorLink> ist links schwarz, und rechts greifen schwarze Finger ins Bild.</li>
+            <li><GeneratorLink Lang="Lang" Recipe="Suggestion.Lightning"><span class="keep">sin(z)*z + c</span></GeneratorLink> sieht aus wie ein Gewitter. Zoom auf der waagerechten Linie hinein, gleich rechts neben dem großen Blitz: Dort versteckt sich eine ganze <GeneratorLink Lang="Lang" Recipe="Suggestion.Hidden">Mandelbrot-Menge</GeneratorLink>. Du triffst sie in vielen Formeln.</li>
+            <li><GeneratorLink Lang="Lang" Recipe="Suggestion.BetweenPowers"><span class="keep">z^a + c</span></GeneratorLink> mit <span class="keep">a = 2,5</span> liegt zwischen zwei Potenzen. Zieh a von 2 nach 3 und sieh zu, wie das Bild links aufreißt. Dort springt der Winkel von z von einer halben Drehung links zu einer halben Drehung rechts, und nur ganze Potenzen verbergen diesen Sprung.</li>
+            <li><GeneratorLink Lang="Lang" Recipe="Suggestion.TwoRings"><span class="keep">a*z^b + c</span></GeneratorLink> ist zuerst ganz schwarz, denn mit <span class="keep">b = 0,5</span> flieht kein Weg. Zieh b zur 2. Erkennst du das Bild wieder?</li>
+        </De>
+    </L>
+</ul>
+
+<h2>@Lang.Pick("What is in a link", "Was in einem Link steckt")</h2>
+<p>
+    <L Lang="Lang">
+        <En>
+            In the generator, you find a link to your picture under “Save”. Behind the # is the recipe, and it changes with everything you do. For the <GeneratorLink Lang="Lang" Recipe="s_example">Burning Ship</GeneratorLink>, it is this one:
+        </En>
+        <De>
+            Im Generator findest du unter „Speichern“ einen Link zu deinem Bild. Hinter dem # steht das Rezept, und es ändert sich mit allem, was du tust. Beim <GeneratorLink Lang="Lang" Recipe="s_example">Brennenden Schiff</GeneratorLink> ist es dieses:
+        </De>
+    </L>
+</p>
+<code class="recipe">
+    @Parts[0]@foreach (string part in Parts[1..])
+    {
+        <text>&amp;<wbr />@part</text>
+    }
+</code>
+<table class="words">
+    <thead>
+        <tr>
+            <th scope="col">@Lang.Pick("Part", "Teil")</th>
+            <th scope="col">@Lang.Pick("What it says", "Was er sagt")</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <th scope="row">@Parts[0]</th>
+            <td>@Lang.Pick("how to read the rest. If the recipes ever change, old links will still work.", "wie der Rest zu lesen ist. Sollten sich die Rezepte einmal ändern, funktionieren alte Links trotzdem.")</td>
+        </tr>
+        <tr>
+            <th scope="row">@Parts[1]</th>
+            <td>@Lang.Pick("the kind: the Mandelbrot family", "die Art: die Mandelbrot-Familie")</td>
+        </tr>
+        <tr>
+            <th scope="row">@Parts[2]</th>
+            <td>@Lang.Pick("the rule: the Burning Ship", "die Regel: das Brennende Schiff")</td>
+        </tr>
+        <tr>
+            <th scope="row">@Parts[3], @Parts[4]</th>
+            <td>@Lang.Pick("the middle of the picture", "die Mitte des Bildes")</td>
+        </tr>
+        <tr>
+            <th scope="row">@Parts[5]</th>
+            <td>@Lang.Pick("how much of the plane fits into its width", "wie viel von der Ebene in seine Breite passt")</td>
+        </tr>
+        <tr>
+            @* On a small phone, the longest part needs two lines. *@
+            <th scope="row">colours=<wbr />@Parts[6]["colours=".Length..]</th>
+            <td>@Lang.Pick("the palette, how close together its colours are, and where they begin", "die Palette, wie dicht ihre Farben liegen und wo sie anfangen")</td>
+        </tr>
+    </tbody>
+</table>
+<p>
+    <L Lang="Lang">
+        <En>
+            These are @Written.Length characters. The same picture as a file with <span class="keep">1920 × 1152</span> pixels needs about 2.4 million. A link is so short because it contains no picture: whoever opens it lets their own computer calculate the picture again.
+        </En>
+        <De>
+            Das sind @Written.Length Zeichen. Dasselbe Bild als Datei mit <span class="keep">1920 × 1152</span> Pixeln braucht ungefähr 2,4 Millionen. So kurz ist ein Link, weil kein Bild darin steckt: Wer ihn öffnet, lässt es vom eigenen Computer noch einmal berechnen.
+        </De>
+    </L>
+</p>
+<p>
+    <L Lang="Lang">
+        <En>
+            Browsers never send the part behind the # to the website. So we do not learn which pictures you make. That is also why a messenger cannot show your picture beside the link. If your friends should see it at once, send the file.
+        </En>
+        <De>
+            Den Teil hinter dem # schicken Browser nie an die Website. Wir erfahren also nicht, welche Bilder du machst. Darum kann auch ein Messenger neben dem Link nicht dein Bild zeigen. Sollen deine Freunde es sofort sehen, schick ihnen die Datei.
+        </De>
+    </L>
+</p>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>A fractal needs only a rule, a few numbers and a computer that repeats the same step again and again.</li>
+            <li>You can write the rule yourself. If the picture stays black, drag a ring or change the formula.</li>
+            <li>A link contains the recipe, and a file the finished picture.</li>
+            <li>In <ChapterLink Lang="Lang" Slug="turning-numbers" />, you turned a single arrow. Now your computer turns and stretches arrows millions of times for one picture, and you decide how. Perhaps nobody has ever seen it before.</li>
+        </En>
+        <De>
+            <li>Ein Fraktal braucht nur eine Regel, ein paar Zahlen und einen Computer, der denselben Schritt immer wieder macht.</li>
+            <li>Die Regel kannst du selbst schreiben. Bleibt das Bild schwarz, zieh an einem Ring oder ändere die Formel.</li>
+            <li>In einem Link steht das Rezept, in einer Datei das fertige Bild.</li>
+            <li>In <ChapterLink Lang="Lang" Slug="turning-numbers" /> hast du einen einzelnen Pfeil gedreht. Jetzt dreht und streckt dein Computer für ein Bild millionenfach Pfeile, und du bestimmst, wie. Vielleicht hat dein Bild vorher noch nie jemand gesehen.</li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="generator" />
+
+@code {
+    private static readonly Recipe s_example = ReadyMade.All.Single(picture => picture.Key == "ship").Recipe;
+
+    /// <summary>The recipe of the example as it stands in the link, and its parts.</summary>
+    private static string Written { get; } = RecipeLink.Write(s_example);
+
+    private static string[] Parts { get; } = Written.Split('&');
+
+    private string Solution => Lang.Pick("Solution", "Lösung");
+
+    private string Open => Lang.Pick("Open this picture in the generator", "Dieses Bild im Generator öffnen");
+}

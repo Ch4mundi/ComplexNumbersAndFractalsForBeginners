@@ -1,4 +1,5 @@
 @* "Your own solutions": a picture from the graphics card with three solutions to drag, and a start with its path. *@
+@using Fractals.Web.Client.Generator
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -27,6 +28,8 @@
             <DemoLoading Lang="Lang" IsReady="_isReady">@_search.Sentence(Lang)</DemoLoading>
         }
     </p>
+
+    <GeneratorLink Lang="Lang" Recipe="FromTheChapters.Newton(_rule.Solutions, Search.Colouring, _view?.Shown)" />
 </fieldset>
 
 @code {

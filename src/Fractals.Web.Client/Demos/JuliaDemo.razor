@@ -1,4 +1,5 @@
 @* "Drag c": a large Julia picture from the graphics card, with c as a ring that lies in the picture. *@
+@using Fractals.Web.Client.Generator
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -30,6 +31,8 @@
             <DemoLoading Lang="Lang" IsReady="_isReady">@Sentence(Lang, _c)</DemoLoading>
         }
     </p>
+
+    <GeneratorLink Lang="Lang" Recipe="FromTheChapters.Julia(_c, Starts.Colouring, _view?.Shown)" />
 </fieldset>
 
 @code {
@@ -44,6 +47,7 @@
     private FractalRule _rule = new(Family.Mandelbrot, Complex.Zero);
     private bool _isReady;
     private bool _isBroken;
+    private FractalView? _view;
     private Plane? _plane;
     private Handle? _handle;
     private bool _isGone;
@@ -86,7 +90,7 @@
             return;
         }
 
-        _plane = plane;
+        (_view, _plane) = (view, plane);
         plane.DrawLabel("c", _c, "c", Colour.Chalk);
         _handle = plane.AddHandle("c", _c, Colour.Chalk, s_track, place =>
         {

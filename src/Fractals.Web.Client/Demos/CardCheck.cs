@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Numerics;
 using Fractals.Core;
 using Fractals.Core.Recipes;
+using Fractals.Web.Client.Generator;
 using Fractals.Web.Client.Interop;
 using Microsoft.AspNetCore.Components;
 
@@ -70,12 +71,22 @@ public sealed class CardCheck : IDisposable
         ("Julia, 3D", new BodyRule(new JuliaBody(new Complex(-0.12, 0.75)), 9, Knife: 0.3), new(-1.1, 0.7, 3.6)),
     ];
 
-    /// <summary>So many pictures are compared: these, and a deep one.</summary>
-    public static int Pictures => Shallow.Length + Bodies.Length + 1;
+    /// <summary>So many pictures are compared: these, a deep one, and one for a file.</summary>
+    public static int Pictures => Shallow.Length + Bodies.Length + 2;
 
+    // A picture for a file. It consists of six tiles.
+    private static readonly PictureSize FileSize = new(1100, 660);
+    private static readonly Recipe FileRecipe = new(
+        new FamilyMotif(Family.Mandelbrot), new Colouring(Palette.Classic, Density: 0.3, Shift: 0.6), Shape.Usual, new View(-0.6, 0.35, 2.2));
+
+    // So many looks at each pixel are averaged, and a colour may be so much brighter or darker than that of the library.
+    private const int LooksOfAFile = 2;
+    private const int ColourTolerance = 6;
+
+    private readonly NavigationManager _navigation;
     private readonly FractalView _view;
 
-    private CardCheck(FractalView view) => _view = view;
+    private CardCheck(NavigationManager navigation, FractalView view) => (_navigation, _view) = (navigation, view);
 
     /// <summary>False if this browser cannot use the graphics card for this.</summary>
     public bool IsSupported => _view.IsSupported;
@@ -90,7 +101,7 @@ public sealed class CardCheck : IDisposable
     {
         FractalView view = await FractalView.CreateAsync(navigation, id, "", () => { }, _ => { }, sharpness: 1);
         view.Paint(new Colouring(Palette.Classic));
-        return new CardCheck(view);
+        return new CardCheck(navigation, view);
     }
 
     /// <summary>Compares every kind of fractal without zoom, and the Mandelbrot set one billion times enlarged.</summary>
@@ -120,6 +131,12 @@ public sealed class CardCheck : IDisposable
             wrong.Add(("Mandelbrot, 10⁹", deep));
         }
 
+        double file = await ShareOfAFileAsync();
+        if (file < LeastWithoutZoom)
+        {
+            wrong.Add(("PNG", file));
+        }
+
         return wrong;
     }
 
@@ -141,6 +158,46 @@ public sealed class CardCheck : IDisposable
         _view.LookAt(view);
         await _view.FinishedAsync();
         return [.. _view.Read(KnownPicture.Pixels).Select(pixel => Counted.From(pixel.First, pixel.Second).Steps)];
+    }
+
+    /// <summary>Draws a picture for a file, and compares the colours of some pixels beside the edges of its tiles, and of others everywhere.</summary>
+    private async Task<double> ShareOfAFileAsync()
+    {
+        const int Tile = 512;
+        (int, int)[] pixels =
+        [
+            .. from i in Enumerable.Range(0, 200) select (37 * i % FileSize.Width, 53 * i % FileSize.Height),
+            .. from i in Enumerable.Range(0, 100) select (Tile - 1 + i % 2, 6 * i),
+            .. from i in Enumerable.Range(0, 100) select (11 * i, Tile - 1 + i % 2),
+        ];
+        using PictureFile file = await PictureFile.CreateAsync(_navigation, FileSize);
+        using FractalView view = await FractalView.CreateForFileAsync(_navigation, file, LooksOfAFile, isTransparent: false, _ => { });
+        var rule = (FractalRule)Drawing.RuleFor(FileRecipe.Motif);
+        view.Paint(FileRecipe.Colours);
+        view.Show(rule, FileRecipe.SeenIn(FileSize), limit: null);
+        await view.FinishedAsync();
+        return pixels.Zip(file.Read(pixels)).Count(pair => IsRight(pair.First, pair.Second)) / (double)pixels.Length;
+
+        bool IsRight((int Column, int Row) pixel, (byte Red, byte Green, byte Blue, byte Opacity) colour)
+        {
+            (byte Red, byte Green, byte Blue)[] looks =
+            [
+                .. from i in Enumerable.Range(0, LooksOfAFile * LooksOfAFile)
+                   select LookAt(pixel.Column + (i % LooksOfAFile + 0.5) / LooksOfAFile, pixel.Row + (i / LooksOfAFile + 0.5) / LooksOfAFile),
+            ];
+            return colour.Opacity == 255 && IsNear(colour.Red, looks.Select(look => look.Red)) && IsNear(colour.Green, looks.Select(look => look.Green))
+                && IsNear(colour.Blue, looks.Select(look => look.Blue));
+        }
+
+        (byte, byte, byte) LookAt(double right, double down)
+        {
+            (TwoDoubles x, TwoDoubles y) = FileRecipe.Seen.At(right, down, FileSize);
+            return rule.ColourAt(new Complex(x.High, y.High), FileRecipe.Seen.StepLimit, FileRecipe.Colours) ?? default;
+        }
+
+        // The numbers of a screen are not proportional to its light, and only light can be averaged.
+        static bool IsNear(byte value, IEnumerable<byte> looks) =>
+            Math.Abs(value - 255 * Math.Pow(looks.Average(look => Math.Pow(look / 255.0, 2.2)), 1 / 2.2)) <= ColourTolerance;
     }
 
     private static double ShareRight((uint First, uint Second)[] numbers, PictureRule rule, View view)

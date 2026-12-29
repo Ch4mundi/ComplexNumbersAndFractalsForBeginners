@@ -1,0 +1,288 @@
+@* What leaves the page: the picture as a file, and the link. A file is drawn from the recipe of the moment of the click, so the visitor can go on
+   playing meanwhile. Saving goes on when another tab is chosen, because this component stays; it only shows nothing then. *@
+@using System.Diagnostics
+@using System.Globalization
+@using System.Runtime.InteropServices.JavaScript
+@using Fractals.Core.Recipes
+@implements IDisposable
+@inject NavigationManager Navigation
+
+@if (IsShown)
+{
+    <div class="field">
+        <p class="name" id="frames">@Lang.Pick("Frame", "Format")</p>
+        <div class="frames" role="group" aria-labelledby="frames">
+            @foreach (Shape shape in Shape.All)
+            {
+                <button type="button" aria-pressed="@(shape == Recipe.Shape ? "true" : "false")" @onclick="() => Changed.InvokeAsync(new(Recipe.WithShape(shape)))">
+                    <span style="aspect-ratio: @shape.Right / @shape.Up" aria-hidden="true"></span>@shape.Key
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="field">
+        <p class="name" id="sizes">@Lang.Pick("Size in pixels", "Größe in Pixeln")</p>
+        <div class="sizes" role="group" aria-labelledby="sizes">
+            @for (int i = 0; i < LargePicture.Sides.Count; i++)
+            {
+                int side = LargePicture.Sides[i];
+                PictureSize size = i < _sizes.Count ? _sizes[i] : Recipe.Shape.WithLongSide(side);
+                <button type="button" disabled="@(i >= _sizes.Count)" aria-pressed="@(size == Size ? "true" : "false")" @onclick="() => _side = side">@Names.Size(size)</button>
+            }
+        </div>
+        @if (_sizes.Count < LargePicture.Sides.Count)
+        {
+            <p class="said">
+                @(HasCard
+                    ? Lang.Pick("More is not possible so deep in the picture: the numbers in the graphics card have only seven digits.",
+                        "Mehr geht so tief im Bild nicht: Die Zahlen in der Grafikkarte haben nur sieben Stellen.")
+                    : Lang.Pick("More is not possible so deep in the picture without the graphics card.", "Mehr geht so tief im Bild ohne Grafikkarte nicht."))
+            </p>
+        }
+    </div>
+
+    @if (LargePicture.CanBeTransparent(Recipe.Motif))
+    {
+        <label class="check">
+            <input type="checkbox" @bind="_isTransparent" />
+            @Lang.Pick("Transparent where there is nothing", "Durchsichtig, wo nichts ist")
+        </label>
+    }
+
+    <div class="saving" aria-busy="@(_work is null ? "false" : "true")">
+        @* One button for both, so that the keyboard does not lose its place. *@
+        <button type="button" class="@(_work is null ? "" : "quiet")" @onclick="StartOrStop">
+            @(_work is not null ? Lang.Pick("Stop", "Abbrechen") : _takesPictures ? Lang.Pick("Make the picture", "Bild erstellen") : Lang.Pick("Save the picture", "Bild speichern"))
+        </button>
+        @if (_work is not null)
+        {
+            <div class="done">
+                <progress max="1" value="@Share.ToString("0.###", CultureInfo.InvariantCulture)" aria-label="@Lang.Pick("Progress", "Fortschritt")"></progress>
+                <span>@Percent</span>
+            </div>
+            @if (_work.CanBeTaken)
+            {
+                <p class="said">@Lang.Pick("It becomes smoother until the end.", "Es wird bis zum Ende glatter.")</p>
+                <button type="button" class="quiet" @onclick="() => _work?.Take()">@Lang.Pick("Take it as it is", "So nehmen, wie es ist")</button>
+            }
+        }
+        <p class="said" role="status">@_said</p>
+        @if (_work is null && _file is { } file)
+        {
+            <div class="either">
+                <button type="button" @onclick="() => ShareAsync(file)">@Lang.Pick("Share it", "Teilen")</button>
+                <button type="button" @onclick="() => Save(file)">@Lang.Pick("Save it", "Speichern")</button>
+            </div>
+        }
+        else if (_work is null && _said == "" && HasRings)
+        {
+            <p class="said">@Lang.Pick("The rings will not be in the file.", "Die Ringe kommen nicht mit in die Datei.")</p>
+        }
+    </div>
+
+    <div class="field">
+        <label class="name" for="@LinkId">@Lang.Pick("Link to this picture", "Link zu diesem Bild")</label>
+        <input type="text" id="@LinkId" class="link" readonly value="@Link" />
+        <div class="either">
+            <button type="button" class="quiet" @onclick="CopyAsync">@Lang.Pick("Copy", "Kopieren")</button>
+            @if (_takesLinks)
+            {
+                <button type="button" class="quiet" @onclick="ShareLinkAsync">@Lang.Pick("Share", "Teilen")</button>
+            }
+        </div>
+        <p class="said" role="status">
+            @(Link == _copied ? _saidOfLink : Lang.Pick("All numbers of the picture are in it.", "Darin stehen alle Zahlen des Bildes."))
+        </p>
+    </div>
+}
+
+@code {
+    private const string LinkId = "generator-link";
+
+    // The page is drawn again at most so often while a picture is made.
+    private static readonly TimeSpan s_pause = TimeSpan.FromMilliseconds(100);
+
+    // Whoever clicks twice on "Save" does not want to stop it.
+    private static readonly TimeSpan s_doubleClick = TimeSpan.FromMilliseconds(600);
+
+    private IReadOnlyList<PictureSize> _sizes = [];
+    private int _side = LargePicture.Sides[0];
+    private bool _isTransparent;
+    private bool _takesPictures; // the share menu of the device
+    private bool _takesLinks;
+
+    private LargePicture? _work;
+    private long _begun;
+    private long _shown;
+    private PictureFile? _file; // finished, and waits for the share menu
+    private string _name = "";
+    private string _said = "";
+    private string _saidOfLink = "";
+    private string? _copied; // the link about which something has been said
+    private bool _isGone;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public Recipe Recipe { get; set; } = default!;
+
+    /// <summary>What the page shows of the recipe. It can be a little more when a link leads deeper than this screen can go. The file becomes the same.</summary>
+    [Parameter, EditorRequired]
+    public Recipe Seen { get; set; } = default!;
+
+    /// <summary>False if this browser cannot use the graphics card.</summary>
+    [Parameter]
+    public bool HasCard { get; set; }
+
+    /// <summary>True if rings lie on the picture.</summary>
+    [Parameter]
+    public bool HasRings { get; set; }
+
+    /// <summary>False as long as another tab is chosen.</summary>
+    [Parameter]
+    public bool IsShown { get; set; }
+
+    [Parameter]
+    public EventCallback<Change> Changed { get; set; }
+
+    /// <summary>The largest possible size that is not larger than what the visitor has chosen.</summary>
+    private PictureSize Size => _sizes[Math.Clamp(LargePicture.Sides.ToList().IndexOf(_side), 0, _sizes.Count - 1)];
+
+    private double Share => _work?.Share ?? 0;
+
+    private string Percent => $"{Lang.Format(Math.Floor(100 * Share), "0")}{Lang.Pick("%", "\u00A0%")}";
+
+    private string Link => Names.Link(Navigation.Uri, Recipe);
+
+    protected override void OnParametersSet()
+    {
+        if (IsShown)
+        {
+            _sizes = LargePicture.SizesFor(Seen, HasCard);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Sharing.LoadAsync(Navigation);
+            (_takesPictures, _takesLinks) = (Sharing.TakesPictures, Sharing.TakesLinks);
+        }
+    }
+
+    private Task StartOrStop()
+    {
+        if (_work is null)
+        {
+            return MakeAsync();
+        }
+
+        if (Stopwatch.GetElapsedTime(_begun) > s_doubleClick)
+        {
+            _work.Stop();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task MakeAsync()
+    {
+        _file?.Dispose();
+        (_file, _said, _begun) = (null, "", Stopwatch.GetTimestamp());
+        LargePicture work = new(Seen, Size, _isTransparent && LargePicture.CanBeTransparent(Seen.Motif));
+        work.Progressed += ShowProgress;
+        _work = work;
+        try
+        {
+            PictureFile file = await work.DrawAsync(Navigation, HasCard);
+            if (_isGone)
+            {
+                file.Dispose(); // the visitor has left the page
+                return;
+            }
+
+            _name = Names.File(work.Recipe, work.Size, Lang);
+            if (_takesPictures)
+            {
+                _file = file;
+                _said = Lang.Pick($"Ready: {_name}, {Megabytes(file)}.", $"Fertig: {_name}, {Megabytes(file)}.");
+            }
+            else
+            {
+                Save(file);
+                file.Dispose();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            _said = Lang.Pick("Stopped. Nothing has been saved.", "Abgebrochen. Es wurde nichts gespeichert.");
+        }
+        catch (OutOfMemoryException)
+        {
+            _said = Lang.Pick("This device has no room for such a large picture. Choose a smaller size.", "Für ein so großes Bild hat dieses Gerät keinen Platz. Wähl eine kleinere Größe.");
+        }
+        catch (JSException)
+        {
+            _said = Lang.Pick(
+                "The browser needed the graphics card for something else. Try it again, or choose a smaller size.",
+                "Der Browser hat die Grafikkarte für etwas anderes gebraucht. Versuch es noch einmal, oder wähl eine kleinere Größe.");
+        }
+
+        _work = null;
+    }
+
+    private void Save(PictureFile file)
+    {
+        file.Save(_name);
+        _said = Lang.Pick($"Saved: {_name}, {Megabytes(file)}.", $"Gespeichert: {_name}, {Megabytes(file)}.");
+    }
+
+    private async Task ShareAsync(PictureFile file)
+    {
+        if (!await file.ShareAsync(_name))
+        {
+            _said = Lang.Pick("The browser does not open the menu for this picture. Save it instead.", "Der Browser öffnet das Menü für dieses Bild nicht. Speicher es stattdessen.");
+        }
+    }
+
+    private void ShowProgress()
+    {
+        if (Stopwatch.GetElapsedTime(_shown) > s_pause)
+        {
+            _shown = Stopwatch.GetTimestamp();
+            StateHasChanged();
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        string link = Link;
+        _saidOfLink = await Sharing.CopyAsync(LinkId)
+            ? Lang.Pick("Copied.", "Kopiert.")
+            : Lang.Pick("The browser does not allow it. The link is marked now: copy it with the keyboard or the menu.",
+                "Der Browser erlaubt es nicht. Der Link ist jetzt markiert: Kopier ihn mit der Tastatur oder dem Menü.");
+        _copied = link;
+    }
+
+    private async Task ShareLinkAsync()
+    {
+        string link = Link;
+        if (!await Sharing.ShareAsync(link))
+        {
+            _saidOfLink = Lang.Pick("The browser does not open the menu. Copy the link instead.", "Der Browser öffnet das Menü nicht. Kopier den Link stattdessen.");
+            _copied = link;
+        }
+    }
+
+    private string Megabytes(PictureFile file) => $"{Lang.Format(file.Length / 1e6, "0.0")}\u00A0MB";
+
+    public void Dispose()
+    {
+        _isGone = true;
+        _work?.Stop();
+        _file?.Dispose();
+    }
+}

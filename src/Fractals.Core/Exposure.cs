@@ -40,22 +40,8 @@ public static class Exposure
     /// <param name="pixels">Gets one number for each pixel, with red in the lowest eight bits, then green, blue and 255.</param>
     /// <param name="strength">2 makes everything twice as bright.</param>
     /// <param name="fog">So much is added everywhere, also where nothing has been hit. Below 0, thin veils disappear.</param>
-    public static void Develop(HitMap map, Palette shades, Tone tone, Span<int> pixels, double strength = 1, double fog = 0)
-    {
-        double[] brightness = Brightness(map.Counts, tone);
-        var colours = new int[Classes];
-        for (int i = 0; i < Classes; i++)
-        {
-            (byte red, byte green, byte blue) = shades.At(Math.Clamp(strength * brightness[i] + fog, 0, 1) * Palette.Brightest);
-            colours[i] = red | green << 8 | blue << 16 | 255 << 24;
-        }
-
-        ReadOnlySpan<int> counts = map.Counts;
-        for (int i = 0; i < counts.Length; i++)
-        {
-            pixels[i] = colours[ClassOf(counts[i])];
-        }
-    }
+    public static void Develop(HitMap map, Palette shades, Tone tone, Span<int> pixels, double strength = 1, double fog = 0) =>
+        Of(map, shades, tone, strength, fog).All(pixels);
 
     /// <summary>Lays three pictures over each other: one gives the red, one the green, and one the blue.</summary>
     /// <param name="red">The hits for red.</param>
@@ -65,17 +51,51 @@ public static class Exposure
     /// <param name="pixels">As in <see cref="Develop"/>.</param>
     /// <param name="strength">As in <see cref="Develop"/>.</param>
     /// <param name="fog">As in <see cref="Develop"/>.</param>
-    public static void DevelopThree(HitMap red, HitMap green, HitMap blue, Tone tone, Span<int> pixels, double strength = 1, double fog = 0)
+    public static void DevelopThree(HitMap red, HitMap green, HitMap blue, Tone tone, Span<int> pixels, double strength = 1, double fog = 0) =>
+        OfThree(red, green, blue, tone, strength, fog).All(pixels);
+
+    /// <summary>The same as <see cref="Develop"/>, for a picture that is coloured in parts. It must not get any more hits until then.</summary>
+    public static Development Of(HitMap map, Palette shades, Tone tone, double strength, double fog)
     {
-        int[] reds = Shades(red, tone, 0), greens = Shades(green, tone, 8), blues = Shades(blue, tone, 16);
-        ReadOnlySpan<int> r = red.Counts, g = green.Counts, b = blue.Counts;
+        double[] brightness = Brightness(map.Counts, tone);
+        var colours = new int[Classes];
+        for (int i = 0; i < Classes; i++)
+        {
+            (byte red, byte green, byte blue) = shades.At(Math.Clamp(strength * brightness[i] + fog, 0, 1) * Palette.Brightest);
+            colours[i] = red | green << 8 | blue << 16 | 255 << 24;
+        }
+
+        return new Development(map.Size, (first, pixels) => Paint(map.Counts.Slice(first, pixels.Length), colours, pixels));
+    }
+
+    /// <summary>The same as <see cref="DevelopThree"/>, for a picture that is coloured in parts. It must not get any more hits until then.</summary>
+    public static Development OfThree(HitMap red, HitMap green, HitMap blue, Tone tone, double strength, double fog)
+    {
+        int[] reds = Shades(red, 0), greens = Shades(green, 8), blues = Shades(blue, 16);
+        return new Development(red.Size, (first, pixels) =>
+        {
+            int count = pixels.Length;
+            Paint(red.Counts.Slice(first, count), reds, green.Counts.Slice(first, count), greens, blue.Counts.Slice(first, count), blues, pixels);
+        });
+
+        int[] Shades(HitMap map, int shift) =>
+            [.. Brightness(map.Counts, tone).Select(value => (int)Math.Round(255 * Math.Clamp(strength * value + fog, 0, 1)) << shift)];
+    }
+
+    private static void Paint(ReadOnlySpan<int> counts, int[] colours, Span<int> pixels)
+    {
+        for (int i = 0; i < counts.Length; i++)
+        {
+            pixels[i] = colours[ClassOf(counts[i])];
+        }
+    }
+
+    private static void Paint(ReadOnlySpan<int> r, int[] reds, ReadOnlySpan<int> g, int[] greens, ReadOnlySpan<int> b, int[] blues, Span<int> pixels)
+    {
         for (int i = 0; i < r.Length; i++)
         {
             pixels[i] = reds[ClassOf(r[i])] | greens[ClassOf(g[i])] | blues[ClassOf(b[i])] | 255 << 24;
         }
-
-        int[] Shades(HitMap map, Tone tone, int shift) =>
-            [.. Brightness(map.Counts, tone).Select(value => (int)Math.Round(255 * Math.Clamp(strength * value + fog, 0, 1)) << shift)];
     }
 
     // For each class the brightness from 0 to 1.

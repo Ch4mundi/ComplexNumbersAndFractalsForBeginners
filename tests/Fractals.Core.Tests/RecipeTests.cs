@@ -28,6 +28,22 @@ public class RecipeTests
         }
     }
 
+    // A page links to them. So each must come out of its link as it went in, and a riddle must not be one of the pictures that are only a click away.
+    [Test]
+    public void Riddles_and_suggestions_come_through_a_link()
+    {
+        Recipe[] recipes = [.. Riddle.All.Select(riddle => riddle.Recipe), .. Suggestion.All];
+        Assert.That(Riddle.All, Has.Count.EqualTo(3));
+        Assert.That(Riddle.All.Select(riddle => riddle.Key), Is.Unique);
+        foreach (Recipe recipe in recipes)
+        {
+            Assert.That(recipe.Motif.IsPossible, $"{recipe.Motif}");
+            Assert.That(RecipeLink.Read(RecipeLink.Write(recipe)), Is.EqualTo(new ReadRecipe(recipe, IsExact: true)));
+        }
+
+        Assert.That(recipes.Select(recipe => recipe.Motif).Intersect(ReadyMade.All.Select(picture => picture.Recipe.Motif)), Is.Empty);
+    }
+
     // "Is this one chosen?" and undo ask whether two recipes make the same picture. Lists and palettes are compared by what is in them.
     [Test]
     public void Recipes_with_the_same_content_are_equal()
@@ -174,11 +190,11 @@ public class RecipeTests
     [
         new FamilyMotif(Family.Mandelbrot, Steps: 9),
         new FamilyMotif(Family.Mandelbrot, Steps: 20_001),
-        new FamilyMotif(Family.Mandelbrot, C: new Complex(0, 4.1)),
+        new FamilyMotif(Family.Mandelbrot, C: new Complex(0, 30.1)),
         new NewtonMotif([1]),
         new NewtonMotif([]),
         new NewtonMotif([1, 2, 3, -1, -2, -3]),
-        new NewtonMotif([1, new Complex(-4.1, 0)]),
+        new NewtonMotif([1, new Complex(-30.1, 0)]),
         new NewtonMotif([1, -1], 0.49),
         new NewtonMotif([1, -1], 2),
         new CopiesMotif(Pattern.Dragon, []),
@@ -220,8 +236,8 @@ public class RecipeTests
     {
         Motif[] motifs =
         [
-            new FamilyMotif(Family.Mandelbrot, Steps: 10), new FamilyMotif(Family.Mandelbrot, Steps: 20_000), new FamilyMotif(Family.Tricorn, C: new Complex(4, -4)),
-            new NewtonMotif([1, -1], 0.5), new NewtonMotif([1, 2, 3, -1, -2], 1.9),
+            new FamilyMotif(Family.Mandelbrot, Steps: 10), new FamilyMotif(Family.Mandelbrot, Steps: 20_000), new FamilyMotif(Family.Tricorn, C: new Complex(30, -30)),
+            new NewtonMotif([1, -1], 0.5), new NewtonMotif([new Complex(30, -30), -1]), new NewtonMotif([1, 2, 3, -1, -2], 1.9),
             new CopiesMotif(Pattern.Dragon, [0.5 + Polar.At(70, 0.5)]), new CopiesMotif(Pattern.Dragon, steps: 0), new CopiesMotif(Pattern.Dragon, steps: 20),
             new CopiesMotif(Pattern.Snowflake, [new(0.5, -0.5)]), new CopiesMotif(Pattern.Fern, [0.9]), new CopiesMotif(Pattern.Tree, [Math.Sqrt(0.5), Math.Sqrt(0.5)]),
             new CloudMotif(new(AttractorRule.DeJong, 3, -3, 3, -3)), new CloudMotif(null, Tone.Veils),
@@ -253,6 +269,63 @@ public class RecipeTests
             Assert.That(sizes.Sum(size => size * size), Is.LessThanOrEqualTo(1 + 1e-8), $"{motif.Pattern} {motif.Numbers[0]}");
             Assert.That(sizes.Max(), Is.LessThanOrEqualTo(0.95));
         }
+    }
+
+    // ---------------------------------------------------------------- another shape
+
+    [Test]
+    public void Another_shape_keeps_the_height_of_the_picture()
+    {
+        Recipe wide = ReadyMade.All[0].Recipe;
+        foreach (Shape shape in Shape.All)
+        {
+            Recipe other = wide.WithShape(shape);
+            Assert.That(other.Shape, Is.EqualTo(shape));
+            Assert.That(other.Seen.Width / shape.Ratio, Is.EqualTo(wide.Seen.Width / wide.Shape.Ratio).Within(1e-12), shape.Key);
+            Assert.That((other.Seen.X, other.Seen.Y), Is.EqualTo((wide.Seen.X, wide.Seen.Y)));
+        }
+    }
+
+    [Test]
+    public void The_way_back_to_the_first_shape_leads_to_the_same_picture()
+    {
+        foreach (ReadyMade picture in ReadyMade.All)
+        {
+            Recipe back = Shape.All.Aggregate(picture.Recipe, (recipe, shape) => recipe.WithShape(shape)).WithShape(picture.Recipe.Shape);
+            Assert.That(back.IsLike(picture.Recipe), picture.Key);
+            Assert.That(back.View is null, Is.EqualTo(picture.Recipe.View is null), $"{picture.Key}: the beginning stays the beginning");
+        }
+    }
+
+    // Otherwise the link would be corrected when somebody opens it, and show something else.
+    [Test]
+    public void A_recipe_in_another_shape_can_still_be_reached()
+    {
+        SomeRecipes some = new(new Random(11));
+        for (int i = 0; i < 4000; i++)
+        {
+            Recipe recipe = some.Next();
+            foreach (Shape shape in Shape.All)
+            {
+                Recipe other = recipe.WithShape(shape);
+                Assert.That(other.Motif.Allows(other.Seen, other.Home), $"{i}: {recipe} in {shape.Key}");
+                Assert.That(RecipeLink.Read(RecipeLink.Write(other))!.IsExact, $"{i}: {recipe} in {shape.Key}");
+            }
+        }
+    }
+
+    [Test]
+    public void Pictures_are_alike_only_if_everything_is()
+    {
+        Recipe recipe = ReadyMade.All[0].Recipe;
+        View view = recipe.View!;
+
+        Assert.That(recipe.IsLike(recipe with { View = view with { Width = view.Width * (1 + 1e-9) } }));
+        Assert.That(recipe.IsLike(recipe with { View = view with { Width = view.Width * 1.01 } }), Is.False);
+        Assert.That(recipe.IsLike(recipe with { View = view with { X = view.X + view.Width / 100 } }), Is.False);
+        Assert.That(recipe.IsLike(recipe with { View = null }), Is.False);
+        Assert.That(recipe.IsLike(recipe with { Shape = new(1, 1) }), Is.False);
+        Assert.That(recipe.IsLike(recipe with { Colours = recipe.Colours with { Shift = 0.1 } }), Is.False);
     }
 
     // ---------------------------------------------------------------- what the workbench does with them

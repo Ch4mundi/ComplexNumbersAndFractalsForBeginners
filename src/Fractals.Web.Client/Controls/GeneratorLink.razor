@@ -1,0 +1,33 @@
+@* The way into the generator, with a certain picture. Below an experiment, this is the picture as it is at this moment:
+   <GeneratorLink Lang="Lang" Recipe="FromTheChapters.Map(_c)" />
+   In a text it has words of its own, and on the page of the generator itself it opens the picture in the workbench there. *@
+@using Fractals.Core.Recipes
+@using Fractals.Web.Client.Generator
+
+@if (ChildContent is null)
+{
+    <p class="onwards"><a href="@Address">@(Text ?? Lang.Pick("Take this picture to the generator", "Mit diesem Bild in den Generator"))</a></p>
+}
+else
+{
+    @* Blazor would change the address without telling anybody, and the workbench would not notice. *@
+    <a href="@Address" data-enhance-nav="false">@ChildContent</a>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public Recipe Recipe { get; set; } = default!;
+
+    /// <summary>Other words than the usual ones below an experiment.</summary>
+    [Parameter]
+    public string? Text { get; set; }
+
+    /// <summary>The words of a link in the middle of a text.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private string Address => Names.Link($"{Lang.Code()}/generator", Recipe);
+}

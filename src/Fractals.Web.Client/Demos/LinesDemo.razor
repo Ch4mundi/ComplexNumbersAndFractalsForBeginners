@@ -1,4 +1,5 @@
 @* "Line by line": a few smaller lines for each one, again and again. Snowflake and dragon, and everything between them. *@
+@using Fractals.Web.Client.Generator
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -33,6 +34,8 @@
     <p class="reading" role="status">
         <DemoLoading Lang="Lang" IsReady="_isReady">@Growth.Sentence(Lang, Rule, _steps, Most)</DemoLoading>
     </p>
+
+    <GeneratorLink Lang="Lang" Recipe="FromTheChapters.Lines(_isDragon, _tip, _steps)" />
 </fieldset>
 
 @code {

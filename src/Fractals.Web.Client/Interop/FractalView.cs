@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
 using Fractals.Core;
+using Fractals.Core.Recipes;
 using Fractals.Web.Client.Demos;
 using Microsoft.AspNetCore.Components;
 
@@ -208,6 +209,24 @@ public sealed partial class FractalView : MovableView, IDisposable
         return view;
     }
 
+    /// <summary>
+    /// Prepares a drawing on the card whose picture goes into a file instead of the page. It is counted only once: say with
+    /// <see cref="Show(PictureRule, View, int?)"/> and <see cref="Paint(Colouring)"/> what there is to see, and wait for <see cref="FinishedAsync"/>.
+    /// </summary>
+    /// <param name="navigation">The service that knows the base address of the app.</param>
+    /// <param name="file">The file. Its size is the size of the picture.</param>
+    /// <param name="finer">So many looks from side to side are averaged for each pixel: 1 or 2. A body has its own.</param>
+    /// <param name="isTransparent">True if there should be nothing beside a body, and not the board.</param>
+    /// <param name="progressed">Gets the share that is done, from 0 to 1.</param>
+    public static async Task<FractalView> CreateForFileAsync(
+        NavigationManager navigation, PictureFile file, int finer, bool isTransparent, Action<double> progressed)
+    {
+        await JsModules.LoadAsync(navigation, "fractal");
+        var view = new FractalView(file.Id, "", () => { }, _ => { });
+        view.IsSupported = CreateForFile(file.Id, finer, isTransparent, view.Resized, progressed);
+        return view;
+    }
+
     /// <summary>Shows a fractal. If only something like the number c of a Julia picture has changed, the view stays where it is.</summary>
     /// <param name="rule">The fractal.</param>
     public void Show(PictureRule rule)
@@ -289,15 +308,15 @@ public sealed partial class FractalView : MovableView, IDisposable
 
     /// <summary>Calculates a small picture in C#, for browsers that cannot use the graphics card.</summary>
     /// <param name="stop">Stops the calculation.</param>
-    /// <param name="seen">What is to be seen in a picture of this size. Without it, this is the beginning.</param>
+    /// <param name="recipe">What is to be seen, and in which shape. Without it, this is the beginning in the usual shape.</param>
     /// <exception cref="OperationCanceledException">It has been stopped.</exception>
-    public async Task ShowStillAsync(CancellationToken stop, Func<PictureSize, View>? seen = null)
+    public async Task ShowStillAsync(CancellationToken stop, Recipe? recipe = null)
     {
-        PictureSize size = _rule is BodyRule ? new(240, 144) : new(400, 240); // a ray takes many more steps than a point
-        View view = seen?.Invoke(size) ?? View.Around(_rule.Home, size);
+        PictureSize size = (recipe?.Shape ?? Shape.Usual).WithLongSide(_rule is BodyRule ? 240 : 400); // a ray takes many more steps than a point
+        View view = recipe?.SeenIn(size) ?? View.Around(_rule.Home, size);
         Colouring colouring = _colouring ?? new Colouring(Palette.Classic);
         var pixels = new byte[4 * size.Width * size.Height];
-        await Portions.CalculateAsync(0, size.Height, row => StillPicture.DrawRow(pixels, row, _rule, view, size, colouring, _allFlee), (_, _) => { }, stop);
+        await Portions.CalculateAsync(0, size.Height, row => StillPicture.DrawRow(pixels.AsSpan(4 * row * size.Width), row, _rule, view, size, colouring, _allFlee, _limit), (_, _) => { }, stop);
         ShowStill(_id, _description, pixels, size.Width, size.Height);
     }
 
@@ -425,6 +444,11 @@ public sealed partial class FractalView : MovableView, IDisposable
         [JSMarshalAs<JSType.Function<JSType.Number, JSType.Number>>] Action<double, double> moved,
         [JSMarshalAs<JSType.Function<JSType.Number, JSType.Number, JSType.Number>>] Action<double, double, double> zoomed,
         [JSMarshalAs<JSType.Function<JSType.String>>] Action<string> noted);
+
+    [JSImport("createForFile", "fractal")]
+    private static partial bool CreateForFile(string id, int finer, bool isTransparent,
+        [JSMarshalAs<JSType.Function<JSType.Number, JSType.Number>>] Action<int, int> resized,
+        [JSMarshalAs<JSType.Function<JSType.Number>>] Action<double> progressed);
 
     [JSImport("show", "fractal")]
     private static partial void Show(string id, int power, int fold, bool isStart, bool hasDifferences, double centreX, double centreY,

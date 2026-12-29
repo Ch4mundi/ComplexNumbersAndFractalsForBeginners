@@ -8,8 +8,8 @@ let waiting = null; // the text that has not been written yet
 let timer = 0;
 let whole = null; // while a picture fills the screen: how to put everything back, and whom to tell
 
-/** "changed" gets the text behind the # whenever somebody else than write() has changed it. */
-export function begin(changed) {
+/** "changed" gets the text behind the # whenever somebody else than write() has changed it. "id" is the element with the picture. */
+export function begin(id, changed) {
     end();
     listeners = new AbortController();
     const { signal } = listeners;
@@ -17,6 +17,7 @@ export function begin(changed) {
         waiting = null; // the visitor's address is newer
         passOn(read());
         changed(read());
+        show(id);
     }, { signal });
     addEventListener('pagehide', flush, { signal });
     addEventListener('keydown', event => {
@@ -43,6 +44,15 @@ export function write(text) {
                 write(waiting);
             }
         }, PAUSE);
+    }
+}
+
+/** Whoever opens a picture with a link further down on the page wants to see it, and to go on there with the keyboard. */
+function show(id) {
+    const element = document.getElementById(id);
+    if (element && element.getBoundingClientRect().top < 0) {
+        element.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+        element.focus({ preventScroll: true });
     }
 }
 

@@ -25,8 +25,11 @@ public abstract class DrawnPicture(View view, PictureSize size)
     /// </summary>
     public virtual bool IsBetterThanAnOldOne => CanBeSeen;
 
-    /// <summary>Grows whenever <see cref="Develop"/> would make another picture than before.</summary>
+    /// <summary>Grows whenever <see cref="Develop(Colouring)"/> would make another picture than before.</summary>
     public abstract int Progress { get; }
+
+    /// <summary>About how much of the work is done, from 0 to 1.</summary>
+    public abstract double Share { get; }
 
     /// <summary>Goes on for about a millisecond.</summary>
     /// <returns>False if the picture is finished.</returns>
@@ -39,7 +42,16 @@ public abstract class DrawnPicture(View view, PictureSize size)
     /// It has room for the finished picture.
     /// </param>
     /// <returns>The size of what is there. It can be smaller than the finished picture, and has to be enlarged then.</returns>
-    public abstract PictureSize Develop(Colouring colours, Span<int> pixels);
+    public PictureSize Develop(Colouring colours, Span<int> pixels)
+    {
+        Development picture = Develop(colours);
+        picture.All(pixels);
+        return picture.Size;
+    }
+
+    /// <summary>The same, to be coloured in parts. Do not go on drawing until that is done.</summary>
+    /// <param name="colours">The colours.</param>
+    public abstract Development Develop(Colouring colours);
 
     /// <summary>True for the kinds that are drawn like this.</summary>
     public static bool IsFor(Motif motif) => motif is CopiesMotif or CloudMotif;

@@ -1,0 +1,10 @@
+/* High enough for a finger, without moving the lines apart. */
+.onwards {
+    margin-top: calc(-1 * var(--space-xs));
+    font: 1rem/1.4 var(--font-ui);
+}
+
+.onwards a {
+    display: inline-block;
+    padding-block: 0.7rem;
+}

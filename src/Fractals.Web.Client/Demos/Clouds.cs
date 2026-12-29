@@ -20,17 +20,20 @@ public static class Clouds
     /// <summary>The settings lie between this and its negative.</summary>
     public const double Largest = 3;
 
-    /// <summary>Settings with a name.</summary>
-    public sealed record Example(string NameEn, string NameDe, Attractor Attractor, Palette Shades);
+    /// <summary>Settings with a name. The cloud has the colours of <see cref="Palette.ForACloud"/>.</summary>
+    public sealed record Example(string NameEn, string NameDe, Attractor Attractor, Palette Palette);
+
+    // None of the known palettes is blue in a cloud. This one consists of colours that a link can carry.
+    private static readonly Palette s_blue = Palette.Find("1c5095-58a9f8-f0f8ff")!;
 
     /// <summary>The first three follow the rule of Clifford Pickover, the other two that of Peter de Jong.</summary>
     public static IReadOnlyList<Example> Examples { get; } =
     [
-        new("Shell", "Muschel", new(AttractorRule.Clifford, 1.7, 1.7, 0.6, 1.2), Palette.ForClouds[0]),
-        new("Rings", "Ringe", new(AttractorRule.Clifford, -1.7, 1.8, -1.9, -0.4), Palette.ForClouds[1]),
-        new("Basket", "Korb", new(AttractorRule.Clifford, -1.7, 1.3, -0.1, -1.2), Palette.ForClouds[3]),
-        new("Veil", "Schleier", new(AttractorRule.DeJong, -2, -2, -1.2, 2), Palette.ForClouds[2]),
-        new("Scarf", "Schal", new(AttractorRule.DeJong, 0.97, -1.9, 1.38, -1.5), Palette.ForClouds[4]),
+        new("Shell", "Muschel", new(AttractorRule.Clifford, 1.7, 1.7, 0.6, 1.2), Palette.Classic),
+        new("Rings", "Ringe", new(AttractorRule.Clifford, -1.7, 1.8, -1.9, -0.4), s_blue),
+        new("Basket", "Korb", new(AttractorRule.Clifford, -1.7, 1.3, -0.1, -1.2), Palette.Lagoon),
+        new("Veil", "Schleier", new(AttractorRule.DeJong, -2, -2, -1.2, 2), Palette.Blossom),
+        new("Scarf", "Schal", new(AttractorRule.DeJong, 0.97, -1.9, 1.38, -1.5), Palette.Chalk),
     ];
 
     /// <summary>The part of the plane that holds every stop, with a little space around it.</summary>

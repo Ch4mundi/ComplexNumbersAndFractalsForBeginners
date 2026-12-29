@@ -1,4 +1,5 @@
 @* "One point, a whole picture": the hits of a single point that jumps a hundred million times, with four settings to change. *@
+@using Fractals.Web.Client.Generator
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -38,13 +39,15 @@
     <p class="reading" role="status" aria-busy="@(_view?.IsGrowing == true ? "true" : "false")">
         <DemoLoading Lang="Lang" IsReady="_isReady">@Clouds.Sentence(Lang, _loop?.Length, _view?.IsGrowing != false)</DemoLoading>
     </p>
+
+    <GeneratorLink Lang="Lang" Recipe="FromTheChapters.Cloud(_attractor, _palette, _tone)" />
 </fieldset>
 
 @code {
     private const string PlaneId = "cloud-plane";
 
     private Attractor _attractor = Clouds.Examples[0].Attractor;
-    private Palette _shades = Clouds.Examples[0].Shades;
+    private Palette _palette = Clouds.Examples[0].Palette;
     private Tone _tone = Tone.Veils;
     private Complex[]? _loop;
     private Complex _place;
@@ -74,7 +77,7 @@
 
     private void Choose(Clouds.Example example)
     {
-        _shades = example.Shades;
+        _palette = example.Palette;
         Take(example.Attractor);
     }
 
@@ -124,7 +127,7 @@
 
     private void Develop(int[] pixels)
     {
-        Exposure.Develop(_map!, _shades, _tone, pixels);
+        Exposure.Develop(_map!, _palette.ForACloud, _tone, pixels);
         StateHasChanged();
     }
 

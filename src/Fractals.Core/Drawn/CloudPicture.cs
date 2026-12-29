@@ -70,6 +70,16 @@ public sealed class CloudPicture : DrawnPicture
 
     public override int Progress => (int)(Count / (_buddhabrot is null ? JumpsAtOnce : 2 * LotsAtOnce));
 
+    // A whole cloud ends with its last hit, and a part of it, where few come by, when patience does.
+    public override double Share
+    {
+        get
+        {
+            double tried = (double)Count / Enough, landed = Loop is null ? HitsPerPixel / JumpsPerPixel : 1;
+            return Math.Clamp(Math.Max(_buddhabrot is null && Loop is null ? landed : Math.Min(tried, landed), Loop is null ? tried / Patience : 0), 0, 1);
+        }
+    }
+
     private int Pixels => Size.Width * Size.Height;
 
     private double HitsPerPixel => (double)_map.Hits / Pixels;
@@ -91,7 +101,7 @@ public sealed class CloudPicture : DrawnPicture
         return Count < Enough || (HitsPerPixel < JumpsPerPixel && Count < Patience * Enough);
     }
 
-    public override PictureSize Develop(Colouring colours, Span<int> pixels)
+    public override Development Develop(Colouring colours)
     {
         // The dots of a loop would only become larger.
         double hits = HitsPerPixel / (_buddhabrot is null ? 1 : MoreForAGlow);
@@ -100,12 +110,9 @@ public sealed class CloudPicture : DrawnPicture
         {
             // As in chapter 9: the long paths are red, and the short ones blue.
             HitMap[] maps = [.. _buddhabrot.Maps.Select(map => map.Merged(coarseness))];
-            Exposure.DevelopThree(red: maps[2], green: maps[1], blue: maps[0], _motif.Tone, pixels, colours.Density, colours.Shift);
-            return maps[0].Size;
+            return Exposure.OfThree(red: maps[2], green: maps[1], blue: maps[0], _motif.Tone, colours.Density, colours.Shift);
         }
 
-        HitMap merged = _map.Merged(coarseness);
-        Exposure.Develop(merged, colours.Palette.ForACloud, _motif.Tone, pixels, colours.Density, colours.Shift);
-        return merged.Size;
+        return Exposure.Of(_map.Merged(coarseness), colours.Palette.ForACloud, _motif.Tone, colours.Density, colours.Shift);
     }
 }

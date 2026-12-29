@@ -65,27 +65,17 @@ public sealed class Palette : IEquatable<Palette>
     /// </summary>
     public IReadOnlyList<Palette> ForSolutions => _forSolutions ??= this == Classic ? s_rings : [.. Different(MostSolutions).Select(FromBrightToDark)];
 
-    /// <summary>For pictures that count hits: black where nothing is hit, and the brighter, the more hits there are.</summary>
-    public static IReadOnlyList<Palette> ForClouds { get; } =
-    [
-        new("cloud-1", (0, "#000000"), (0.08, "#1d0f08"), (0.4, "#8f4310"), (0.68, "#f3a01f"), (Brightest, "#fff6dc")),
-        new("cloud-2", (0, "#000000"), (0.08, "#081426"), (0.4, "#1c5095"), (0.68, "#58a9f8"), (Brightest, "#f0f8ff")),
-        new("cloud-3", (0, "#000000"), (0.08, "#210a17"), (0.4, "#8a2a5b"), (0.68, "#f2709c"), (Brightest, "#fff0f4")),
-        new("cloud-4", (0, "#000000"), (0.08, "#061a1b"), (0.4, "#0d6a6c"), (0.68, "#57cbb0"), (Brightest, "#f4fbe9")),
-        new("cloud-5", (0, "#000000"), (0.08, "#15171b"), (Brightest, "#f7f7f3")),
-    ];
-
     /// <summary>
-    /// This palette for a picture that counts hits. Each of the known ones has its own in <see cref="ForClouds"/>. If the visitor has chosen the
-    /// colours, they follow each other from the darkest to the brightest one, after black.
+    /// This palette for a picture that counts hits: black where nothing is hit, and the brighter, the more hits there are. If the visitor has chosen
+    /// the colours, they follow each other from the darkest to the brightest one, after black.
     /// </summary>
     public Palette ForACloud => _forACloud ??= Key switch
     {
-        "classic" => ForClouds[0],
-        "embers" => new("cloud-6", (0, "#000000"), (0.08, "#1c0a12"), (0.4, "#8c1722"), (0.68, "#ea5a1c"), (Brightest, "#ffe9a8")),
-        "lagoon" => ForClouds[3],
-        "blossom" => ForClouds[2],
-        "chalk" => ForClouds[4],
+        "classic" => new("cloud-1", (0, "#000000"), (0.08, "#1d0f08"), (0.4, "#8f4310"), (0.68, "#f3a01f"), (Brightest, "#fff6dc")),
+        "embers" => new("cloud-2", (0, "#000000"), (0.08, "#1c0a12"), (0.4, "#8c1722"), (0.68, "#ea5a1c"), (Brightest, "#ffe9a8")),
+        "lagoon" => new("cloud-3", (0, "#000000"), (0.08, "#061a1b"), (0.4, "#0d6a6c"), (0.68, "#57cbb0"), (Brightest, "#f4fbe9")),
+        "blossom" => new("cloud-4", (0, "#000000"), (0.08, "#210a17"), (0.4, "#8a2a5b"), (0.68, "#f2709c"), (Brightest, "#fff0f4")),
+        "chalk" => new("cloud-5", (0, "#000000"), (0.08, "#15171b"), (Brightest, "#f7f7f3")),
         _ => new("cloud-own",
         [
             (0, new Lab(0, 0, 0)),

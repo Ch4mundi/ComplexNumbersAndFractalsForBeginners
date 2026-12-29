@@ -59,6 +59,29 @@ public sealed record Recipe(Motif Motif, Colouring Colours, Shape Shape, View? V
     /// <summary>The recipe after the visitor has moved a picture of any size: the opposite of <see cref="SeenIn"/>.</summary>
     public Recipe MovedTo(View view, PictureSize size) => this with { View = view with { Width = view.Width / Excess(size) } };
 
+    /// <summary>
+    /// The same picture in another shape. Its height stays, and only the sides come or go, so the way back leads to the same picture. The beginning stays
+    /// the beginning: it shows the whole fractal in every shape.
+    /// </summary>
+    public Recipe WithShape(Shape shape)
+    {
+        Recipe next = this with { Shape = shape };
+        if (View is null || shape == Shape)
+        {
+            return next;
+        }
+
+        View home = next.Home, same = View with { Width = Math.Clamp(View.Width * shape.Ratio / Shape.Ratio, home.Width / Motif.DeepestZoom, 4 * home.Width) };
+        return next with { View = Motif is BodyMotif ? same : same.Near(home) }; // around a body, there is no edge
+    }
+
+    /// <summary>
+    /// True if nobody could tell the two pictures apart. After changing the shape and back again, or on the way through a link, the last digits of the
+    /// view can be others.
+    /// </summary>
+    public bool IsLike(Recipe other) =>
+        (this with { View = null }) == (other with { View = null }) && (View is null) == (other.View is null) && Seen.IsLike(other.Seen, Shape.WithLongSide(1000));
+
     // How many times wider the view becomes, because the picture is lower than its shape says.
     private double Excess(PictureSize size) => Math.Max(1, (double)size.Width / size.Height / Shape.Ratio);
 }

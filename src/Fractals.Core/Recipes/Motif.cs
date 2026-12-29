@@ -32,8 +32,11 @@ public enum Kind
 /// </remarks>
 public abstract record Motif
 {
-    /// <summary>No part of a number c, of a corner or of a solution may be larger than this.</summary>
+    /// <summary>No part of a corner, or of the number c of a body, may be larger than this.</summary>
     protected const double Far = 4;
+
+    /// <summary>On a picture that can be zoomed out, nobody can drag a ring further than this.</summary>
+    protected const double Farthest = 30;
 
     /// <summary>Which kind it is.</summary>
     public abstract Kind Kind { get; }
@@ -89,7 +92,7 @@ public sealed record FamilyMotif(Family Family, bool IsJulia = false, Complex? C
 
     public override double DeepestZoom => !IsJulia && Family == Family.Mandelbrot ? View.DeepestZoom : DeepestWithSevenDigits;
 
-    public override bool IsPossible => IsNear(C ?? 0) && Steps is null or (>= FewestSteps and <= MostSteps);
+    public override bool IsPossible => IsNear(C ?? 0, Farthest) && Steps is null or (>= FewestSteps and <= MostSteps);
 
     /// <summary>On a small phone, the seven digits last longest: there are fewer pixels to tell from each other.</summary>
     internal const double DeepestWithSevenDigits = 200_000;
@@ -115,7 +118,7 @@ public sealed record NewtonMotif(IReadOnlyList<Complex> Solutions, double StepLe
     public override Colouring UsualColours => new(Palette.Classic, Density: 0.1, Shift: -0.1);
 
     public override bool IsPossible =>
-        Solutions.Count is >= FewestSolutions and <= MostSolutions && Solutions.All(solution => IsNear(solution))
+        Solutions.Count is >= FewestSolutions and <= MostSolutions && Solutions.All(solution => IsNear(solution, Farthest))
         && StepLength is >= ShortestStep and <= LongestStep;
 
     /// <summary>All solutions of zⁿ = 1: at equal distances on the circle around 0, beginning with 1.</summary>
@@ -382,9 +385,6 @@ public sealed record OwnMotif(
 {
     /// <summary>The formula of the Mandelbrot set, as a beginning.</summary>
     public const string UsualFormula = "z^2 + c";
-
-    // Nobody can drag a ring further than this.
-    private const double Farthest = 30;
 
     /// <summary>The number a as long as nobody has changed it.</summary>
     public static Complex UsualA => 1;

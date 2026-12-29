@@ -66,7 +66,7 @@ public class FractalRuleTests
         var pixels = new byte[4 * 50 * 30];
         for (int row = 0; row < 30; row++)
         {
-            StillPicture.DrawRow(pixels, row, new FractalRule(Family.Mandelbrot), view, size, colouring, isDust: false);
+            StillPicture.DrawRow(pixels.AsSpan(4 * row * size.Width), row, new FractalRule(Family.Mandelbrot), view, size, colouring, isDust: false);
         }
 
         // Column 40, row 3: 15.5 pixels to the right of the centre and 11.5 above it, each 0.04 wide.
@@ -129,7 +129,7 @@ public class FractalRuleTests
             var pixels = new byte[4 * 60 * 40];
             for (int row = 0; row < 40; row++)
             {
-                StillPicture.DrawRow(pixels, row, rule, view, size, new Colouring(Palette.Classic), rule.IsDust);
+                StillPicture.DrawRow(pixels.AsSpan(4 * row * size.Width), row, rule, view, size, new Colouring(Palette.Classic), rule.IsDust);
             }
 
             return pixels.Chunk(4).Count(pixel => pixel[0] + pixel[1] + pixel[2] == 0);

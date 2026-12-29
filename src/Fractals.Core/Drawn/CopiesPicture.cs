@@ -13,11 +13,17 @@ public sealed class CopiesPicture : DrawnPicture
     private const int Coarseness = 4;
     private const int StepsWithoutLines = 14;
 
+    // Pixels that are so many times smaller need so many times more work: one side for a line, two sides for an area. Dragon and fern come close to an area.
+    private const int MoreWork = Coarseness * Coarseness;
+
     // Two copies next to each other must not leave a pixel empty between them.
     private const double SmallestRadius = 0.7;
 
     // Takes about a millisecond.
     private const int PlacesAtOnce = 8_000;
+
+    // The same for making a curve thicker.
+    private const int PixelsAtOnce = 100_000;
 
     // The tones of all pixels are numbers with sixteen bits. They lie between 32 and its negative.
     private const int TonesPerUnit = 1024;
@@ -31,6 +37,8 @@ public sealed class CopiesPicture : DrawnPicture
     private readonly Stack<Piece> _open = new();
     private Sheet _sheet;
     private Sheet? _finished;
+    private long _work; // for the present sheet, in places
+    private long _expected; // the same for all of it, or 0 as long as nobody knows
 
     /// <summary>Begins a picture.</summary>
     /// <param name="motif">The copies.</param>
@@ -54,24 +62,32 @@ public sealed class CopiesPicture : DrawnPicture
 
     public override int Progress => _finished is null ? 0 : IsFinished ? 2 : 1;
 
+    // The first, coarse look says how much work the picture will be. Without one, it takes hardly a second.
+    public override double Share => IsFinished ? 1 : _expected == 0 ? 0 : Math.Min(1, (double)_work / _expected);
+
     public override bool GoOn()
     {
-        for (int places = 0; places < PlacesAtOnce && _open.TryPop(out Piece piece);)
+        int places = 0;
+        while (places < PlacesAtOnce && _open.TryPop(out Piece piece))
         {
             places += Draw(piece);
         }
 
+        _work += places;
+
         if (_open.Count == 0 && !IsFinished)
         {
-            if (_sheet.Size == Size && _motif is { Steps: null, Pattern: Pattern.Dragon or Pattern.Snowflake })
+            // A coast without an area would be so thin that its colours could not be seen.
+            if (_sheet.Size == Size && _motif is { Steps: null, Pattern: Pattern.Dragon or Pattern.Snowflake } && _sheet.Thicken(PixelsAtOnce))
             {
-                _sheet.Thicken(); // a coast without an area would be so thin that its colours could not be seen
+                return true;
             }
 
             _finished = _sheet;
             IsFinished = _sheet.Size == Size;
             if (!IsFinished)
             {
+                (_expected, _work) = (MoreWork * _work, 0);
                 _sheet = Begin(1);
             }
         }
@@ -79,9 +95,24 @@ public sealed class CopiesPicture : DrawnPicture
         return !IsFinished;
     }
 
-    public override PictureSize Develop(Colouring colours, Span<int> pixels)
+    public override Development Develop(Colouring colours)
     {
         Sheet sheet = _finished ?? _sheet;
+        int[] shades = ShadesOf(colours);
+        return new Development(sheet.Size, (first, pixels) => Paint(sheet.Tones.AsSpan(first, pixels.Length), shades, pixels));
+    }
+
+    private static void Paint(ReadOnlySpan<ushort> tones, int[] shades, Span<int> pixels)
+    {
+        for (int i = 0; i < tones.Length; i++)
+        {
+            pixels[i] = shades[tones[i]];
+        }
+    }
+
+    // The colour of each tone.
+    private static int[] ShadesOf(Colouring colours)
+    {
         var colourAt = new int[TonesPerUnit + 1];
         for (int i = 0; i < colourAt.Length; i++)
         {
@@ -96,13 +127,7 @@ public sealed class CopiesPicture : DrawnPicture
             shades[i] = colourAt[rest <= TonesPerUnit ? rest : 2 * TonesPerUnit - rest];
         }
 
-        ushort[] tones = sheet.Tones;
-        for (int i = 0; i < tones.Length; i++)
-        {
-            pixels[i] = shades[tones[i]];
-        }
-
-        return sheet.Size;
+        return shades;
     }
 
     private Sheet Begin(int coarseness)
@@ -208,12 +233,19 @@ public sealed class CopiesPicture : DrawnPicture
         // One pixel of the page in a usual window. In a larger or sharper picture, lines consist of more pixels.
         private const double UsualHeight = 730;
 
+        // Nothing is close enough.
+        private const int Far = int.MaxValue / 2;
+
         private readonly double _left, _top, _right, _bottom, _thickness;
+        private readonly int[] _away; // so many steps from the curve, for the last row that has been thickened
+        private int _thickened; // so many rows
 
         public Sheet(View view, PictureSize size)
         {
             Size = size;
             Tones = new ushort[size.Width * size.Height];
+            _away = new int[size.Width];
+            Array.Fill(_away, Far);
             PixelsPerUnit = 1 / view.PixelStep(size);
             _left = view.X.High - size.Width / 2.0 / PixelsPerUnit;
             _right = view.X.High + size.Width / 2.0 / PixelsPerUnit;
@@ -337,26 +369,41 @@ public sealed class CopiesPicture : DrawnPicture
         }
 
         /// <summary>Makes a curve of single pixels as thick as a line, to the right and down.</summary>
-        public void Thicken()
+        /// <param name="pixels">About so many pixels are looked at. Then it is time for a pause.</param>
+        /// <returns>False if everything is done.</returns>
+        public bool Thicken(int pixels)
         {
-            for (int i = 1; i < _thickness; i++)
+            for (int end = Math.Min(Size.Height, _thickened + 1 + pixels / Size.Width); _thickened < end; _thickened++)
             {
-                ThickenOnce();
+                ThickenRow(_thickened * Size.Width);
             }
+
+            return _thickened < Size.Height;
         }
 
-        private void ThickenOnce()
+        // An empty pixel gets the tone of the closest one to the left or above, counted in steps.
+        private void ThickenRow(int first)
         {
-            for (int row = Size.Height - 1; row >= 0; row--)
+            (ushort[] tones, int[] away) = (Tones, _away);
+            int most = (int)_thickness - 1, width = away.Length, left = Far;
+            for (int column = 0; column < width; column++)
             {
-                for (int i = row * Size.Width + Size.Width - 1; i > row * Size.Width; i--)
+                int i = first + column, above = away[column];
+                if (tones[i] != 0)
                 {
-                    if (Tones[i] == 0)
-                    {
-                        ushort above = row > 0 ? Tones[i - Size.Width] : (ushort)0;
-                        Tones[i] = Tones[i - 1] != 0 ? Tones[i - 1] : above;
-                    }
+                    left = 0;
                 }
+                else if (Math.Min(left, above) < most)
+                {
+                    tones[i] = left <= above ? tones[i - 1] : tones[i - width];
+                    left = Math.Min(left, above) + 1;
+                }
+                else
+                {
+                    left = Far;
+                }
+
+                away[column] = left;
             }
         }
 

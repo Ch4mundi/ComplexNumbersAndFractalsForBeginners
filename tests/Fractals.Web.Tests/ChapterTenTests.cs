@@ -246,7 +246,7 @@ public class ChapterTenTests
         byte[] pixels = new byte[4 * size.Width * size.Height];
         for (int row = 0; row < size.Height; row++)
         {
-            StillPicture.DrawRow(pixels, row, rule, view, size, Bodies.BulbColours, isDust: false);
+            StillPicture.DrawRow(pixels.AsSpan(4 * row * size.Width), row, rule, view, size, Bodies.BulbColours, isDust: false);
         }
 
         Assert.That(pixels[..4], Is.EqualTo(new byte[4]), "beside the body, nothing is drawn");

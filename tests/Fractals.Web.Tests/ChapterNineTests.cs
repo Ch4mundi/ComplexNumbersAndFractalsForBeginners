@@ -99,7 +99,7 @@ public class ChapterNineTests
         }), "the first three follow a rule by Clifford Pickover");
         double[] settings = [.. Clouds.Examples.SelectMany(example => new[] { example.Attractor.A, example.Attractor.B, example.Attractor.C, example.Attractor.D })];
         Assert.That(settings.All(setting => Math.Abs(setting) <= Clouds.Largest && Math.Abs(setting * 100 - Math.Round(setting * 100)) < 1e-9), "the sliders can show them");
-        Assert.That(Clouds.Examples.Select(example => example.Shades).Distinct().Count(), Is.EqualTo(5));
+        Assert.That(Clouds.Examples.Select(example => example.Palette).Distinct().Count(), Is.EqualTo(5));
         Assert.That(Clouds.Examples.All(example => example.NameEn != example.NameDe));
     }
 

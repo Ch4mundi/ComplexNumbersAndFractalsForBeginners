@@ -2,7 +2,7 @@ namespace Fractals.Core.Tests;
 
 public class ExposureTests
 {
-    private static readonly Palette Grey = Palette.ForClouds[^1];
+    private static readonly Palette Grey = Palette.Chalk.ForACloud;
 
     [Test]
     public void A_hit_is_counted_in_the_pixel_that_shows_its_place()
@@ -80,7 +80,7 @@ public class ExposureTests
     [Test]
     public void Every_pixel_has_the_colour_of_its_hits()
     {
-        Palette shades = Palette.ForClouds[0]; // brown and yellow, so red, green and blue can be told apart
+        Palette shades = Palette.Classic.ForACloud; // brown and yellow, so red, green and blue can be told apart
         int[] counts = [0, 1, 2, 7, 40, 64, 300, 1024, 2048, 8192];
         HitMap map = MapWith(counts);
         int[] pixels = new int[counts.Length];

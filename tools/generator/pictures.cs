@@ -1,15 +1,16 @@
 #:project ../../src/Fractals.Core/Fractals.Core.csproj
 #:property PublishAot=false
 
-// Draws the small pictures of the generator from their recipes, so that nobody gets something else than what the picture has promised:
+// Draws the small pictures of the generator and the three to rebuild from their recipes, so that nobody gets something else than what the picture has
+// promised:
 //
 //   dotnet run tools/generator/pictures.cs <folder>
 //
-// It writes PAM files. The app uses them as WebP, which is much smaller:
+// It writes PAM files into the folders "generator" and "rebuild". The app uses them as WebP, which is much smaller:
 //
-//   for f in <folder>/*.pam; do cwebp -quiet -q 80 -m 6 -sharp_yuv $f -o src/Fractals.Web/wwwroot/images/generator/$(basename $f .pam).webp; done
+//   for f in <folder>/generator/*.pam; do cwebp -quiet -q 80 -m 6 -sharp_yuv $f -o src/Fractals.Web/wwwroot/images/generator/$(basename $f .pam).webp; done
 //
-// Run it again after a change in ReadyMade.cs.
+// and the same for "rebuild". Run it again after a change in ReadyMade.cs or Riddle.cs.
 
 using System.Numerics;
 using System.Text;
@@ -18,14 +19,20 @@ using Fractals.Core.Drawn;
 using Fractals.Core.Recipes;
 
 const int Fineness = 4; // so many points in each direction for one pixel, or the edge would flicker
-var size = new PictureSize(480, 288);
-var fine = new PictureSize(Fineness * size.Width, Fineness * size.Height);
-
 string folder = args is [string given] ? given : ".";
-foreach (ReadyMade picture in ReadyMade.All)
+PictureSize size = default, fine = default;
+Draw("generator", new PictureSize(480, 288), ReadyMade.All.Select(picture => (picture.Key, picture.Recipe)));
+Draw("rebuild", new PictureSize(960, 576), Riddle.All.Select(riddle => (riddle.Key, riddle.Recipe)));
+
+void Draw(string name, PictureSize wanted, IEnumerable<(string Key, Recipe Recipe)> pictures)
 {
-    Write(Path.Combine(folder, picture.Key + ".pam"), ColoursOf(picture.Recipe));
-    Console.WriteLine(picture.Key);
+    (size, fine) = (wanted, new PictureSize(Fineness * wanted.Width, Fineness * wanted.Height));
+    Directory.CreateDirectory(Path.Combine(folder, name));
+    foreach ((string key, Recipe recipe) in pictures)
+    {
+        Write(Path.Combine(folder, name, key + ".pam"), ColoursOf(recipe));
+        Console.WriteLine($"{name}/{key}");
+    }
 }
 
 // The colour at a place of the fine picture. Beside a body and between copies there is none: the board shines through.

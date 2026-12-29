@@ -16,11 +16,12 @@ public sealed partial class WorkbenchPage : IDisposable
 
     /// <summary>Loads the JavaScript.</summary>
     /// <param name="navigation">The service that knows the base address of the app.</param>
+    /// <param name="id">The id of the workbench. A link further down on the page leads back to it.</param>
     /// <param name="changed">Called if the visitor changes the part behind the #, or opens another link to the same page.</param>
-    public static async Task<WorkbenchPage> CreateAsync(NavigationManager navigation, Action<string> changed)
+    public static async Task<WorkbenchPage> CreateAsync(NavigationManager navigation, string id, Action<string> changed)
     {
         await JsModules.LoadAsync(navigation, "workbench");
-        Begin(changed);
+        Begin(id, changed);
         return new WorkbenchPage();
     }
 
@@ -50,7 +51,7 @@ public sealed partial class WorkbenchPage : IDisposable
     public void Dispose() => End();
 
     [JSImport("begin", "workbench")]
-    private static partial void Begin([JSMarshalAs<JSType.Function<JSType.String>>] Action<string> changed);
+    private static partial void Begin(string id, [JSMarshalAs<JSType.Function<JSType.String>>] Action<string> changed);
 
     [JSImport("read", "workbench")]
     private static partial string Read();

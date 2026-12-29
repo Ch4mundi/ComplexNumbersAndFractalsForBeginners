@@ -1,0 +1,16 @@
+/* A copy has no background of its own, and its colours are made for the board. */
+.questions img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-bottom: var(--space-s);
+    border-radius: 6px;
+    background: var(--board);
+}
+
+/* The recipe of the example. On a phone it needs several lines, and they break between two parts. */
+.recipe {
+    padding: var(--space-s) var(--space-m);
+    border-left: 3px solid var(--accent);
+    font: 1rem/1.6 var(--font-ui);
+}

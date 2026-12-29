@@ -109,7 +109,8 @@ public static class Chapters
             TitleEn: "Fractal generator",
             TitleDe: "Fraktal-Generator",
             SummaryEn: "Make your own images from five kinds of fractals or from a formula you type in, then save or share them.",
-            SummaryDe: "Mach eigene Bilder aus fünf Arten von Fraktalen oder aus einer selbst eingetippten Formel, und speichere oder teile sie."),
+            SummaryDe: "Mach eigene Bilder aus fünf Arten von Fraktalen oder aus einer selbst eingetippten Formel, und speichere oder teile sie.",
+            IsPublished: true),
     ];
 
     /// <summary>The closest published chapter before the given one, or null.</summary>

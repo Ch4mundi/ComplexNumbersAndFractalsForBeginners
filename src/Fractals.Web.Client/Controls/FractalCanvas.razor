@@ -1,6 +1,7 @@
 @* The picture of a fractal without any buttons, and the explanations that appear on it. The page decides what it shows:
    <FractalCanvas Lang="Lang" Description="..." Created="view => ..." Ready="..." Changed="..." />
    A page has at most two, because browsers allow only a few drawings with the graphics card. Most pages use FractalFrame. *@
+@using Fractals.Core.Recipes
 @using Fractals.Web.Client.Demos
 @implements IDisposable
 @inject NavigationManager Navigation
@@ -61,9 +62,9 @@
     [Parameter]
     public EventCallback<FractalView> Changed { get; set; }
 
-    /// <summary>What a still picture of a certain size shows. Without it, this is the beginning.</summary>
+    /// <summary>What a still picture shows, and in which shape. Without it, this is the beginning in the usual shape.</summary>
     [Parameter]
-    public Func<PictureSize, View>? Seen { get; set; }
+    public Func<Recipe>? Recipe { get; set; }
 
     /// <summary>False as long as the graphics card belongs to somebody else.</summary>
     public bool CanMove => _view is { IsSupported: true } && !_isLost;
@@ -135,7 +136,7 @@
         _still = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
         try
         {
-            await _view!.ShowStillAsync(_still.Token, Seen);
+            await _view!.ShowStillAsync(_still.Token, Recipe?.Invoke());
         }
         catch (OperationCanceledException)
         {

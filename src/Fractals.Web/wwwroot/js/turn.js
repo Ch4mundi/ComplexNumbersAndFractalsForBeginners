@@ -14,6 +14,22 @@ export function send() {
     outbox.postMessage(null);
 }
 
+/** The same for JavaScript: waits for so many milliseconds, but in a hidden tab only until the browser has done everything else. */
+export function pause(time) {
+    return new Promise(resolve => {
+        if (document.hidden) {
+            const { port1, port2 } = new MessageChannel();
+            port1.onmessage = () => {
+                port1.close();
+                resolve();
+            };
+            port2.postMessage(null);
+        } else {
+            setTimeout(resolve, time);
+        }
+    });
+}
+
 /** True if nobody can see the page: it is in another tab, or the window is minimized or covered. */
 export function isHidden() {
     return document.hidden;

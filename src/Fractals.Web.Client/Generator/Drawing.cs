@@ -46,16 +46,19 @@ public static class Drawing
     /// The recipe with other numbers. Its beginning may be larger or smaller then, and the present view has to stay close to it. Otherwise, the link would
     /// lead to a view that nobody can reach.
     /// </summary>
-    public static Recipe With(this Recipe recipe, Motif motif)
+    public static Recipe With(this Recipe recipe, Motif motif) => (recipe with { Motif = motif }).Held();
+
+    /// <summary>The recipe with the nearest view that can be reached by moving and zooming.</summary>
+    public static Recipe Held(this Recipe recipe)
     {
-        Recipe next = recipe with { Motif = motif };
-        if (next.View is not { } view)
+        if (recipe.View is not { } view)
         {
-            return next;
+            return recipe;
         }
 
-        View near = view.Near(next.Home);
-        return next with { View = near with { Width = Math.Max(near.Width, next.Home.Width / motif.DeepestZoom) } };
+        View home = recipe.Home;
+        View near = recipe.Motif is BodyMotif ? view with { Width = Math.Min(view.Width, 4 * home.Width) } : view.Near(home); // there is no edge around a body
+        return recipe with { View = near with { Width = Math.Max(near.Width, home.Width / recipe.Motif.DeepestZoom) } };
     }
 
     /// <summary>The recipe with another c.</summary>

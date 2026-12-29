@@ -318,7 +318,7 @@ public class DrawnTests
         int[] pixels = new int[Size.Width * Size.Height], byHand = new int[pixels.Length];
         Colouring colours = new(Palette.Lagoon, 1, 0);
         Assert.That(picture.Develop(colours, pixels), Is.EqualTo(Size));
-        Exposure.Develop(expected, Palette.ForClouds[3], Tone.Veils, byHand);
+        Exposure.Develop(expected, Palette.Lagoon.ForACloud, Tone.Veils, byHand);
         Assert.That(picture.Count, Is.GreaterThan(100L * pixels.Length));
         Assert.That(pixels, Is.EqualTo(byHand));
     }
@@ -454,6 +454,105 @@ public class DrawnTests
             }
 
             Assert.That(picture.Develop(recipe.Colours, new int[small.Width * small.Height]).Width, Is.LessThanOrEqualTo(small.Width));
+        }
+    }
+
+    [Test]
+    public void Four_pixels_become_one()
+    {
+        const int White = -1, Nothing = 0;
+        int red = 255 | 255 << 24, dark = 40 | 30 << 8 | 20 << 16 | 255 << 24;
+        int[] fine =
+        [
+            White, White, red, Nothing, dark, dark, Nothing, Nothing,
+            White, White, Nothing, Nothing, dark, dark + 1, Nothing, Nothing,
+            White, 255 << 24, red, red, Nothing, White, dark, Nothing,
+            255 << 24, White, White, White, White, White, dark, dark,
+        ];
+        var pixels = new int[8];
+        Averages.Halve(fine, 8, pixels);
+
+        Assert.That(ColourOf(pixels[0]), Is.EqualTo((255, 255, 255, 255)));
+        Assert.That(ColourOf(pixels[1]), Is.EqualTo((255, 0, 0, 63)), "the colour is that of the one pixel, and not darker");
+        Assert.That(ColourOf(pixels[2]), Is.EqualTo((40, 30, 20, 255)));
+        Assert.That(pixels[3], Is.EqualTo(Nothing));
+        Assert.That(ColourOf(pixels[4]), Is.EqualTo((186, 186, 186, 255)), "half of the light, which is not half of the number");
+        Assert.That(ColourOf(pixels[5]), Is.EqualTo((255, 186, 186, 255)));
+        Assert.That(ColourOf(pixels[6]), Is.EqualTo((255, 255, 255, 191)));
+        Assert.That(ColourOf(pixels[7]), Is.EqualTo((40, 30, 20, 191)));
+
+        static (int, int, int, int) ColourOf(int pixel) => (pixel & 255, pixel >> 8 & 255, pixel >> 16 & 255, pixel >> 24 & 255);
+    }
+
+    // In a large file, one pixel would be too thin for a line. It gets thicker row by row, in portions, so a mistake could spare some rows or a direction.
+    [Test]
+    public void Lines_are_equally_thick_everywhere()
+    {
+        PictureSize size = new(3840, 2304);
+        CopiesMotif motif = new(Pattern.Snowflake);
+        DrawnPicture picture = DrawnPicture.Of(motif, new Recipe(motif).SeenIn(size), size);
+        while (picture.GoOn())
+        {
+        }
+
+        var pixels = new int[size.Width * size.Height];
+        picture.Develop(motif.UsualColours, pixels);
+        (int upper, int lower, int beginnings, int tops) = (0, 0, 0, 0);
+        for (int i = size.Width + 1; i < pixels.Length; i++)
+        {
+            if (pixels[i] != 0)
+            {
+                (upper, lower) = i < pixels.Length / 2 ? (upper + 1, lower) : (upper, lower + 1);
+                beginnings += pixels[i - 1] == 0 ? 1 : 0;
+                tops += pixels[i - size.Width] == 0 ? 1 : 0;
+            }
+        }
+
+        Assert.That((double)upper / lower, Is.EqualTo(1).Within(0.02), "the snowflake looks the same upside down");
+        Assert.That((double)beginnings / tops, Is.EqualTo(1).Within(0.1), "from left to right as from top to bottom");
+        Assert.That((double)(upper + lower) / tops, Is.GreaterThan(8), "and much thicker than one pixel");
+    }
+
+    [Test]
+    public void Rows_are_coloured_like_the_whole_picture()
+    {
+        CopiesMotif motif = new(Pattern.Tree);
+        CopiesPicture picture = new(motif, View.Around(motif.Home, Size), Size);
+        while (picture.GoOn())
+        {
+        }
+
+        int[] all = new int[Size.Width * Size.Height], rows = new int[7 * Size.Width];
+        foreach (Palette palette in new[] { Palette.Embers, Palette.Lagoon })
+        {
+            picture.Develop(new Colouring(palette), all);
+            picture.Develop(new Colouring(palette)).Rows(101, rows);
+            Assert.That(rows, Is.EqualTo(all.Skip(101 * Size.Width).Take(rows.Length)).And.Some.Not.Zero, palette.Key);
+        }
+    }
+
+    // The visitor sees it as a bar. It must not go back, stand still or be full too early.
+    [Test]
+    public void The_share_of_the_work_grows_evenly()
+    {
+        foreach (ReadyMade picture in ReadyMade.All.Where(picture => DrawnPicture.IsFor(picture.Recipe.Motif)))
+        {
+            PictureSize size = picture.Recipe.Motif is CloudMotif ? new(300, 180) : new(4096, 2458);
+            DrawnPicture drawn = DrawnPicture.Of(picture.Recipe.Motif, picture.Recipe.SeenIn(size), size);
+            List<double> shares = [drawn.Share];
+            while (drawn.GoOn())
+            {
+                shares.Add(drawn.Share);
+            }
+
+            Assert.That(shares, Is.Ordered, picture.Key);
+            Assert.That(shares[0], Is.Zero, picture.Key);
+            Assert.That(shares[^1], Is.LessThanOrEqualTo(1), picture.Key);
+            Assert.That(drawn.Share, Is.GreaterThan(0.95), picture.Key);
+            if (picture.Recipe.Motif is CloudMotif)
+            {
+                Assert.That(shares[shares.Count / 2], Is.EqualTo(0.5).Within(0.15), $"{picture.Key} in the middle");
+            }
         }
     }
 

@@ -1,4 +1,5 @@
 @* "The Mandelbulb": turn it, zoom, fly around it, change the power and the number of steps, and cut it open. *@
+@using Fractals.Web.Client.Generator
 @implements IDisposable
 @inject NavigationManager Navigation
 
@@ -29,6 +30,8 @@
             <DemoLoading Lang="Lang" IsReady="_isReady">@Bodies.Bulb(Lang, (int)_power, (int)_steps, _knife)</DemoLoading>
         }
     </p>
+
+    <GeneratorLink Lang="Lang" Recipe="FromTheChapters.Body(Rule, Bodies.BulbColours, _view?.Shown)" />
 </fieldset>
 
 @code {

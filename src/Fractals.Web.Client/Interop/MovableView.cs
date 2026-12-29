@@ -44,6 +44,9 @@ public abstract class MovableView(Action changed, Action<FractalNote> noted)
     /// </summary>
     public bool IsAtHome => _isAtHome || View is { } view && view.IsLike(Home, Size);
 
+    /// <summary>What can be seen now in a picture of which size. Null at the beginning.</summary>
+    public (View View, PictureSize Size)? Shown => IsAtHome || View is null ? null : (View, Size);
+
     /// <summary>The part of the plane that can be seen at the beginning in every window.</summary>
     protected abstract Area HomeArea { get; }
 

@@ -1,13 +1,14 @@
 @* The fractal generator: the picture, everything that can be changed about it, and the way back.
    There is only one state, the history of recipes. A control never changes anything by itself: it proposes a new recipe, and then everything on
    the page is drawn from this recipe. So "undo", a link and a ready-made picture need no code of their own. *@
+@using System.Globalization
 @using Fractals.Core.Drawn
 @using Fractals.Core.Recipes
 @using Fractals.Web.Client.Demos
 @implements IDisposable
 @inject NavigationManager Navigation
 
-<fieldset class="bench" data-demo="generator" data-kind="@Now.Motif.Kind" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)" style="@SolutionColours"
+<fieldset id="@BenchId" tabindex="-1" class="bench" data-demo="generator" data-kind="@Now.Motif.Kind" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)" style="@SolutionColours"
           aria-label="@Lang.Pick("Fractal generator", "Fraktal-Generator")">
     <div class="kinds" role="group" aria-label="@Lang.Pick("Kinds of fractals", "Arten von Fraktalen")">
         @foreach (Kind kind in Enum.GetValues<Kind>())
@@ -22,8 +23,8 @@
     <div class="work">
         <div class="left">
             <div class="large">
-                <div id="@StageId" class="stage @(_isWhole ? "whole" : "")">
-                    <FractalCanvas @ref="_canvas" Lang="Lang" Created="BeginAsync" Broken="BeginWithoutCard" Changed="Follow" Seen="size => Now.SeenIn(size)"
+                <div id="@StageId" class="stage @(_isWhole ? "whole" : _tab == SaveTab ? "framed" : "")" style="--shape: @ShapeOfNow">
+                    <FractalCanvas @ref="_canvas" Lang="Lang" Created="BeginAsync" Broken="BeginWithoutCard" Changed="Follow" Recipe="() => Now"
                                    Description="@Description" IsHidden="@IsDrawn">
                         <div id="@DrawnId" class="drawn" hidden="@(!IsDrawn)"></div>
                         <div id="@PlaneId" class="plane above"></div>
@@ -104,6 +105,9 @@
             <div class="settings" role="tabpanel" id="settings-1" aria-labelledby="tab-1" hidden="@(_tab != 1)">
                 <ColourSettings Lang="Lang" Recipe="Now" Changed="Take" />
             </div>
+            <div class="settings" role="tabpanel" id="settings-2" aria-labelledby="tab-2" hidden="@(_tab != SaveTab)">
+                <SaveSettings Lang="Lang" Recipe="Now" Seen="Visible" HasCard="HasCard" HasRings="_rings.Count > 0" IsShown="_tab == SaveTab" Changed="Take" />
+            </div>
         </div>
     </div>
 
@@ -112,7 +116,7 @@
         <div class="strip">
             @foreach (ReadyMade picture in ReadyMade.Of(Now.Motif.Kind))
             {
-                <button type="button" @key="picture.Key" aria-pressed="@(picture.Recipe == Now ? "true" : "false")" @onclick="() => Replace(picture.Recipe)">
+                <button type="button" @key="picture.Key" aria-pressed="@(InThisShape(picture).IsLike(Now) ? "true" : "false")" @onclick="() => Replace(InThisShape(picture))">
                     <img src="@ImageOf(picture)" width="480" height="288" alt="" />
                     @picture.Name(Lang)
                 </button>
@@ -122,10 +126,12 @@
 </fieldset>
 
 @code {
+    private const string BenchId = "generator";
     private const string StageId = "generator-stage";
     private const string DrawnId = "generator-drawn";
     private const string PlaneId = "generator-plane";
-    private const int Tabs = 2;
+    private const int Tabs = 3;
+    private const int SaveTab = 2;
     private const double SecondsUp = 1.6;
 
     private readonly Surprise _surprise = new(Random.Shared);
@@ -148,6 +154,7 @@
     private PictureSize _size;
     private (PictureRule Rule, View? View, int? Steps)? _drawn;
     private Colouring? _painted;
+    private Shape _shape;
     private Kind? _revealed;
     private View? _seen;
     private FractalCanvas? _canvas;
@@ -163,6 +170,14 @@
 
     /// <summary>The recipe of the picture that is shown.</summary>
     private Recipe Now => _history.Now;
+
+    /// <summary>
+    /// What the visitor sees of it. On a large screen, the graphics card cannot go as deep as on a small one, from which a link may come. The recipe
+    /// stays as it is then, because a window can become smaller again.
+    /// </summary>
+    private Recipe Visible => CanMove && Now.View is not null && Active is { View: { } view, Size: var size } && view.Width > 1.001 * Now.SeenIn(size).Width
+        ? Now.MovedTo(view, size)
+        : Now;
 
     /// <summary>True for a kind that C# draws, false for one that needs the graphics card.</summary>
     private bool IsDrawn => DrawnPicture.IsFor(Now.Motif);
@@ -202,7 +217,7 @@
             return;
         }
 
-        WorkbenchPage page = await WorkbenchPage.CreateAsync(Navigation, Open);
+        WorkbenchPage page = await WorkbenchPage.CreateAsync(Navigation, BenchId, Open);
         if (_isGone)
         {
             page.Dispose(); // the visitor has left the page while it was loading
@@ -283,6 +298,9 @@
         Change(next);
     }
 
+    // Whoever has chosen a shape wants all pictures in it.
+    private Recipe InThisShape(ReadyMade picture) => picture.Recipe.WithShape(Now.Shape);
+
     private void Undo()
     {
         _round++;
@@ -301,7 +319,7 @@
     {
         if (kind != Now.Motif.Kind)
         {
-            Replace(ReadyMade.Of(kind).First().Recipe);
+            Replace(InThisShape(ReadyMade.Of(kind).First()));
         }
     }
 
@@ -379,8 +397,8 @@
 
     private void DrawWithTheCard(FractalView view)
     {
-        bool isRepainted = _painted != Now.Colours;
-        _painted = Now.Colours;
+        bool isRepainted = (_painted, _shape) != (Now.Colours, Now.Shape); // only for a still picture: a moving one notices by itself that it has another size
+        (_painted, _shape) = (Now.Colours, Now.Shape);
         view.Paint(Now.Colours);
         (PictureRule, View?, int?) next = (Drawing.RuleFor(Now.Motif), Now.View, Drawing.StepsOf(Now.Motif));
         bool isOther = _drawn != next || _size != view.Size;
@@ -559,7 +577,15 @@
             "Der Link enthält etwas, das dieser Generator nicht kennt. An seiner Stelle stehen die üblichen Werte.")
         : "";
 
-    private string TabName(int tab) => tab == 0 ? Lang.Pick("Shape", "Form") : Lang.Pick("Colours", "Farben");
+    private string TabName(int tab) => tab switch
+    {
+        0 => Lang.Pick("Shape", "Form"),
+        1 => Lang.Pick("Colours", "Farben"),
+        _ => Lang.Pick("Save", "Speichern"),
+    };
+
+    // For the styles: so many times wider than high.
+    private string ShapeOfNow => Now.Shape.Ratio.ToString("0.####", CultureInfo.InvariantCulture);
 
     /// <summary>With the arrow keys from tab to tab, as screen readers announce it.</summary>
     private async Task TurnPage(KeyboardEventArgs key)

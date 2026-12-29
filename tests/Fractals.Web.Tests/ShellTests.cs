@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Fractals.Core.Formulas;
+using Fractals.Core.Recipes;
 using Fractals.Web.Client;
 using Fractals.Web.Client.Localization;
 using Fractals.Web.Content;
@@ -26,18 +28,18 @@ public class ShellTests
             .SelectMany(chapter => Enum.GetValues<Lang>().Select(lang => $"/Fractals/{chapter.Href(lang)}")),
     ];
 
+    /// <summary>The chapters that explain something: all but the generator.</summary>
+    private static readonly string[] ExplainingPages = [.. ChapterPages.Where(address => !address.EndsWith("/generator", StringComparison.Ordinal))];
+
     private static readonly string[] GlossaryPages = ["/Fractals/en/glossary", "/Fractals/de/glossary"];
 
     /// <summary>The pages that somebody may share.</summary>
     private static readonly string[] VisitorPages = [.. StartPages, .. ChapterPages, .. GlossaryPages];
 
-    /// <summary>The generator, as long as it is not published: it has to be as good as the others, but nobody may find it yet.</summary>
-    private static readonly string[] HiddenPages = Chapters.All.Single(chapter => chapter.Slug == "generator").IsPublished ? [] : ["/Fractals/en/generator", "/Fractals/de/generator"];
+    /// <summary>The last chapter. It has a workbench instead of experiments, and three pictures to rebuild instead of questions.</summary>
+    private static readonly string[] GeneratorPages = ["/Fractals/en/generator", "/Fractals/de/generator"];
 
-    private static readonly string[] AllPages = [.. VisitorPages, .. HiddenPages, "/Fractals/en/check", "/Fractals/de/check"];
-
-    /// <summary>The pages with texts for visitors.</summary>
-    private static readonly string[] PagesToRead = [.. VisitorPages, .. HiddenPages];
+    private static readonly string[] AllPages = [.. VisitorPages, "/Fractals/en/check", "/Fractals/de/check"];
 
     // Texts that need no translation: "Start", "220 px", names, and formulas such as "z 2 + c" or "2 + 3i". They contain single letters,
     // but no other words.
@@ -222,20 +224,8 @@ public class ShellTests
         Assert.That(html, Does.Match("<meta name=\"robots\" content=\"noindex\" ?/?>"));
     }
 
-    [TestCaseSource(nameof(HiddenPages))]
-    public async Task TheGeneratorIsHiddenUntilItIsFinished(string address)
-    {
-        using HttpResponseMessage response = await Get(address);
-        string html = await ReadHtml(response);
-        bool isGerman = address.Split('/')[2] == "de";
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That(html, Does.Match("<meta name=\"robots\" content=\"noindex\" ?/?>"));
-        Assert.That(Texts(html, "h1"), Is.EqualTo(new[] { isGerman ? "Fraktal-Generator" : "Fractal generator" }));
-    }
-
     // The page arrives with its first picture described, and nothing can be pressed before the browser is ready for it.
-    [TestCaseSource(nameof(HiddenPages))]
+    [TestCaseSource(nameof(GeneratorPages))]
     public async Task TheWorkbenchWaitsForTheBrowser(string address)
     {
         using HttpResponseMessage response = await Get(address);
@@ -243,7 +233,7 @@ public class ShellTests
 
         Assert.That(Matches(html, "(<fieldset[^>]*data-demo=\"generator\"[^>]*>)").Single(), Does.Contain("data-ready=\"false\"").And.Match(@"\bdisabled\b(?!=""false"")"));
         Assert.That(Matches(html, "<button[^>]*aria-pressed=\"true\"[^>]*id=\"(kind-[^\"]*)\"|<button[^>]*id=\"(kind-[^\"]*)\"[^>]*aria-pressed=\"true\""), Has.Length.EqualTo(1));
-        Assert.That(Matches(html, "(<noscript>)"), Is.Not.Empty);
+        Assert.That(Matches(html, "(<noscript\\b)"), Is.Not.Empty);
 
         string[] images = Matches(html, "<img[^>]*\\ssrc=\"(images/generator/[^\"]*)\"");
         Assert.That(images, Has.Length.EqualTo(6 + 5));
@@ -331,7 +321,7 @@ public class ShellTests
     }
 
     // The same order in every chapter: experiments, three questions with closed answers, a closed formula, and a short summary.
-    [TestCaseSource(nameof(ChapterPages))]
+    [TestCaseSource(nameof(ExplainingPages))]
     public async Task EveryChapterHasExperimentsQuestionsAndAClosedFormula(string address)
     {
         using HttpResponseMessage response = await Get(address);
@@ -359,8 +349,84 @@ public class ShellTests
         Assert.That(Texts(main, "h2")[^1], Is.EqualTo(isGerman ? "Kurz gesagt" : "In short"));
     }
 
+    // The solutions stay closed, and each of them leads to the picture that is shown. So does every other link in the text.
+    [TestCaseSource(nameof(GeneratorPages))]
+    public async Task TheGeneratorHasThreePicturesToRebuild(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string main = Matches(await ReadHtml(response), "(?s)<main[^>]*>(.*)</main>").Single();
+        bool isGerman = address.Split('/')[2] == "de";
+
+        Assert.That(Texts(main, "h1"), Is.EqualTo(new[] { isGerman ? "Fraktal-Generator" : "Fractal generator" }));
+        Assert.That(Texts(main, "h2")[^1], Is.EqualTo(isGerman ? "Kurz gesagt" : "In short"));
+
+        string[] riddles = Matches(Matches(main, "(?s)<ol class=\"questions\"[^>]*>(.*?)</ol>").Single(), "(?s)<li\\b[^>]*>(.*?)</li>");
+        Assert.That(riddles, Has.Length.EqualTo(Riddle.All.Count));
+        foreach ((string text, Riddle riddle) in riddles.Zip(Riddle.All))
+        {
+            string open = Regex.Replace(text, "(?s)<details.*?</details>", "");
+            Assert.That(Texts(text, "summary"), Is.EqualTo(new[] { isGerman ? "Lösung" : "Solution" }));
+            Assert.That(text, Does.Not.Match("<details[^>]*\\sopen"));
+            Assert.That(open, Does.Not.Contain("generator#"), "no link gives the solution away");
+            Assert.That(RecipesIn(text), Is.EqualTo(new[] { riddle.Recipe }));
+            Assert.That(open, Does.Contain($"src=\"images/rebuild/{riddle.Key}.webp\"").And.Match("alt=\"[^\"]{40,}\""));
+            using HttpResponseMessage image = await Get($"/Fractals/images/rebuild/{riddle.Key}.webp");
+            Assert.That(image.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        }
+
+        string after = main[main.LastIndexOf("</ol>", StringComparison.Ordinal)..];
+        Assert.That(RecipesIn(after), Is.EquivalentTo((Recipe[])[.. Suggestion.All, ReadyMade.All.Single(picture => picture.Key == "ship").Recipe]));
+        Assert.That(Matches(after, "(<a href=\"[^\"]*generator#[^>]*>)"), Has.All.Contain("data-enhance-nav=\"false\""), "or the workbench would not notice");
+    }
+
+    // Whoever wants to write a formula finds everything in the table that can be read, and nothing else.
+    [TestCaseSource(nameof(GeneratorPages))]
+    public async Task EveryWordForAFormulaIsInTheTable(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string[] rows = Texts(Matches(await ReadHtml(response), "(?s)(<table class=\"words\".*?</table>)")[0], "th");
+        string[] words = [.. rows[2..].SelectMany(row => Matches(row, @"([a-z]+)(?!\w)")).Distinct()];
+
+        Assert.That(words, Is.EquivalentTo((string[])["z", "c", "a", "b", "i", "pi", "e", .. Enum.GetValues<Function>().Select(Formula.NameOf)]));
+        Assert.That(words.Except(["z"]).Select(word => Formula.Read(word is "a" or "b" or "c" or "i" or "pi" or "e" ? word : $"{word}(z)").Mistake), Has.All.Null);
+    }
+
+    // The example is taken apart in the table below it, one line for each part.
+    [TestCaseSource(nameof(GeneratorPages))]
+    public async Task TheExampleOfALinkIsARealOne(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        string recipe = RecipeLink.Write(ReadyMade.All.Single(picture => picture.Key == "ship").Recipe);
+        string shown = Texts(html, "code").Single().Replace(" ", "");
+        string[] rows = Texts(Matches(html, "(?s)(<table class=\"words\".*?</table>)")[1], "th");
+
+        Assert.That(shown, Is.EqualTo(recipe));
+        Assert.That(string.Join('&', rows[2..]).Replace(", ", "&").Replace("= ", "="), Is.EqualTo(recipe));
+        Assert.That(html, Does.Match($@"\b{recipe.Length} (characters|Zeichen)\b"));
+    }
+
+    // The experiments with a picture lead into the generator. Before WebAssembly has started, they show their first picture, and so does the link.
+    [TestCase("copies")]
+    [TestCase("again")]
+    [TestCase("julia")]
+    [TestCase("mandelbrot")]
+    [TestCase("newton")]
+    [TestCase("clouds")]
+    [TestCase("space")]
+    public async Task TheChaptersLeadIntoTheGenerator(string slug)
+    {
+        foreach (Lang lang in Enum.GetValues<Lang>())
+        {
+            using HttpResponseMessage response = await Get($"/Fractals/{lang.Code()}/{slug}");
+            string html = await ReadHtml(response);
+            Assert.That(RecipesIn(html), Has.Length.EqualTo(1));
+            Assert.That(Matches(html, "<a href=\"([^\"#]*)#1&"), Is.EqualTo(new[] { $"{lang.Code()}/generator" }));
+        }
+    }
+
     // Nothing in this course is a matter of course, and nothing is magic. And visitors read "experiment", never "demo".
-    [TestCaseSource(nameof(PagesToRead))]
+    [TestCaseSource(nameof(VisitorPages))]
     public async Task NoTextMakesTheReaderFeelSmall(string address)
     {
         using HttpResponseMessage response = await Get(address);
@@ -371,7 +437,7 @@ public class ShellTests
             : @"(?i)\b(simply|obviously|of course|clearly|trivial|easy|tricks?|magic\w*|demos?)\b"));
     }
 
-    [TestCaseSource(nameof(PagesToRead))]
+    [TestCaseSource(nameof(VisitorPages))]
     public async Task ApostrophesAreCurlyLikeTheQuotationMarks(string address)
     {
         using HttpResponseMessage response = await Get(address);
@@ -520,12 +586,17 @@ public class ShellTests
     }
 
     [TestCase("js/menu.js")]
+    [TestCase("js/card.js")]
     [TestCase("js/cloud.js")]
+    [TestCase("js/file.js")]
     [TestCase("js/fold.js")]
     [TestCase("js/fractal.js")]
     [TestCase("js/motion.js")]
     [TestCase("js/plane.js")]
     [TestCase("js/scale.js")]
+    [TestCase("js/shaders.js")]
+    [TestCase("js/sharing.js")]
+    [TestCase("js/tiles.js")]
     [TestCase("js/turn.js")]
     [TestCase("js/workbench.js")]
     public async Task ScriptsAreServedUnderTheAddressInTheImportMap(string file)
@@ -639,6 +710,14 @@ public class ShellTests
     /// <summary>The page with "&amp;#xFC;" and the like turned back into "ü".</summary>
     private static async Task<string> ReadHtml(HttpResponseMessage response) =>
         WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+    /// <summary>The pictures to which the links into the generator lead. Each of them must be read without a loss.</summary>
+    private static Recipe[] RecipesIn(string html)
+    {
+        ReadRecipe?[] recipes = [.. Matches(html, "<a href=\"[^\"]*generator#([^\"]*)\"").Select(RecipeLink.Read)];
+        Assert.That(recipes.All(recipe => recipe is { IsExact: true }));
+        return [.. recipes.Select(recipe => recipe!.Recipe)];
+    }
 
     /// <summary>What a visitor reads in every element of this kind, without the tags inside it.</summary>
     private static string[] Texts(string html, string tag) =>

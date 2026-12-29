@@ -29,9 +29,30 @@
     min-width: 0;
 }
 
-.stage:not(.whole) ::deep .fractal {
+/* The room for the picture is the same for every shape, so that nothing below it moves. The picture is as large as it can be in there. */
+.stage:not(.whole) {
+    container-type: size;
+    display: grid;
+    place-items: center;
     max-height: 72svh;
     aspect-ratio: 5 / 3;
+}
+
+.stage:not(.whole) ::deep .picture {
+    width: min(100cqw, 100cqh * var(--shape));
+    aspect-ratio: var(--shape);
+}
+
+.stage:not(.whole) ::deep .picture > .fractal {
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+}
+
+/* Copies have no edge of their own. Whoever is about to save them should see what will be cut off. */
+.framed ::deep .picture {
+    outline: 1px solid var(--chalk-soft);
+    outline-offset: -1px; /* on a phone, the picture reaches to the edge of the screen */
 }
 
 /* Full screen: the same picture, only larger, with a few buttons on it. */
@@ -205,7 +226,7 @@
 
 .tabs {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     border-bottom: 1px solid var(--board-grid);
 }
 
@@ -445,6 +466,81 @@
     box-shadow: inset 0 0 0 2px var(--chalk);
 }
 
+/* What is saved. */
+.settings ::deep :is(.frames, .sizes) {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 2px;
+}
+
+.settings ::deep :is(.frames, .sizes) button {
+    padding: 0 0.2rem;
+    background: none;
+    color: var(--chalk);
+    font-variant-numeric: tabular-nums;
+}
+
+.settings ::deep :is(.frames, .sizes) button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--chalk);
+}
+
+.settings ::deep .frames button {
+    display: grid;
+    grid-template-rows: 2rem auto;
+    justify-items: center;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.5rem 0;
+}
+
+.settings ::deep .frames span {
+    max-width: 2.2rem;
+    height: 1.9rem;
+    border: 2px solid currentcolor;
+    border-radius: 2px;
+}
+
+.settings ::deep .frames span:is([style*="5 / 3"], [style*="16 / 9"]) {
+    width: 2.2rem;
+    height: auto;
+}
+
+/* As high as it becomes while something is saved, so that the link stays where it is. */
+.settings ::deep .saving {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+    min-height: 7.5rem;
+}
+
+.settings ::deep .done {
+    display: grid;
+    grid-template-columns: 1fr 3rem;
+    align-items: center;
+    gap: 0.5rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.settings ::deep .done progress {
+    width: 100%;
+    height: 0.6rem;
+    accent-color: var(--accent);
+}
+
+.settings ::deep .link {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--chalk-soft);
+    border-radius: 6px;
+    background: var(--board);
+    color: var(--chalk);
+    font: 1rem/1.2 var(--font-ui);
+    text-overflow: ellipsis;
+}
+
 .settings ::deep .progress {
     min-height: 4.5rem;
 }
@@ -559,11 +655,19 @@
         top: 0;
         z-index: 3;
         margin-inline: calc(-1 * var(--gutter));
+        background: var(--board); /* the settings pass below it, also beside a narrow picture */
     }
 
-    .stage:not(.whole) ::deep .fractal {
+    .stage:not(.whole) {
         max-height: 46svh;
         aspect-ratio: 1;
+    }
+
+    /* There is little room, and the picture fills all of it. It gets its shape as soon as that matters. */
+    .stage:not(.whole, .framed) ::deep .picture {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
     }
 
     .panel {
