@@ -1,6 +1,7 @@
 @* What a page says about itself in its <head>: its title and description, also for the preview that appears when somebody shares the
    link. <PageHead Lang="Lang" Title="..." Description="..." />
    A page that nobody should share, such as the self-check, has only a <PageTitle>. *@
+@inject NavigationManager Navigation
 
 <PageTitle>@Title</PageTitle>
 <HeadContent>
@@ -10,6 +11,17 @@
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="@Lang.Pick("en_GB", "de_DE")" />
     <meta property="og:site_name" content="@SiteName" />
+    @* Other programs load the picture, so they need its complete address. It is on the server that was asked for this page,
+       whatever its name is, exactly like the addresses for search engines in App.razor. Without the version in its name that
+       @Assets adds: a preview that was saved before an update must still find it. *@
+    <meta property="og:image" content="@(Navigation.BaseUri + Picture)" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="@(IsGenerator
+        ? Lang.Pick("A spiral from the edge of the Mandelbrot set, in blue and orange, and beside it: Make your own fractals.",
+            "Eine Spirale vom Rand der Mandelbrot-Menge, in Blau und Orange, und daneben: Mach deine eigenen Fraktale.")
+        : Lang.Pick("A plant made of arrows, in which every arrow carries two smaller ones, and beside it: Turn an arrow, shrink it, and do it again.",
+            "Eine Pflanze aus Pfeilen, in der jeder Pfeil zwei kleinere trägt, und daneben: Drehen, verkleinern und wieder von vorn."))" />
 </HeadContent>
 
 @code {
@@ -21,6 +33,14 @@
 
     [Parameter, EditorRequired]
     public string Description { get; set; } = "";
+
+    /// <summary>The generator has a picture of its own, because its links are the ones that are shared most. What the visitor has made with it
+    /// cannot be in there: that part of the link never reaches the server.</summary>
+    [Parameter]
+    public bool IsGenerator { get; set; }
+
+    /// <summary>Made by tools/pictures/make.mjs.</summary>
+    private string Picture => $"preview{(IsGenerator ? "-generator" : "")}-{Lang.Code()}.jpg";
 
     private string SiteName => Lang.Pick("Fractals for Beginners", "Fraktale für Einsteiger");
 }

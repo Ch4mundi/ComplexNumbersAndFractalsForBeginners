@@ -43,7 +43,7 @@ public static class Buddha
     /// <param name="isGrowing">Null before the picture has begun to grow, false when it is finished.</param>
     public static string Sentence(Lang lang, BuddhaPath? path, int choice, bool? isGrowing) => (path, isGrowing) switch
     {
-        (null, null) => lang.Pick("Try a random c. On the map, you will see its path from 0.", "Lass ein c auslosen. Auf der Karte siehst du seinen Weg ab 0."),
+        (null, null) => lang.Pick("Try a random c. On the map, you will see its path from 0.", "Lass ein c auslosen. Auf der Karte siehst du seinen Weg ab der 0."),
         (null, true) => lang.Pick("The picture is growing.", "Das Bild wächst."),
         (null, false) => lang.Pick("The picture is finished. More paths would hardly change it.", "Das Bild ist fertig. Mehr Wege würden es kaum noch ändern."),
         ({ Steps: null }, _) => lang.Pick("This path stays. It does not count.", "Dieser Weg bleibt da. Er zählt nicht."),

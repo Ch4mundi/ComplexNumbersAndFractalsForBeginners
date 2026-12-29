@@ -67,7 +67,7 @@
     {
         Plane map = await Plane.CreateAsync(Navigation, MapId, new PlaneOptions(Lang, MapPicture.Whole.Area, Lang.Pick(
             "The Mandelbrot set, and on it the path from 0 for the number c that was drawn last.",
-            "Die Mandelbrot-Menge und darauf der Weg ab 0 für das c, das zuletzt ausgelost wurde."), Grid.None));
+            "Die Mandelbrot-Menge und darauf der Weg ab der 0 für das c, das zuletzt ausgelost wurde."), Grid.None));
         Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Buddha.Frame, Lang.Pick(
             "The stops of the paths that were drawn one by one.", "Die Stopps der Wege, die einzeln ausgelost wurden."), Grid.None));
         if (_isGone)

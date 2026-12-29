@@ -191,7 +191,7 @@
     private int Limit => _view is { Limit: > 0 } view ? view.Limit : Now.Seen.StepLimit;
 
     private string Description =>
-        Lang.Pick("Your picture. The settings beside it say what it shows.", "Dein Bild. Die Einstellungen daneben sagen, was es zeigt.");
+        Lang.Pick("Your picture. The settings say what it shows.", "Dein Bild. Die Einstellungen sagen, was es zeigt.");
 
     // Until the picture has begun, nobody knows. Nearly every browser can.
     private bool HasCard => _view is null or { IsSupported: true };
@@ -256,7 +256,7 @@
         _motion = await Motion.CreateAsync(Navigation);
         Draw();
         Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Active!.Area, Lang.Pick(
-            "Rings for the numbers of this picture, if it has some.",
+            "Rings for the numbers of this picture, if it has any.",
             "Ringe für die Zahlen dieses Bildes, falls es welche hat."), Grid.None, IsMovable: true));
         if (_isGone)
         {

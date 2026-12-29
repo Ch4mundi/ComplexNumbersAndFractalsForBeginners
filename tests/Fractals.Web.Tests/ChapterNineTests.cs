@@ -271,7 +271,7 @@ public class ChapterNineTests
         Assert.That(Enumerable.Range(0, 4).Select(Buddha.LimitOf), Is.EqualTo(new[] { 20, 200, 2000, 2000 }));
     }
 
-    [TestCase(null, null, null, 2, "Try a random c. On the map, you will see its path from 0.", "Lass ein c auslosen. Auf der Karte siehst du seinen Weg ab 0.")]
+    [TestCase(null, null, null, 2, "Try a random c. On the map, you will see its path from 0.", "Lass ein c auslosen. Auf der Karte siehst du seinen Weg ab der 0.")]
     [TestCase(null, null, true, 2, "The picture is growing.", "Das Bild wächst.")]
     [TestCase(null, null, false, 0, "The picture is finished. More paths would hardly change it.", "Das Bild ist fertig. Mehr Wege würden es kaum noch ändern.")]
     [TestCase(-0.1, 0.2, null, 2, "This path stays. It does not count.", "Dieser Weg bleibt da. Er zählt nicht.")]

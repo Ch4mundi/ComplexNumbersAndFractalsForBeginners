@@ -4,7 +4,7 @@
 @using Fractals.Web.Client.Generator
 @inherits LocalizedPage
 
-<PageHead Lang="Lang" Title="@Lang.Pick("Fractal generator", "Fraktal-Generator")"
+<PageHead Lang="Lang" IsGenerator="true" Title="@Lang.Pick("Fractal generator", "Fraktal-Generator")"
           Description="@Lang.Pick(
               "Make your own fractals: Mandelbrot and Julia sets, Newton pictures, copies, clouds, bodies in 3D, or a formula that you type in. Save them as large pictures, or share them as a link.",
               "Mach deine eigenen Fraktale: Mandelbrot- und Julia-Mengen, Newton-Bilder, Kopien, Punktwolken, Körper in 3D oder eine Formel, die du selbst eintippst. Speichere sie als große Bilder oder teile sie als Link.")" />
@@ -112,7 +112,7 @@
         <p>
             <L Lang="Lang">
                 <En>
-                    Three tips instead of a heart. For this one, choose “Own formula”. The formula differs from <span class="keep">z^2 + c</span> only in one thing: before z is squared, it is mirrored at the number line. The table below has the word for that.
+                    Three tips instead of a heart. For this one, choose “Own formula”. The formula differs from <span class="keep">z^2 + c</span> only in one thing: before z is squared, it is reflected in the number line. The table below has the word for that.
                 </En>
                 <De>
                     Drei Spitzen statt eines Herzens. Wähl dafür „Eigene Formel“. Die Formel unterscheidet sich von <span class="keep">z^2 + c</span> nur in einem Punkt: Bevor z quadriert wird, wird es an der Zahlengeraden gespiegelt. Das Wort dafür steht in der Tabelle weiter unten.
@@ -176,7 +176,7 @@
         </tr>
         <tr>
             <th scope="row">conj(z)</th>
-            <td>@Lang.Pick("z, mirrored at the number line", "z, gespiegelt an der Zahlengeraden")</td>
+            <td>@Lang.Pick("z, reflected in the number line", "z, gespiegelt an der Zahlengeraden")</td>
         </tr>
         <tr>
             <th scope="row">abs(z)</th>
@@ -293,7 +293,7 @@
 <p>
     <L Lang="Lang">
         <En>
-            Browsers never send the part behind the # to the website. So we do not learn which pictures you make. That is also why a messenger cannot show your picture beside the link. If your friends should see it at once, send the file.
+            Browsers never send the part behind the # to the website. So we do not learn which pictures you make. That is also why a messenger cannot show your picture beside the link. If you want your friends to see it at once, send the file.
         </En>
         <De>
             Den Teil hinter dem # schicken Browser nie an die Website. Wir erfahren also nicht, welche Bilder du machst. Darum kann auch ein Messenger neben dem Link nicht dein Bild zeigen. Sollen deine Freunde es sofort sehen, schick ihnen die Datei.

@@ -182,7 +182,7 @@ public class ChapterSixTests
     public void ThePathForTheSecondQuestion() =>
         Assert.That(Orbit.Points(Family.Mandelbrot, 0, 1, 4), Is.EqualTo(new Complex[] { 0, 1, 2, 5 }));
 
-    // "In the large pictures, it gives up after 1,000. The deeper you zoom, the more steps it takes."
+    // "In the large pictures, it gives up after 1000. The deeper you zoom, the more steps it takes."
     [Test]
     public void TheNumberOfTheFormula()
     {

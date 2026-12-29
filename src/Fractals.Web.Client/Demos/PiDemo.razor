@@ -58,8 +58,8 @@
 
         _motion = await Motion.CreateAsync(Navigation);
         Plane plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, s_area, Lang.Pick(
-            "The number line around 0.5, enlarged. The path comes from the left and passes the gap at 0.5. Somebody stands beside it and follows it with the eyes: on a half circle around this person, each step has a dot.",
-            "Der Zahlenstrahl um 0,5, vergrößert. Der Weg kommt von links und läuft durch die Engstelle bei 0,5. Daneben steht jemand und folgt ihm mit den Augen: Auf einem Halbkreis um diese Person hat jeder Schritt einen Tupfer."), Grid.None));
+            "The number line around 0.5, enlarged. The path comes from the left and passes the gap at 0.5. Somebody stands beside it and follows it with their eyes: on a half circle around this person, each step has a dot.",
+            "Die Zahlengerade um 0,5, vergrößert. Der Weg kommt von links und läuft durch die Engstelle bei 0,5. Daneben steht jemand und folgt ihm mit den Augen: Auf einem Halbkreis um diese Person hat jeder Schritt einen Tupfer."), Grid.None));
         if (_isGone)
         {
             plane.Dispose(); // the visitor has left the page while it was loading

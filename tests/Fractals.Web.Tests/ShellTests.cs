@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using System.Net;
 using System.Reflection;
@@ -93,8 +94,8 @@ public class ShellTests
     }
 
     [TestCase("/Fractals/en", "en", "Turn an arrow, shrink it, and do it again")]
-    [TestCase("/Fractals/de", "de", "Einen Pfeil drehen, verkleinern und wieder von vorn")]
-    [TestCase("/Fractals/DE", "de", "Einen Pfeil drehen, verkleinern und wieder von vorn")]
+    [TestCase("/Fractals/de", "de", "Drehen, verkleinern und wieder von vorn")]
+    [TestCase("/Fractals/DE", "de", "Drehen, verkleinern und wieder von vorn")]
     public async Task StartPageHasItsLanguage(string address, string lang, string heading)
     {
         // The address decides, whatever the browser prefers.
@@ -266,8 +267,77 @@ public class ShellTests
         Assert.That(Property("description"), Is.EqualTo(Matches(html, "<meta name=\"description\" content=\"([^\"]*)\"").Single()).And.Length.InRange(50, 300));
         Assert.That(Property("locale"), Is.EqualTo(isGerman ? "de_DE" : "en_GB"));
         Assert.That(Property("site_name"), Is.EqualTo(isGerman ? "Fraktale für Einsteiger" : "Fractals for Beginners"));
+        string picture = address.EndsWith("/generator", StringComparison.Ordinal) ? "preview-generator" : "preview";
+        Assert.That(Property("image"), Is.EqualTo($"https://localhost/Fractals/{picture}-{(isGerman ? "de" : "en")}.jpg"));
+        Assert.That(Property("image:alt"), Does.Contain(isGerman ? "und daneben: " : "and beside it: "));
 
         string Property(string name) => Matches(html, $"<meta property=\"og:{name}\" content=\"([^\"]*)\"").Single();
+    }
+
+    [TestCaseSource(nameof(VisitorPages))]
+    public async Task ThePreviewIsOnTheServerThatWasAskedForThePage(string address)
+    {
+        using HttpClient visitor = _app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://www.example.org") });
+        string html = WebUtility.HtmlDecode(await visitor.GetStringAsync(new Uri(address, UriKind.Relative)));
+        string[] complete = Matches(html, "<(?:meta|link)\\b[^>]*(?:content|href)=\"([a-z]+://[^\"]*)\"");
+
+        Assert.That(complete, Has.Length.EqualTo(3), "both languages for search engines, and the picture");
+        Assert.That(complete, Has.All.StartsWith("https://www.example.org/Fractals/"));
+    }
+
+    [TestCase("/Fractals/en/check")]
+    [TestCase("/Fractals/de/check")]
+    [TestCase("/Fractals/fr")]
+    [TestCase("/Fractals/de/no-such-chapter")]
+    [TestCase("/Fractals/Error")]
+    public async Task WhatNobodyShouldShareHasNoPreview(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+
+        Assert.That(await ReadHtml(response), Does.Not.Contain("og:"));
+    }
+
+    [TestCase("preview-en.jpg", 1200, 630)]
+    [TestCase("preview-de.jpg", 1200, 630)]
+    [TestCase("preview-generator-en.jpg", 1200, 630)]
+    [TestCase("preview-generator-de.jpg", 1200, 630)]
+    [TestCase("icon-180.png", 180, 180)]
+    public async Task ThePicturesExistInTheRightSize(string file, int width, int height)
+    {
+        using HttpResponseMessage response = await Get($"/Fractals/{file}");
+        byte[] picture = await response.Content.ReadAsByteArrayAsync();
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo(file.EndsWith("png", StringComparison.Ordinal) ? "image/png" : "image/jpeg"));
+        Assert.That(SizeOf(picture), Is.EqualTo((width, height)));
+        Assert.That(picture, Has.Length.LessThan(150_001), "some programs show no picture if it takes too long to load");
+    }
+
+    [TestCaseSource(nameof(AllPages))]
+    public async Task ThereIsAnIconForTheHomeScreenOfAPhone(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string icon = Matches(await ReadHtml(response), "<link rel=\"apple-touch-icon\" href=\"([^\"]*)\"").Single();
+        using HttpResponseMessage picture = await Get($"/Fractals/{icon}");
+
+        Assert.That(picture.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/png"));
+    }
+
+    /// <summary>A PNG has its size at a fixed place. In a JPEG, it is in the part that starts with FF C0 or FF C2, behind some others.</summary>
+    private static (int Width, int Height) SizeOf(byte[] picture)
+    {
+        if (picture[0] == 0x89)
+        {
+            return (BinaryPrimitives.ReadInt32BigEndian(picture.AsSpan(16)), BinaryPrimitives.ReadInt32BigEndian(picture.AsSpan(20)));
+        }
+
+        int part = 2;
+        while (picture[part + 1] is not (0xC0 or 0xC2))
+        {
+            part += 2 + BinaryPrimitives.ReadUInt16BigEndian(picture.AsSpan(part + 2));
+        }
+
+        return (BinaryPrimitives.ReadUInt16BigEndian(picture.AsSpan(part + 7)), BinaryPrimitives.ReadUInt16BigEndian(picture.AsSpan(part + 5)));
     }
 
     // The other tests take the chapters from the list, so without this one a missing chapter would go unnoticed.

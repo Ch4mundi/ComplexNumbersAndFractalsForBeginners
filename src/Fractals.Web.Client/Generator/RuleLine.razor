@@ -127,7 +127,7 @@
     private string About(Family family) => family.Fold switch
     {
         Fold.MakePositive => Lang.Pick("Here, x and y are the two parts of z.", "Dabei sind x und y die beiden Teile von z."),
-        Fold.Mirror => Lang.Pick("The line above z means: mirrored at the number line.", "Der Strich über z heißt: gespiegelt an der Zahlengeraden."),
+        Fold.Mirror => Lang.Pick("The line above z means: reflected in the number line.", "Der Strich über z heißt: gespiegelt an der Zahlengeraden."),
         _ => "",
     };
 }
