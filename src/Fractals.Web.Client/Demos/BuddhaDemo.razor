@@ -38,7 +38,7 @@
         <div style="--station: var(--chalk)"><dt>@Lang.Pick("Tried so far", "Bisher ausgelost")</dt><dd>@Buddha.Number(Lang, _buddhabrot?.Drawn ?? 0)</dd></div>
     </dl>
 
-    <p class="reading" role="status" style="--lines-narrow: 3" aria-busy="@(_isGrowing == true ? "true" : "false")">
+    <p class="reading" style="--lines-narrow: 3" aria-busy="@(_isGrowing == true ? "true" : "false")">
         <DemoLoading Lang="Lang" IsReady="_isReady">@Buddha.Sentence(Lang, _path, _choice, _isGrowing)</DemoLoading>
     </p>
 </fieldset>

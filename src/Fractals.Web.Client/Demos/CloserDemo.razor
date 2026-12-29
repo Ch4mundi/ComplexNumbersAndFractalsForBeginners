@@ -19,7 +19,7 @@
         <button type="button" class="quiet" disabled="@(_level == 0)" @onclick="GoBack">@Lang.Pick("Whole picture", "Ganzes Bild")</button>
     </div>
 
-    <p class="reading" role="status" style="--lines-narrow: 4">
+    <p class="reading" style="--lines-narrow: 4">
         <DemoLoading Lang="Lang" IsReady="_isReady">@Closer.Sentence(Lang, _level, _jumps, _map?.Hits ?? 0)</DemoLoading>
     </p>
 </fieldset>

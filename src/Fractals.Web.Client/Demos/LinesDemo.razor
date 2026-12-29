@@ -31,7 +31,7 @@
         <button type="button" class="quiet" @onclick="StartAgain">@Lang.Pick("Back to one line", "Zurück zum Strich")</button>
     </div>
 
-    <p class="reading" role="status">
+    <p class="reading">
         <DemoLoading Lang="Lang" IsReady="_isReady">@Growth.Sentence(Lang, Rule, _steps, Most)</DemoLoading>
     </p>
 

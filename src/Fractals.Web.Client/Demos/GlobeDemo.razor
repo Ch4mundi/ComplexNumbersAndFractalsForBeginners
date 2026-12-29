@@ -12,7 +12,7 @@
         <div style="--station: var(--arrow-2)"><dt>@Lang.Pick("Both doubled", "Beide verdoppelt")</dt><dd>@(2 * _globe.Longitude)°, @(2 * _globe.Latitude)°</dd></div>
     </dl>
 
-    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 5">
+    <p class="reading" style="--lines: 2; --lines-narrow: 5">
         <DemoLoading Lang="Lang" IsReady="_isReady">@_globe.Sentence(Lang)</DemoLoading>
     </p>
 </fieldset>

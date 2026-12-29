@@ -20,7 +20,7 @@
         <button type="button" class="quiet" @onclick="Clear">@Lang.Pick("Clear", "Leeren")</button>
     </div>
 
-    <p class="reading" role="status" style="--lines-narrow: 3">
+    <p class="reading" style="--lines-narrow: 3">
         <DemoLoading Lang="Lang" IsReady="_isReady">@_search.Sentence(Lang)</DemoLoading>
     </p>
 </fieldset>
@@ -115,8 +115,9 @@
         {
             if (i < _solutions.Count)
             {
-                // On its own colour, a dot could not be seen.
-                _plane.DrawLabel($"solution-{i}", _solutions[i], PlaneNumber.Write(Lang, _solutions[i]), _picture.IsColoured ? Colour.Chalk : Solutions.Rings[i]);
+                // On its own colour, a dot could not be seen. Most paths come from the middle, so the names keep out of there.
+                _plane.DrawLabel($"solution-{i}", _solutions[i], PlaneNumber.Write(Lang, _solutions[i]), _picture.IsColoured ? Colour.Chalk : Solutions.Rings[i],
+                    isBelow: _solutions[i].Imaginary < 0);
             }
             else
             {

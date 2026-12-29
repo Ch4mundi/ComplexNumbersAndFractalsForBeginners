@@ -16,7 +16,7 @@
         <button type="button" @onclick="Multiply">@Lang.Pick("times w", "mal w")</button>
     </div>
 
-    <p class="reading" role="status">
+    <p class="reading">
         <DemoLoading Lang="Lang" IsReady="_isReady">
             <L Lang="Lang">
                 <En>Lengths: @Powers.Lengths(Lang, Length(_z), Length(_w)). Directions: @Powers.Directions(Lang, Powers.Degrees(_z), Powers.Degrees(_w)).</En>

@@ -26,7 +26,7 @@
         <button type="button" class="quiet" disabled="@(_rectangle.Steps == 0)" @onclick="() => Guess(_rectangle.Widths[0])">@Lang.Pick("Back to the guess", "Zurück zur Schätzung")</button>
     </div>
 
-    <p class="reading" role="status" style="--lines-narrow: 3">
+    <p class="reading" style="--lines-narrow: 3">
         <DemoLoading Lang="Lang" IsReady="_isReady">@_rectangle.Sentence(Lang)</DemoLoading>
     </p>
 </fieldset>

@@ -172,7 +172,7 @@ math {
     font-size: 1.1em;
 }
 
-/* A long formula scrolls inside its own line instead of widening the page. */
+/* A long formula scrolls inside its own line instead of widening the page. In Firefox and Safari, see Fold.razor.css. */
 math[display="block"] {
     max-width: 100%;
     margin-block: 0;
@@ -196,6 +196,29 @@ math[display="block"] {
 math mtd {
     padding-inline: 0;
     text-align: left;
+}
+
+/* No screen is as narrow as this, unless the visitor has enlarged the page a lot, for example a phone to 200 %. Then nothing may insist
+   on one line, so that the page never has to be scrolled sideways. */
+@media (max-width: 19rem) {
+    body {
+        hyphens: auto;
+        overflow-wrap: break-word;
+    }
+
+    .keep {
+        white-space: normal;
+    }
+
+    button {
+        max-width: 100%;
+        padding: var(--space-xs) var(--space-s);
+    }
+
+    .page > table {
+        display: block;
+        overflow: auto hidden;
+    }
 }
 
 /* The page: everything starts at the same left edge. Text is limited to a readable width;
@@ -400,6 +423,35 @@ button:disabled {
     gap: var(--space-m) var(--space-xl);
 }
 
+/* For screen readers only. "display: none" would hide it from them, too. */
+/* Which keys move the ring or the picture that the Tab key has reached (js/keys.js). It lies on the picture, so nothing moves when it comes and goes. */
+.hint {
+    position: absolute;
+    inset: auto 0 0;
+    margin: 0;
+    padding: var(--space-s) var(--space-m);
+    background: color-mix(in srgb, var(--board) 92%, transparent);
+    color: var(--chalk);
+    pointer-events: none;
+}
+
+.fractal .hint {
+    inset: auto 3px 3px; /* inside the frame around the picture */
+}
+
+.hint.up {
+    inset: 0 0 auto; /* the ring is where the hint would be */
+}
+
+.unseen-voice {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* Room for the longest sentence, so that nothing below it jumps. An experiment with long sentences sets --lines and --lines-narrow. */
 .reading {
     min-height: calc(var(--lines, 1) * 1.5em);
@@ -468,9 +520,30 @@ button:disabled {
     forced-color-adjust: none;
 }
 
+/* Some visitors replace all colours by a few of their own, for example with "high contrast" on Windows. Shadows and backgrounds are gone
+   then, so buttons need a border, and the chosen one gets the colour that the system uses for that. */
 @media (forced-colors: active) {
     .choice input {
-        appearance: auto; /* the visitor's own colours would hide the drawn one */
+        appearance: auto; /* or nobody would see the drawn one */
+    }
+
+    .board button {
+        border: 1px solid ButtonBorder;
+    }
+
+    .board button:is([aria-pressed="true"], [aria-current="true"]) {
+        background: SelectedItem;
+        color: SelectedItemText;
+        forced-color-adjust: none;
+    }
+
+    .key li {
+        color: CanvasText;
+        forced-color-adjust: none; /* it is there to explain the colours */
+    }
+
+    .key li[aria-current] {
+        outline: 2px solid CanvasText;
     }
 }
 
@@ -547,6 +620,40 @@ button:disabled {
     .pair {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-s);
+    }
+}
+
+/* On a phone, some experiments have more controls than fit below their picture. There, the picture stays at the upper edge of the window
+   until the experiment is over. For that, it has to stand directly in the experiment, and not in a frame that ends before the controls do.
+   Of two pictures, only the one from the graphics card or from C# stays. The map above it may go. */
+@media (max-width: 45rem) and (min-height: 30rem) {
+    .experiment.pinned :is(.pair, .fractal-frame) {
+        display: contents;
+    }
+
+    /* As close together as in their frame. */
+    .experiment.pinned .map {
+        margin-bottom: calc(var(--space-s) - var(--space-m));
+    }
+
+    .experiment.pinned .tools {
+        margin-top: calc(var(--space-s) - var(--space-m));
+    }
+
+    .experiment.pinned .picture {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--board); /* beside a body, the controls would be seen passing behind it */
+    }
+
+    .experiment.pinned .picture > * {
+        max-height: 50svh;
+    }
+
+    /* What the Tab key reaches must not end up behind the picture. */
+    .experiment.pinned :is(button, input, a) {
+        scroll-margin: calc(50svh + 1rem) 0 1rem;
     }
 }
 

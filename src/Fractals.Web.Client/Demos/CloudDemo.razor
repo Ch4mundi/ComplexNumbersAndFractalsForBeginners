@@ -3,7 +3,7 @@
 @implements IDisposable
 @inject NavigationManager Navigation
 
-<fieldset class="experiment" data-demo="cloud" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+<fieldset class="experiment pinned" data-demo="cloud" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
           aria-label="@Lang.Pick("Experiment: one point, a whole picture", "Experiment: Ein Punkt, ein ganzes Bild")">
     <CloudFrame Lang="Lang" Ready="BeginAsync" Resized="Begin"
                 Description="@Lang.Pick("The places where a point lands when it jumps again and again by the same rule. The more often it lands somewhere, the brighter it is there.", "Die Stellen, an denen ein Punkt landet, der nach derselben Regel immer weiter springt. Je öfter er irgendwo landet, desto heller ist es dort.")">
@@ -36,7 +36,7 @@
         <div style="--station: var(--chalk)"><dt>@Lang.Pick("Rule by", "Regel von")</dt><dd>@Clouds.Author(_attractor.Rule)</dd></div>
     </dl>
 
-    <p class="reading" role="status" aria-busy="@(_view?.IsGrowing == true ? "true" : "false")">
+    <p class="reading" aria-busy="@(_view?.IsGrowing == true ? "true" : "false")">
         <DemoLoading Lang="Lang" IsReady="_isReady">@Clouds.Sentence(Lang, _loop?.Length, _view?.IsGrowing != false)</DemoLoading>
     </p>
 

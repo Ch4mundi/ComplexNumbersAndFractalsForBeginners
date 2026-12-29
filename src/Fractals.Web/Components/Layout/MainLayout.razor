@@ -38,6 +38,16 @@
     @Body
 </main>
 
+@* Read aloud, but not seen: what the experiments say when they have come to rest (js/voice.js). *@
+<p id="voice" class="unseen-voice" role="status"></p>
+
+@* For whoever reaches a ring or a picture with the Tab key (js/keys.js). *@
+<p id="keys" hidden
+   data-ring="@Lang.Pick("The arrow keys move the ring.", "Die Pfeiltasten bewegen den Ring.")"
+   data-picture="@Lang.Pick(
+       "The arrow keys move the picture, +\u00a0and\u00a0− zoom, and 0 leads back to the start.",
+       "Die Pfeiltasten bewegen das Bild, +\u00a0und\u00a0− zoomen, und 0 führt zurück zum Anfang.")"></p>
+
 <footer>
     @if (HasGlossary)
     {

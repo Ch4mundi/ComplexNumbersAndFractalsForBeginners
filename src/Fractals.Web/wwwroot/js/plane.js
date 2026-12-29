@@ -75,8 +75,8 @@ export function updateAngle(id, name, x, y, from, to, radius, colour, label) {
     planes.get(id)?.set(name, { kind: 'angle', at: [x, y], from, to, radius, colour, label });
 }
 
-export function updateLabel(id, name, x, y, label, colour, hasDot) {
-    planes.get(id)?.set(name, { kind: 'label', at: [x, y], label, colour, hasDot });
+export function updateLabel(id, name, x, y, label, colour, hasDot, isBelow) {
+    planes.get(id)?.set(name, { kind: 'label', at: [x, y], label, colour, hasDot, isBelow });
 }
 
 export function updateGoal(id, name, x, y, label, colour, isReached) {
@@ -630,7 +630,7 @@ class Plane {
         context.stroke();
     }
 
-    #drawName({ kind, label, from, to, at, radius, colour, hasDot }, place, { width, height }) {
+    #drawName({ kind, label, from, to, at, radius, colour, hasDot, isBelow }, place, { width, height }) {
         if (!label) {
             return;
         }
@@ -660,7 +660,7 @@ class Plane {
             [right, down, distance] = [0, -1, GOAL_RADIUS + EDGE];
         } else {
             point = place(at);
-            [right, down] = hasDot ? [0.7, -0.7] : [0, 0];
+            [right, down] = hasDot ? [0.7, isBelow ? 0.7 : -0.7] : [0, 0];
             const hasRing = [...this.#handles.values()].some(handle => handle.at[0] === at[0] && handle.at[1] === at[1]);
             distance = hasRing ? NAME_DISTANCE : DOT_NAME_DISTANCE;
         }

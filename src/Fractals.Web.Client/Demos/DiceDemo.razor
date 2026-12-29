@@ -17,7 +17,7 @@
         <button type="button" class="quiet" disabled="@(_time == 0)" @onclick="GoBack">@Lang.Pick("Back to the start", "Zum Anfang")</button>
     </div>
 
-    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 5" aria-busy="@(IsMoving ? "true" : "false")">
+    <p class="reading" style="--lines: 2; --lines-narrow: 5" aria-busy="@(IsMoving ? "true" : "false")">
         <DemoLoading Lang="Lang" IsReady="_isReady">@Dice.Sentence(Lang, _isInSpace, isDone: _time == 2)</DemoLoading>
     </p>
 </fieldset>

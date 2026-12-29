@@ -3,7 +3,7 @@
 @implements IDisposable
 @inject NavigationManager Navigation
 
-<fieldset class="experiment" data-demo="bulb" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+<fieldset class="experiment pinned" data-demo="bulb" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
           aria-label="@Lang.Pick("Experiment: the Mandelbulb", "Experiment: Die Mandelbulb")">
     <FractalFrame Lang="Lang" Rule="Rule" Colouring="Bodies.BulbColours" Ready="BeginAsync" Changed="Follow" Broken="() => _isBroken = true"
                   Description="@Lang.Pick("A round body in space, covered with bumps that are covered with smaller bumps.", "Ein runder Körper im Raum, übersät mit Knollen, die mit kleineren Knollen übersät sind.")" />
@@ -20,7 +20,7 @@
                 Value="_knife" ValueChanged="knife => _knife = Bodies.Snapped(knife)" Colour="Colour.Arrow3" Disabled="@(!_isReady)" />
     </div>
 
-    <p class="reading" role="status" style="--lines-narrow: 4">
+    <p class="reading" style="--lines-narrow: 4">
         @if (_isBroken)
         {
             @JuliaDemo.NoCard(Lang)

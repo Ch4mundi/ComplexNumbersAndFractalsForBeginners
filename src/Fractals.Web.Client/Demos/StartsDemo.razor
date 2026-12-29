@@ -32,7 +32,7 @@
         <button type="button" class="quiet" @onclick="Clear">@Lang.Pick("Clear", "Leeren")</button>
     </div>
 
-    <p class="reading" role="status">
+    <p class="reading">
         <DemoLoading Lang="Lang" IsReady="_isReady">@Starts.Sentence(Lang, _steps)</DemoLoading>
     </p>
 </fieldset>

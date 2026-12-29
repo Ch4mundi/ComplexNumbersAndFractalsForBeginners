@@ -26,7 +26,7 @@
         </label>
     </fieldset>
 
-    <p class="reading" role="status" data-reached="@(IsReached ? "true" : "false")">
+    <p class="reading" data-reached="@(IsReached ? "true" : "false")">
         <DemoLoading Lang="Lang" IsReady="_isReady">
             @switch (Result)
             {

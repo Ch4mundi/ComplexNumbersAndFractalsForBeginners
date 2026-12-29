@@ -28,7 +28,7 @@
         <button type="button" @onclick="Walk">@Lang.Pick("Walk", "Loslaufen")</button>
     </div>
 
-    <p class="reading" role="status">
+    <p class="reading">
         <DemoLoading Lang="Lang" IsReady="_isReady">
             <span class="keep">@PlaneNumber.WriteInside(Lang, First, isFirst: true) + @PlaneNumber.WriteInside(Lang, Second)</span> <span class="keep">= @Write(First + Second).</span>
             @if (First + Second == Complex.Zero)

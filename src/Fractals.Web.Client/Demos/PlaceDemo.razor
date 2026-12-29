@@ -15,7 +15,7 @@
         <button type="button" @onclick="Next">@Lang.Pick("Next number", "Nächste Zahl")</button>
     </div>
 
-    <p class="reading" role="status" data-reached="@(IsFound ? "true" : "false")">
+    <p class="reading" data-reached="@(IsFound ? "true" : "false")">
         <DemoLoading Lang="Lang" IsReady="_isReady">
             @if (IsFound)
             {

@@ -38,3 +38,11 @@ b {
     color: var(--arrow-1);
     font-weight: 600;
 }
+
+/* So narrow only if the visitor has enlarged the page a lot (see app.css). The digits stand in rows below each other, so they must not break. */
+@media (max-width: 19rem) {
+    .guesses {
+        display: block;
+        overflow: auto hidden;
+    }
+}

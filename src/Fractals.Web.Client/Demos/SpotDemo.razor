@@ -18,7 +18,7 @@
         <div style="--station: var(--arrow-3)"><dt>@Lang.Pick("Pink solution", "Rosa Lösung")</dt><dd>@PlaneNumber.Write(Lang, _pink, Decimals)</dd></div>
     </dl>
 
-    <p class="reading" role="status" style="--lines-narrow: 3" aria-busy="@(_isFlying ? "true" : "false")">
+    <p class="reading" style="--lines-narrow: 3" aria-busy="@(_isFlying ? "true" : "false")">
         @if (_isBroken)
         {
             @JuliaDemo.NoCard(Lang)

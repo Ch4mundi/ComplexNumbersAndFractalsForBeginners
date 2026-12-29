@@ -17,7 +17,7 @@
         <button type="button" class="quiet" disabled="@(_jumps == 0)" @onclick="Restart">@Lang.Pick("Back to the start", "Zum Anfang")</button>
     </div>
 
-    <p class="reading" role="status" style="--lines-narrow: 4">
+    <p class="reading" style="--lines-narrow: 4">
         <DemoLoading Lang="Lang" IsReady="_isReady">@_twins.Sentence(Lang, _jumps)</DemoLoading>
     </p>
 </fieldset>

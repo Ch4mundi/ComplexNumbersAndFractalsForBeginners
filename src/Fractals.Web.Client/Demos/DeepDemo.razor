@@ -3,7 +3,7 @@
 @implements IDisposable
 @inject NavigationManager Navigation
 
-<fieldset class="experiment" data-demo="deep" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+<fieldset class="experiment pinned" data-demo="deep" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
           aria-label="@Lang.Pick("Experiment: down to the bottom", "Experiment: Bis zum Grund")">
     <FractalFrame Lang="Lang" Rule="s_rule" Colouring="_colouring" Ready="BeginAsync" Changed="Follow" Broken="() => _isBroken = true"
                   Description="@Lang.Pick("The Mandelbrot set. You can move the picture and enlarge it.", "Die Mandelbrot-Menge. Du kannst das Bild verschieben und vergrößern.")" />
@@ -26,7 +26,7 @@
         }
     </fieldset>
 
-    <p class="reading" role="status" aria-busy="@(_isFlying ? "true" : "false")">
+    <p class="reading" aria-busy="@(_isFlying ? "true" : "false")">
         @if (_isBroken)
         {
             @JuliaDemo.NoCard(Lang)

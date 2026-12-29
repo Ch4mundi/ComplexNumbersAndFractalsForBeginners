@@ -20,6 +20,18 @@ header {
     margin-block: calc(-1 * var(--more));
 }
 
+/* So narrow only if the visitor has enlarged the page (see app.css). The name of the site gets a line of its own. */
+@media (max-width: 19rem) {
+    header {
+        flex-wrap: wrap;
+        row-gap: calc(2 * 0.8rem); /* the places for the finger touch, but do not overlap */
+    }
+
+    .home {
+        flex-basis: 100%;
+    }
+}
+
 footer {
     display: flex;
     flex-wrap: wrap;

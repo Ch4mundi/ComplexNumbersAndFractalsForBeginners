@@ -591,6 +591,7 @@ public class ShellTests
     [TestCase("js/file.js")]
     [TestCase("js/fold.js")]
     [TestCase("js/fractal.js")]
+    [TestCase("js/keys.js")]
     [TestCase("js/motion.js")]
     [TestCase("js/plane.js")]
     [TestCase("js/scale.js")]
@@ -598,6 +599,7 @@ public class ShellTests
     [TestCase("js/sharing.js")]
     [TestCase("js/tiles.js")]
     [TestCase("js/turn.js")]
+    [TestCase("js/voice.js")]
     [TestCase("js/workbench.js")]
     public async Task ScriptsAreServedUnderTheAddressInTheImportMap(string file)
     {
@@ -624,6 +626,51 @@ public class ShellTests
         Assert.That(Matches(html, "(?s)<header[^>]*>.*?<details[^>]*>\\s*<summary[^>]*>[^<]+</summary>\\s*(<nav)"), Has.Length.EqualTo(1));
         Assert.That(Matches(html, "<script type=\"module\" src=\"(js/menu\\.[^\"]+\\.js)\"></script>"), Has.Length.EqualTo(1));
         Assert.That(Matches(html, "<script type=\"module\" src=\"(js/fold\\.[^\"]+\\.js)\"></script>"), Has.Length.EqualTo(1));
+    }
+
+    // A sentence that changes many times a second must not be read aloud directly. The script passes on what is left when nothing changes any more.
+    [TestCaseSource(nameof(AllPages))]
+    public async Task ExperimentsAreReadAloudInOnePlace(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        string[] sentences = Matches(html, "<p class=\"reading\"([^>]*)>");
+
+        Assert.That(Matches(html, "<p id=\"voice\" class=\"[^\"]+\" role=\"status\"[^>]*>([^<]*)</p>"), Is.EqualTo((string[])[""]), "it says nothing by itself");
+        Assert.That(Matches(html, "<script type=\"module\" src=\"(js/voice\\.[^\"]+\\.js)\"></script>"), Has.Length.EqualTo(1));
+        Assert.That(sentences, Has.All.Not.Contain("role=").And.All.Not.Contain("aria-live"));
+        Assert.That(sentences, Has.Length.AtLeast(Matches(html, "(<fieldset class=\"experiment[ \"])").Length), "every experiment has a sentence");
+    }
+
+    // The Tab key reaches rings and pictures, and nobody could see that the arrow keys move them.
+    [TestCase("en", "The arrow keys move the ring.", "The arrow keys move the picture, +\u00a0and\u00a0\u2212 zoom, and 0 leads back to the start.")]
+    [TestCase("de", "Die Pfeiltasten bewegen den Ring.", "Die Pfeiltasten bewegen das Bild, +\u00a0und\u00a0\u2212 zoomen, und 0 führt zurück zum Anfang.")]
+    public async Task ThereIsAHintForTheKeys(string language, string ring, string picture)
+    {
+        foreach (string address in AllPages.Where(address => address.Split('/')[2] == language))
+        {
+            using HttpResponseMessage response = await Get(address);
+            string html = await ReadHtml(response);
+
+            Assert.That(Matches(html, "<p id=\"keys\" hidden data-ring=\"([^\"]+)\""), Is.EqualTo((string[])[ring]));
+            Assert.That(Matches(html, "<p id=\"keys\"[^>]+ data-picture=\"([^\"]+)\""), Is.EqualTo((string[])[picture]));
+            Assert.That(Matches(html, "<script type=\"module\" src=\"(js/keys\\.[^\"]+\\.js)\"></script>"), Has.Length.EqualTo(1));
+        }
+    }
+
+    // On a small phone, these have more controls than fit below their picture. So it stays in view, see app.css.
+    [TestCase("mandelbrot", "deep")]
+    [TestCase("clouds", "cloud")]
+    [TestCase("space", "bulb", "knife")]
+    public async Task ThePictureStaysWhereThereAreManyControls(string chapter, params string[] experiments)
+    {
+        foreach (string language in (string[])["en", "de"])
+        {
+            using HttpResponseMessage response = await Get($"/Fractals/{language}/{chapter}");
+            string html = await ReadHtml(response);
+
+            Assert.That(Matches(html, "<fieldset class=\"experiment pinned\" data-demo=\"([^\"]+)\""), Is.EqualTo(experiments));
+        }
     }
 
     [Test]

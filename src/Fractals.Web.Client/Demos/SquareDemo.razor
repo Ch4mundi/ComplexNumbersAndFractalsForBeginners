@@ -17,7 +17,7 @@
         <button type="button" class="quiet" @onclick="GoBack">@Lang.Pick("Back to the start", "Zurück zum Start")</button>
     </div>
 
-    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 4">
+    <p class="reading" style="--lines: 2; --lines-narrow: 4">
         <DemoLoading Lang="Lang" IsReady="_isReady">@Squares.Sentence(Lang, _start, Shown)</DemoLoading>
     </p>
 </fieldset>

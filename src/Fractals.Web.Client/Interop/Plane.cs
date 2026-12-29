@@ -140,8 +140,9 @@ public sealed partial class Plane : IDisposable
     /// <param name="label">What stands beside it.</param>
     /// <param name="colour">Its colour.</param>
     /// <param name="hasDot">False for the name alone, which then stands exactly at the place.</param>
-    public void DrawLabel(string name, Complex place, string label, Colour colour, bool hasDot = true) =>
-        UpdateLabel(_id, name, place.Real, place.Imaginary, label, colour.CssVariable(), hasDot);
+    /// <param name="isBelow">True for a name to the lower right of the dot, where there is more room than above it.</param>
+    public void DrawLabel(string name, Complex place, string label, Colour colour, bool hasDot = true, bool isBelow = false) =>
+        UpdateLabel(_id, name, place.Real, place.Imaginary, label, colour.CssVariable(), hasDot, isBelow);
 
     /// <summary>Draws a goal that the visitor should reach: a ring, which is filled as soon as they are there.</summary>
     /// <param name="name">For replacing or removing it later.</param>
@@ -224,7 +225,7 @@ public sealed partial class Plane : IDisposable
     private static partial void UpdateAngle(string id, string name, double x, double y, double from, double to, double radius, string colour, string label);
 
     [JSImport("updateLabel", "plane")]
-    private static partial void UpdateLabel(string id, string name, double x, double y, string label, string colour, bool hasDot);
+    private static partial void UpdateLabel(string id, string name, double x, double y, string label, string colour, bool hasDot, bool isBelow);
 
     [JSImport("updateGoal", "plane")]
     private static partial void UpdateGoal(string id, string name, double x, double y, string label, string colour, bool isReached);

@@ -17,7 +17,7 @@
         <button type="button" class="quiet" @onclick="StartAgain">@Lang.Pick("Start again", "Von vorn")</button>
     </div>
 
-    <p class="reading" role="status">
+    <p class="reading">
         <DemoLoading Lang="Lang" IsReady="_isReady">@Corners.Sentence(Lang, _count, _count == 0 ? 0 : _jumps.Lots[_count - 1], _isLast)</DemoLoading>
     </p>
 </fieldset>

@@ -19,3 +19,13 @@ div {
     gap: var(--space-m);
     padding-bottom: var(--space-m);
 }
+
+/* On a very narrow phone and on an enlarged page. Only Chrome lets a formula scroll in its own line. In Firefox and Safari, the whole section does.
+   The space around it keeps the frame of a link at its edge visible. */
+@media (max-width: 24rem) {
+    div {
+        margin: calc(-1 * var(--space-xs)) calc(-1 * var(--space-s)) 0;
+        padding: var(--space-xs) var(--space-s) var(--space-m);
+        overflow: auto hidden;
+    }
+}

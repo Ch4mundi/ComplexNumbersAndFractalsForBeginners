@@ -17,7 +17,7 @@
         <button type="button" class="quiet" disabled="@(_w == Fern.Largest)" @onclick="Straighten">@Lang.Pick("The first fern", "Der erste Farn")</button>
     </div>
 
-    <p class="reading" role="status">
+    <p class="reading">
         <DemoLoading Lang="Lang" IsReady="_isReady">@Fern.Sentence(Lang, _w)</DemoLoading>
     </p>
 </fieldset>

@@ -2,7 +2,7 @@
 @implements IDisposable
 @inject NavigationManager Navigation
 
-<fieldset class="experiment" data-demo="knife" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+<fieldset class="experiment pinned" data-demo="knife" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
           aria-label="@Lang.Pick("Experiment: with a knife", "Experiment: Mit dem Messer")">
     <div class="pair">
         <MapPicture Map="MapPicture.Whole" PlaneId="@PlaneId" />
@@ -29,7 +29,7 @@
         </div>
     </div>
 
-    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 5">
+    <p class="reading" style="--lines: 2; --lines-narrow: 5">
         @if (_isBroken)
         {
             @JuliaDemo.NoCard(Lang)

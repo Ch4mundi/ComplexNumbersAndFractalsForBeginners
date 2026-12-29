@@ -34,6 +34,7 @@
     container-type: size;
     display: grid;
     place-items: center;
+    width: 100%; /* also where the height is limited. Otherwise the ratio would make it narrower as well */
     max-height: 72svh;
     aspect-ratio: 5 / 3;
 }
@@ -696,6 +697,36 @@
 
     .bench .zooming button {
         padding-inline: var(--space-s); /* so that every label stays on one line */
+    }
+}
+
+/* So narrow only if the visitor has enlarged the page a lot (see app.css). */
+@media (max-width: 19rem) {
+    .zooming {
+        flex-wrap: wrap;
+    }
+
+    .tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .bench .tabs button {
+        padding-inline: 0;
+        font-size: var(--text-s);
+    }
+
+    .settings,
+    .settings ::deep .field {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* The visitor's own colours (see app.css). */
+@media (forced-colors: active) {
+    .bench :is(.kinds, .tabs) button:is([aria-pressed="true"], [aria-selected="true"]) {
+        background: SelectedItem;
+        color: SelectedItemText;
+        forced-color-adjust: none;
     }
 }
 
